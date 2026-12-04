@@ -2,10 +2,9 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
-import LineSynoptic from "@/components/LineSynoptic";
+import LineSynoptic, { LineFigures } from "@/components/LineSynoptic";
 import StationPanel from "@/components/StationPanel";
 import MachinePanel from "@/components/MachinePanel";
-import KpiBar from "@/components/KpiBar";
 import DecisionPanel from "@/components/DecisionPanel";
 import AgentJournal from "@/components/AgentJournal";
 import AgentCenter from "@/components/AgentCenter";
@@ -208,14 +207,15 @@ export default function SupervisionPage() {
       </header>
 
       {/* En vue ligne, les chiffres clés sont dans l'en-tête du synoptique : plus de place pour la ligne. */}
-      {view !== "line" && (
-        <div className="px-4 pt-3">
-          <KpiBar state={state} />
+      {/* Vue 3D : les mêmes chiffres clés compacts que le synoptique, au lieu des grandes cartes KPI. */}
+      {view === "3d" && (
+        <div className="mx-4 mt-3 border border-slate-200">
+          <LineFigures raw={raw} />
         </div>
       )}
 
-      <main className={`grid flex-1 grid-cols-1 gap-3 p-4 pt-3 ${view === "line" ? "" : "lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_minmax(340px,410px)]"}`}>
-        <div className={`relative overflow-hidden border border-slate-200 bg-white lg:h-auto ${view === "line" ? "min-h-[560px]" : "h-[62vh] min-h-[440px]"}`}>
+      <main className="grid flex-1 grid-cols-1 gap-3 p-4 pt-3">
+        <div className={`relative overflow-hidden border border-slate-200 bg-white ${view === "line" ? "min-h-[560px]" : "h-[60vh] min-h-[460px]"}`}>
           {view === "3d" && (
             <ViewErrorBoundary onError={fallbackTo2d}>
               <Factory3D
@@ -329,13 +329,13 @@ export default function SupervisionPage() {
         </div>
 
         {/* Vue ligne : le synoptique prend toute la largeur, les panneaux passent dessous en trois colonnes. */}
-        <aside className={view === "line" ? "grid grid-cols-1 items-start gap-3 lg:grid-cols-3" : "flex min-h-[640px] flex-col gap-3 lg:min-h-0"}>
-          <div className={view === "line" ? "space-y-3" : "max-h-[40%] shrink-0 space-y-3 overflow-y-auto"}>
+        <aside className="grid grid-cols-1 items-start gap-3 lg:grid-cols-3">
+          <div className="space-y-3">
             <ImpactPanel state={state} onFocusStation={selectStation} />
             <DecisionPanel state={state} actions={actions} onFocusStation={selectStation} />
           </div>
 
-          <section className={`flex flex-col border border-slate-200 bg-[#f7f8fb] ${view === "line" ? "max-h-[520px] min-h-0" : centerOpen ? "max-h-[32%] min-h-0 shrink" : "shrink-0"}`}>
+          <section className="flex max-h-[520px] min-h-0 flex-col border border-slate-200 bg-[#f7f8fb]">
             <button type="button" onClick={toggleCenter} className="flex items-center justify-between px-3 py-2 text-left" aria-expanded={centerOpen}>
               <span>
                 <span className="block text-sm font-semibold text-slate-900">Supervision center</span>
@@ -351,7 +351,7 @@ export default function SupervisionPage() {
             )}
           </section>
 
-          <div className={view === "line" ? "flex h-[520px] min-h-0 flex-col" : "contents"}>
+          <div className="flex h-[520px] min-h-0 flex-col">
             <AgentJournal events={events} opsEvents={opsEvents} connected={live} />
           </div>
         </aside>

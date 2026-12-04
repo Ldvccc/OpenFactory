@@ -67,19 +67,11 @@ export default function LineSynoptic({
   const alarms: any[] = (raw.alarms ?? []).filter((a: any) => a.status === "open");
   const faults: any[] = (raw.faults ?? []).filter((f: any) => f.status === "active");
   const bufferAfter: Record<string, any> = Object.fromEntries((raw.buffers ?? []).map((b: any) => [b.from, b]));
-  const k = raw.kpis ?? {};
 
-  const delta = k.delta_veh ?? 0;
   return (
     <div className="flex h-full flex-col">
       {/* Line header: the few numbers that matter, readable from a distance */}
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-2 border-b border-line px-6 py-3">
-        <p className="eyebrow !text-ink-soft">Assembly line · flow →</p>
-        <Figure label="Output" value={`${Math.round(k.throughput_vph ?? 0)}`} unit={`/ ${Math.round(k.target_rate_vph ?? 60)} veh/h`} />
-        <Figure label="Produced" value={`${Math.round(k.vehicles_produced ?? 0)}`} unit={`/ ${Math.round(k.reference_veh ?? 0)} planned`} />
-        <Figure label="Gap to plan" value={`${delta > 0 ? "+" : ""}${Math.round(delta)}`} unit="veh" bad={delta < -0.5} />
-        {(k.lost_value_eur ?? 0) > 0 && <Figure label="Value lost" value={`€${Math.round(k.lost_value_eur).toLocaleString("en-GB")}`} bad />}
-      </div>
+      <LineFigures raw={raw} />
 
       <div className="min-h-0 flex-1 overflow-auto px-6 py-6">
         <div className="flex min-w-[900px] items-stretch">
@@ -195,6 +187,22 @@ export default function LineSynoptic({
           <span>Flashing = not acknowledged yet. Click a station or a machine icon for details.</span>
         </p>
       </div>
+    </div>
+  );
+}
+
+/** Key line figures on one row (also shown above the 3D view instead of the big KPI cards). */
+export function LineFigures({ raw }: { raw: RawState | null }) {
+  const k = raw?.kpis ?? {};
+  const delta = k.delta_veh ?? 0;
+  return (
+    <div className="flex flex-wrap items-center gap-x-8 gap-y-2 border-b border-line bg-white px-6 py-3">
+      <p className="eyebrow !text-ink-soft">Assembly line · flow →</p>
+      <Figure label="Output" value={`${Math.round(k.throughput_vph ?? 0)}`} unit={`/ ${Math.round(k.target_rate_vph ?? 60)} veh/h`} />
+      <Figure label="Produced" value={`${Math.round(k.vehicles_produced ?? 0)}`} unit={`/ ${Math.round(k.reference_veh ?? 0)} planned`} />
+      <Figure label="Gap to plan" value={`${delta > 0 ? "+" : ""}${Math.round(delta)}`} unit="veh" bad={delta < -0.5} />
+      {k.oee_pct != null && <Figure label="OEE" value={`${Math.round(k.oee_pct)}`} unit="%" />}
+      {(k.lost_value_eur ?? 0) > 0 && <Figure label="Value lost" value={`€${Math.round(k.lost_value_eur).toLocaleString("en-GB")}`} bad />}
     </div>
   );
 }

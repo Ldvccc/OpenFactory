@@ -40,7 +40,7 @@ export const CONVEYOR_STAGE: PartStage[] = ["plates", "raw", "painted", "trimmed
 export const STAGE_LABEL: Record<PartStage, string> = {
   plates: "Stamped panels",
   raw: "Bodies in white",
-  painted: "Caisses peintes",
+  painted: "Painted bodies",
   trimmed: "Vehicles in trim",
   chassis: "Vehicles on chassis",
   finished: "Finished vehicles",
