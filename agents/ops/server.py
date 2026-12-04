@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["fastapi>=0.110", "uvicorn>=0.29", "httpx>=0.27"]
+# dependencies = ["fastapi>=0.110,<0.120", "uvicorn>=0.29", "httpx>=0.27"]
 # ///
 """Agents ops service: badges, tasks, market prices, agent memory, run scores.
 
