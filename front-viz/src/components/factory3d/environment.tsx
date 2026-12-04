@@ -1,12 +1,14 @@
 "use client";
 
-// Décor de l'usine : sol béton, zones de travail, marquages de sécurité, voie AGV, structure
-// métallique, murs partiels, éclairage, racks, armoires, chemins de câbles et écrans de supervision.
-// Géométrie procédurale, matériaux partagés : aucun modèle ni texture téléchargés.
+// Décor de l'usine (style cartoon low-poly) : sol béton, zones de travail, marquages de sécurité,
+// allée piétonne, voie AGV, structure, passerelle, tuyauteries, éclairage, racks et palettes,
+// armoires, chemins de câbles, écrans de supervision et opérateurs statiques.
+// Géométrie procédurale, matériaux partagés : aucun modèle ni texture téléchargés, aucune animation.
 
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { COLORS, concreteTexture, hazardMaterial, MAT } from "./materials";
+import { StaticMerge } from "./StaticMerge";
 
 export interface StationDecor {
   id: string;
@@ -42,44 +44,60 @@ export function FactoryEnvironment({ stations, minX, maxX, stationHalf }: Props)
 
   return (
     <group>
-      <Floor cx={cx} width={width + 16} />
+      {/* Tout le décor fixe est fusionné en quelques maillages (performance) ; seuls les écrans,
+          qui affichent l'état des postes, restent des objets indépendants. */}
+      <StaticMerge>
+        <Floor cx={cx} width={width + 16} />
 
-      {/* Zones de poste : contour jaune + bandes de sécurité côté allée */}
+        {/* Zones de poste : contour jaune + bandes de sécurité côté allée */}
+        {stations.map((s) => (
+          <group key={s.id} position-x={s.x}>
+            <ZoneOutline halfX={stationHalf + 0.2} halfZ={ZONE_DEPTH} />
+            <HazardStrip x={0} z={ZONE_DEPTH + 0.25} length={stationHalf * 2} />
+          </group>
+        ))}
+
+        {/* Allée piétonne (peinte en vert) et voie AGV le long de la façade */}
+        <mesh rotation-x={-Math.PI / 2} position={[cx, 0.002, FRONT_AISLE_Z]} material={MAT.walkway} userData={{ noCast: true }}>
+          <planeGeometry args={[width + 8, 1.1]} />
+        </mesh>
+        <AisleLines cx={cx} width={width + 8} />
+        <AgvLane cx={cx} width={width + 8} />
+
+        {/* Allée de service arrière */}
+        <FloorLine x={cx} z={-ZONE_DEPTH - 1.6} length={width + 8} />
+
+        <BackWall cx={cx} width={width + 16} />
+        <SideWall x={minX - 7} />
+
+        {/* Structure côté mur uniquement : la façade reste ouverte pour garder la ligne lisible. */}
+        {columnXs.map((x) => (
+          <Column key={x} x={x} z={BACK_WALL_Z + 0.6} />
+        ))}
+        <RoofBeams cx={cx} width={width + 16} columnXs={columnXs} />
+
+        {stations.map((s) => (
+          <group key={s.id}>
+            <HighBayLamp x={s.x - 3} z={0} />
+            <HighBayLamp x={s.x + 3} z={0} />
+          </group>
+        ))}
+
+        <CableTray cx={cx} width={width} stations={stations} />
+        <WallPipes cx={cx} width={width + 14} />
+        <Catwalk cx={cx} width={width + 4} columnXs={columnXs} />
+        {stations.slice(0, -1).map((s, i) => (
+          <PalletZone key={s.id} x={(s.x + stations[i + 1].x) / 2} variant={i} />
+        ))}
+        <Workers stations={stations} stationHalf={stationHalf} />
+        <BackRacks stations={stations} />
+        <InboundLogistics x={minX - 3.5} />
+        <CabinetRow cx={cx} />
+      </StaticMerge>
+
       {stations.map((s) => (
-        <group key={s.id} position-x={s.x}>
-          <ZoneOutline halfX={stationHalf + 0.2} halfZ={ZONE_DEPTH} />
-          <HazardStrip x={0} z={ZONE_DEPTH + 0.25} length={stationHalf * 2} />
-        </group>
+        <SupervisionScreen key={s.id} x={s.x - 1.6} z={-ZONE_DEPTH + 0.2} decor={s} />
       ))}
-
-      {/* Allée piétonne et voie AGV le long de la façade */}
-      <AisleLines cx={cx} width={width + 8} />
-      <AgvLane cx={cx} width={width + 8} />
-
-      {/* Allée de service arrière */}
-      <FloorLine x={cx} z={-ZONE_DEPTH - 1.6} length={width + 8} />
-
-      <BackWall cx={cx} width={width + 16} />
-      <SideWall x={minX - 7} />
-
-      {/* Structure côté mur uniquement : la façade reste ouverte pour garder la ligne lisible. */}
-      {columnXs.map((x) => (
-        <Column key={x} x={x} z={BACK_WALL_Z + 0.6} />
-      ))}
-      <RoofBeams cx={cx} width={width + 16} columnXs={columnXs} />
-
-      {stations.map((s) => (
-        <group key={s.id}>
-          <HighBayLamp x={s.x - 3} z={0} />
-          <HighBayLamp x={s.x + 3} z={0} />
-          <SupervisionScreen x={s.x - 1.6} z={-ZONE_DEPTH + 0.2} decor={s} />
-        </group>
-      ))}
-
-      <CableTray cx={cx} width={width} stations={stations} />
-      <BackRacks stations={stations} />
-      <InboundLogistics x={minX - 3.5} />
-      <CabinetRow cx={cx} />
     </group>
   );
 }
@@ -442,6 +460,177 @@ function SupervisionScreen({ x, z, decor }: { x: number; z: number; decor: Stati
       <mesh position={[0, 1.95, 0.035]} userData={{ noCast: true }}>
         <planeGeometry args={[1.4, 0.8]} />
         <meshBasicMaterial map={texture} color={texture ? "#ffffff" : "#0f172a"} toneMapped={false} />
+      </mesh>
+    </group>
+  );
+}
+
+// ------------------------------------------------------- tuyauteries et passerelle
+
+/** Trois tuyauteries colorées le long du mur du fond, avec quelques descentes. */
+function WallPipes({ cx, width }: { cx: number; width: number }) {
+  const z = BACK_WALL_Z + 0.4;
+  const pipes: [number, THREE.Material, number][] = [
+    [2.7, MAT.pipeRed, 0.14],
+    [3.15, MAT.pipeGreen, 0.12],
+    [3.55, MAT.blue, 0.1],
+  ];
+  return (
+    <group>
+      {pipes.map(([y, m, r]) => (
+        <mesh key={y} position={[cx, y, z]} rotation-z={Math.PI / 2} material={m}>
+          <cylinderGeometry args={[r, r, width, 6]} />
+        </mesh>
+      ))}
+      {/* Descentes et colliers de fixation */}
+      {Array.from({ length: Math.floor(width / 9) }, (_, i) => {
+        const x = cx - width / 2 + 4 + i * 9;
+        return (
+          <group key={i}>
+            <mesh position={[x, 1.35, z]} material={i % 2 ? MAT.pipeGreen : MAT.pipeRed}>
+              <cylinderGeometry args={[0.1, 0.1, 2.7, 6]} />
+            </mesh>
+            <mesh position={[x, 3.15, z - 0.05]} material={MAT.darkSteel}>
+              <boxGeometry args={[0.12, 1.2, 0.3]} />
+            </mesh>
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
+/** Passerelle en hauteur le long du mur, avec garde-corps jaunes et escalier d'accès. */
+function Catwalk({ cx, width, columnXs }: { cx: number; width: number; columnXs: number[] }) {
+  const y = 5.2;
+  const z = BACK_WALL_Z + 2.7;
+  const depth = 1.4;
+  const x0 = cx - width / 2;
+  return (
+    <group>
+      <mesh position={[cx, y, z]} material={MAT.darkSteel}>
+        <boxGeometry args={[width, 0.14, depth]} />
+      </mesh>
+      {/* Garde-corps côté allée : lisses haute et intermédiaire, montants */}
+      {[1.0, 0.55].map((h) => (
+        <mesh key={h} position={[cx, y + h, z + depth / 2]} material={MAT.yellow}>
+          <boxGeometry args={[width, 0.07, 0.07]} />
+        </mesh>
+      ))}
+      {Array.from({ length: Math.floor(width / 3) + 1 }, (_, i) => (
+        <mesh key={i} position={[x0 + i * 3, y + 0.5, z + depth / 2]} material={MAT.yellow}>
+          <boxGeometry args={[0.07, 1, 0.07]} />
+        </mesh>
+      ))}
+      {/* Poteaux porteurs au droit de la structure */}
+      {columnXs.map((x) => (
+        <mesh key={x} position={[x, y / 2, z + depth / 2 - 0.1]} material={MAT.darkSteel}>
+          <boxGeometry args={[0.16, y, 0.16]} />
+        </mesh>
+      ))}
+      {/* Escalier d'accès à l'extrémité gauche */}
+      {Array.from({ length: 9 }, (_, i) => (
+        <mesh key={i} position={[x0 - 0.6 - i * 0.45, y - 0.3 - i * 0.58, z]} material={MAT.darkSteel}>
+          <boxGeometry args={[0.45, 0.1, depth]} />
+        </mesh>
+      ))}
+      <mesh position={[x0 - 2.4, y / 2 + 0.4, z + depth / 2]} rotation-z={Math.atan2(5.2, 4.1)} material={MAT.yellow}>
+        <boxGeometry args={[6.6, 0.07, 0.07]} />
+      </mesh>
+    </group>
+  );
+}
+
+// ------------------------------------------------------- stockage entre postes
+
+const CRATE_MATS = [MAT.turquoise, MAT.orange, MAT.blue, MAT.pipeRed];
+
+/** Zone de stockage délimitée entre deux postes (palettes et caisses), côté allée. */
+function PalletZone({ x, variant }: { x: number; variant: number }) {
+  const z = 2.75;
+  return (
+    <group position={[x, 0, z]}>
+      {/* Marquage au sol de la zone */}
+      {[-0.95, 0.95].map((dz) => (
+        <mesh key={dz} rotation-x={-Math.PI / 2} position={[0, 0.005, dz]} material={MAT.yellow} userData={{ noCast: true }}>
+          <planeGeometry args={[3.2, 0.08]} />
+        </mesh>
+      ))}
+      {[-1.6, 1.6].map((dx) => (
+        <mesh key={dx} rotation-x={-Math.PI / 2} position={[dx, 0.005, 0]} material={MAT.yellow} userData={{ noCast: true }}>
+          <planeGeometry args={[0.08, 1.9]} />
+        </mesh>
+      ))}
+      {[-0.75, 0.75].map((dx, k) => (
+        <group key={dx} position-x={dx}>
+          <mesh position-y={0.07} material={MAT.wood}>
+            <boxGeometry args={[1.2, 0.14, 1.2]} />
+          </mesh>
+          <mesh position-y={0.45} material={CRATE_MATS[(variant + k) % CRATE_MATS.length]}>
+            <boxGeometry args={[1.05, 0.62, 1.05]} />
+          </mesh>
+          {(variant + k) % 2 === 0 && (
+            <mesh position-y={0.98} material={CRATE_MATS[(variant + k + 1) % CRATE_MATS.length]}>
+              <boxGeometry args={[0.9, 0.44, 0.9]} />
+            </mesh>
+          )}
+        </group>
+      ))}
+    </group>
+  );
+}
+
+// ------------------------------------------------------- opérateurs (statiques)
+
+/**
+ * 4 silhouettes d'opérateurs en gilet, immobiles (aucune animation). Placées hors des zones de
+ * poste, et ignorées par le lancer de rayon : elles ne bloquent jamais un clic sur un poste.
+ */
+function Workers({ stations, stationHalf }: { stations: StationDecor[]; stationHalf: number }) {
+  const gap = (i: number) => (stations[i].x + stations[i + 1].x) / 2;
+  const at = (i: number, side: 1 | -1) => stations[i].x + side * (stationHalf + 0.5);
+  const spots: [number, number, number, "yellow" | "orange"][] = [
+    [gap(0) + 1.3, 1.6, -2.6, "yellow"], // près des palettes, entre emboutissage et ferrage
+    [at(2, 1), 4.6, Math.PI, "orange"], // allée, devant la peinture
+    [gap(3) - 1.2, 1.7, 2.8, "yellow"], // entre habillage et mariage
+    [at(5, -1), 4.7, Math.PI + 0.4, "orange"], // allée, devant le contrôle qualité
+  ];
+  return (
+    <group>
+      {spots.map(([x, z, rot, vest], i) => (
+        <Worker key={i} x={x} z={z} rot={rot} vest={vest === "yellow" ? MAT.vestYellow : MAT.vestOrange} />
+      ))}
+    </group>
+  );
+}
+
+const noRaycast = () => null;
+
+function Worker({ x, z, rot, vest }: { x: number; z: number; rot: number; vest: THREE.Material }) {
+  return (
+    <group position={[x, 0, z]} rotation-y={rot}>
+      {[-0.1, 0.1].map((dx) => (
+        <mesh key={dx} position={[dx, 0.42, 0]} material={MAT.workwear} raycast={noRaycast}>
+          <cylinderGeometry args={[0.085, 0.085, 0.84, 6]} />
+        </mesh>
+      ))}
+      <mesh position-y={1.18} material={vest} raycast={noRaycast}>
+        <capsuleGeometry args={[0.22, 0.42, 3, 8]} />
+      </mesh>
+      {/* Bande réfléchissante */}
+      <mesh position-y={1.12} material={MAT.machineGrey} raycast={noRaycast}>
+        <cylinderGeometry args={[0.232, 0.232, 0.06, 8]} />
+      </mesh>
+      {[-0.3, 0.3].map((dx) => (
+        <mesh key={dx} position={[dx, 1.15, 0]} rotation-z={dx > 0 ? 0.12 : -0.12} material={MAT.workwear} raycast={noRaycast}>
+          <cylinderGeometry args={[0.065, 0.065, 0.62, 6]} />
+        </mesh>
+      ))}
+      <mesh position-y={1.78} material={MAT.skin} raycast={noRaycast}>
+        <sphereGeometry args={[0.16, 8, 6]} />
+      </mesh>
+      <mesh position-y={1.84} material={MAT.helmet} raycast={noRaycast}>
+        <sphereGeometry args={[0.18, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2]} />
       </mesh>
     </group>
   );

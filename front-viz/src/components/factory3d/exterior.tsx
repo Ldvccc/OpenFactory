@@ -150,12 +150,18 @@ export function ExteriorSite({ exterior, minX, maxX, minZ, maxZ, interiorRef, on
 
       {/* ---------------------------------------------------- bâtiment (cliquable) */}
       <group
-        onClick={enter}
-        onPointerOver={(e) => {
-          e.stopPropagation();
-          if (exterior) setHovered(true);
-        }}
-        onPointerOut={() => setHovered(false)}
+        // Gestionnaires présents en vue extérieure seulement : three.js lance ses rayons même sur
+        // les objets masqués, et l'enveloppe invisible intercepterait les clics sur les postes.
+        onClick={exterior ? enter : undefined}
+        onPointerOver={
+          exterior
+            ? (e) => {
+                e.stopPropagation();
+                setHovered(true);
+              }
+            : undefined
+        }
+        onPointerOut={exterior ? () => setHovered(false) : undefined}
       >
         {/* Murs bleu marine, bandeau blanc en tête, soubassement sombre */}
         <Wall x={cx} z={z1} w={w} rot={0} mats={mats} hovered={hovered} />
