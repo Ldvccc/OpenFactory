@@ -3,11 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import Markdown from "@/components/Markdown";
 import { AgentAvatar, PixelIcon } from "@/components/shell/Pixel";
-import { Card, Chip, PageHeader } from "@/components/ui";
+import { Button, Card, Chip, PageHeader } from "@/components/ui";
 import { useTwinData } from "@/lib/TwinProvider";
 import { formatEuro } from "@/lib/status";
 
 type Msg = { role: "user" | "agent"; text: string; agent?: string; ms?: number; error?: boolean };
+type KeyStatus = { enabled: boolean; hint: string | null };
+
+const MAX_HISTORY = 6; // the server keeps the same number of turns
 
 const AGENTS = [
   { id: "of-chief", label: "Line chief", role: "Reads the twin, simulates, writes the report" },
@@ -34,6 +37,36 @@ export default function CopilotPage() {
   const [step, setStep] = useState(0);
   const session = useRef<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const [key, setKey] = useState<KeyStatus | null>(null);
+  const [keyInput, setKeyInput] = useState("");
+  const [keyMsg, setKeyMsg] = useState<string | null>(null);
+  const [keyBusy, setKeyBusy] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/copilot/key").then((r) => r.json()).then(setKey).catch(() => setKey(null));
+  }, []);
+
+  const saveKey = async () => {
+    setKeyBusy(true);
+    setKeyMsg(null);
+    try {
+      const res = await fetch("/api/copilot/key", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: keyInput.trim() }) });
+      const json = await res.json();
+      if (json.ok) {
+        setKey({ enabled: true, hint: json.hint });
+        setKeyInput("");
+      } else setKeyMsg(json.error ?? "Could not save the key.");
+    } catch {
+      setKeyMsg("Could not save the key.");
+    } finally {
+      setKeyBusy(false);
+    }
+  };
+  const clearKey = () => setKey((k) => (k ? { ...k, hint: null } : k));
+  const forgetKey = async () => {
+    await fetch("/api/copilot/key", { method: "DELETE" }).catch(() => null);
+    clearKey();
+  };
 
   useEffect(() => {
     // Braces matter: scrollIntoView may return a Promise, which React would call as a cleanup.
@@ -50,12 +83,18 @@ export default function CopilotPage() {
     if (!question || busy) return;
     setInput("");
     session.current ??= crypto.randomUUID();
+    // Only answered exchanges with the agent being asked; a failed question is dropped with its error.
+    const history = msgs
+      .flatMap((m, i) => (m.role === "user" && msgs[i + 1]?.role === "agent" && !msgs[i + 1].error && msgs[i + 1].agent === agent ? [m, msgs[i + 1]] : []))
+      .slice(-MAX_HISTORY)
+      .map((m) => ({ role: m.role, text: m.text }));
     setMsgs((m) => [...m, { role: "user", text: question }]);
     setStep(0);
     setBusy(true);
     try {
-      const res = await fetch("/api/copilot", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question, agent, session: session.current }) });
+      const res = await fetch("/api/copilot", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question, agent, session: session.current, history }) });
       const json = await res.json();
+      if (json.needKey) clearKey();
       setMsgs((m) => [...m, json.ok ? { role: "agent", agent, text: json.text || "(empty answer)", ms: json.durationMs } : { role: "agent", agent, text: json.error ?? "Error.", error: true }]);
     } catch {
       setMsgs((m) => [...m, { role: "agent", agent, text: "Copilot unreachable.", error: true }]);
@@ -130,6 +169,25 @@ export default function CopilotPage() {
         </div>
 
         <div className="flex flex-col gap-4">
+          <Card title="Your API key">
+            {key?.hint ? (
+              <div className="flex items-center justify-between gap-2 font-mono text-[12px]">
+                <Chip tone="ok">{key.hint}</Chip>
+                <Button onClick={forgetKey}>Remove</Button>
+              </div>
+            ) : (
+              <form onSubmit={(e) => { e.preventDefault(); saveKey(); }} className="flex flex-col gap-2">
+                <input type="password" autoComplete="off" value={keyInput} onChange={(e) => setKeyInput(e.target.value)} placeholder="sk-ant-…" disabled={keyBusy || key?.enabled === false} className="border border-line bg-transparent px-2.5 py-1.5 font-mono text-[12px] outline-none focus:border-acid" />
+                <button type="submit" disabled={keyBusy || !keyInput.trim()} className="bg-acid px-3 py-1.5 text-[12.5px] font-medium text-on-acid disabled:opacity-40">{keyBusy ? "Checking…" : "Save key"}</button>
+              </form>
+            )}
+            {keyMsg && <p className="mt-2 text-[11.5px] text-red-700">{keyMsg}</p>}
+            <p className="mt-3 text-[11.5px] leading-relaxed text-muted">
+              {key?.enabled === false
+                ? "Personal keys are not enabled on this server."
+                : "The agents run on your own Anthropic key, so usage is billed to you. The key is checked, then kept encrypted in an httpOnly cookie for 12 h. It is never stored on the server."}
+            </p>
+          </Card>
           <Card title="Agent">
             <div className="flex flex-col gap-1">
               {AGENTS.map((a) => (
