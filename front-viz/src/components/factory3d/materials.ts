@@ -10,7 +10,7 @@ export const COLORS = {
   darkSteel: "#4b5563",
   graphite: "#2b3038",
   industrialBlue: "#24508f",
-  brandBlue: "#1c1de6",
+  brandBlue: "#c4f03b",
   safetyYellow: "#f2c200",
   rackOrange: "#d9772b",
   wood: "#b98a5a",

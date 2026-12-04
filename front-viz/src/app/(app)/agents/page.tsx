@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import AgentJournal from "@/components/AgentJournal";
+import ConnectAgent from "@/components/ConnectAgent";
 import { AgentAvatar } from "@/components/shell/Pixel";
 import { Card, Chip, EmptyState, PageHeader } from "@/components/ui";
 import { useTwinData } from "@/lib/TwinProvider";
@@ -9,10 +10,10 @@ import { useOps as useOpsFeed } from "@/lib/useOps";
 import { INCIDENT_LABEL, INCIDENT_STATUS_LABEL } from "@/lib/status";
 
 // The OpenClaw team, as installed by agents/scripts/install.sh (see docs/architecture.md).
-const TEAM = [
+const TEAM: { id: string; name: string; role: string; owner: string; twin?: boolean; planned?: boolean }[] = [
   { id: "of-chief", name: "Agent C · CEO", role: "Priorise par le coût simulé, propose, envoie les consignes aux badges.", owner: "Sacha", twin: true },
   { id: "of-market", name: "Agent A · Marché", role: "Prix des matières et fournisseurs alternatifs, toujours sourcés (Exa).", owner: "Sacha" },
-  { id: "of-machine", name: "Agent B · Machine", role: "État des machines, diagnostic des pannes.", owner: "Antoine", planned: true },
+  { id: "of-machines", name: "Agent B · Machines", role: "État des 6 postes, criticité dynamique par les tampons.", owner: "Antoine", twin: true },
   { id: "of-critic", name: "Avocat du diable", role: "Conteste les décisions à risque avant la validation humaine.", owner: "Sacha" },
   { id: "of-coach", name: "Coach", role: "Note chaque incident et écrit des leçons pour la fois suivante.", owner: "Sacha" },
 ];
@@ -75,7 +76,7 @@ export default function AgentsPage() {
           return (
             <div
               key={a.id}
-              className={`flex flex-col rounded-2xl border bg-white p-5 ${a.planned ? "border-dashed border-ink/25 bg-white/50" : "border-line shadow-[0_1px_2px_rgb(23_21_15/0.04)]"}`}
+              className={`flex flex-col border bg-white p-5 ${a.planned ? "border-dashed border-ink/25 bg-white/50" : "border-line"}`}
             >
               <div className="flex items-center justify-between">
                 <AgentAvatar seed={a.id} size={44} color={a.planned ? "#b8b2a6" : "#c4f03b"} />
@@ -135,6 +136,10 @@ export default function AgentsPage() {
             </ul>
           )}
         </Card>
+      </div>
+
+      <div className="mt-4 px-8">
+        <ConnectAgent />
       </div>
 
       <div className="mt-4 h-[460px] px-8">

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install the OpenFactory agents (of-chief, of-market, of-critic, of-coach) into the local OpenClaw.
+# Install the OpenFactory agents (of-chief, of-market, of-critic, of-coach, of-machines) into the local OpenClaw.
 # Idempotent: safe to re-run after editing a SOUL.md or a SKILL.md.
 #
 # Usage (from anywhere):
@@ -26,16 +26,17 @@ trap 'rm -rf "$RENDER"' EXIT
 render() {  # replace {{PLACEHOLDERS}} in a template file, print to stdout
   sed -e "s#{{TWIN_URL}}#${TWIN_URL}#g" -e "s#{{OPS_URL}}#${OPS_URL}#g" \
       -e "s#{{EXA_CURLRC}}#${CURLRC}#g" -e "s#{{HOME}}#${HOME}#g" \
-      -e "s#{{WS_ROOT}}#${WS_ROOT}#g" "$1"
+      -e "s#{{WS_ROOT}}#${WS_ROOT}#g" -e "s#{{REPO}}#${REPO}#g" "$1"
 }
 
-AGENTS="of-chief of-market of-critic of-coach"
+AGENTS="of-chief of-market of-critic of-coach of-machines"
 skills_for() {
   case "$1" in
     of-chief) echo "twin-api factory-ops" ;;
     of-market) echo "market-data" ;;
     of-critic) echo "twin-api" ;;
     of-coach) echo "run-review" ;;
+    of-machines) echo "etat-machines" ;;
   esac
 }
 
@@ -104,7 +105,7 @@ for agent in $AGENTS; do
     cp -R "$RENDER/$agent/skills/$skill" "$WS_ROOT/$agent/skills/$skill"
   done
   # Ludo's twin skill (repo openclaw/), used by the agents that read the twin through MCP.
-  case "$agent" in of-chief|of-critic)
+  case "$agent" in of-chief|of-critic|of-machines)
     rm -rf "$WS_ROOT/$agent/skills/factory-twin"
     cp -R "$REPO/openclaw" "$WS_ROOT/$agent/skills/factory-twin" ;;
   esac
@@ -130,7 +131,7 @@ set_env() {  # set_env FILE KEY VALUE : replace or append, keep other lines
   fi
 }
 # The twin may live in this repo (twin/) or elsewhere: TWIN_ENV=/path/to/twin/.env to override.
-TWIN_ENV="${TWIN_ENV:-$REPO/twin/.env}"
+TWIN_ENV="${TWIN_ENV:-$REPO/backend/.env}"
 if [[ -d "$(dirname "$TWIN_ENV")" ]]; then
   [[ -f "$TWIN_ENV" || ! -f "$(dirname "$TWIN_ENV")/.env.example" ]] || cp "$(dirname "$TWIN_ENV")/.env.example" "$TWIN_ENV"
   set_env "$TWIN_ENV" OPENCLAW_HOOK_URL "http://127.0.0.1:18789/hooks/agent"

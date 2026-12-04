@@ -47,7 +47,7 @@ export default function TimeSeriesChart({ series, unit, warn, crit, xLabel = "mi
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={series.map((s) => s.label).join(", ")}>
-      <rect x={PAD.l} y={PAD.t} width={W - PAD.l - PAD.r} height={H - PAD.t - PAD.b} fill="#f8fafc" />
+      <rect x={PAD.l} y={PAD.t} width={W - PAD.l - PAD.r} height={H - PAD.t - PAD.b} fill="#141519" />
       {[y0 + margin, y1 - margin].map((y) => (
         <g key={y}>
           <line x1={PAD.l} x2={W - PAD.r} y1={sy(y)} y2={sy(y)} stroke="#e2e8f0" strokeWidth={0.6} />

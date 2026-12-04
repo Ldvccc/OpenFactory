@@ -394,7 +394,7 @@ const ANDON_HEX: Record<string, string> = {
   green: "#16a34a",
   orange: "#ea8c00",
   red: "#dc2626",
-  blue: "#2563eb",
+  blue: "#c4f03b",
   ok: "#16a34a",
   warning: "#ea8c00",
   fault: "#dc2626",

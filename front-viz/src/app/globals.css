@@ -1,33 +1,122 @@
 @import "tailwindcss";
 
-/* OpenFactory web app: warm paper, ink, one acid accent. Pixel details, no brand blue. */
+/*
+ * OpenFactory web app: dark "data pro" look (thin lines, mono labels, one acid accent, pixel details).
+ * Same art direction as the marketing site.
+ *
+ * Trick: Tailwind v4 utilities read theme variables (bg-white -> var(--color-white)), so redefining the
+ * base palette below turns every existing screen dark (Matthieu's and Ludo's components included)
+ * without rewriting them. The light scale is inverted: white is a dark card, slate-900 is near white.
+ */
 @theme inline {
-  --color-paper: #f5f3ee;
-  --color-canvas: #fbfaf7;
-  --color-ink: #17150f;
-  --color-ink-soft: #3a372f;
-  --color-muted: #77726a;
-  --color-line: #e6e2d9;
-  --color-acid: #c4f03b;
-  --color-acid-deep: #4a6300;
-  --color-ember: #e8590c;
   --font-sans: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --font-pixel: var(--font-silkscreen), var(--font-geist-mono), monospace;
 }
 
-/* The supervision screen stays light, even when the OS is in dark mode. */
+@theme {
+  --color-canvas: #0b0c0e;
+  --color-paper: #111215;
+  --color-ink: #eceae4;
+  --color-ink-soft: #b7bac1;
+  --color-muted: #7c8089;
+  --color-line: #23252b;
+  --color-acid: #c4f03b;
+  --color-acid-deep: #c4f03b;
+  --color-ember: #ff6b3d;
+}
+
 :root {
-  color-scheme: light;
+  color-scheme: dark;
+  --color-white: #141519;
+  --color-black: #eceae4;
+  --color-slate-50: #15161a;
+  --color-slate-100: #1a1c20;
+  --color-slate-200: #26282e;
+  --color-slate-300: #363940;
+  --color-slate-400: #5d616a;
+  --color-slate-500: #868a93;
+  --color-slate-600: #a3a7af;
+  --color-slate-700: #c2c5cb;
+  --color-slate-800: #dcdee2;
+  --color-slate-900: #eef0f2;
+  --color-slate-950: #f7f8f9;
+  --color-gray-50: #15161a;
+  --color-gray-100: #1a1c20;
+  --color-gray-200: #26282e;
+  --color-gray-300: #363940;
+  --color-gray-400: #5d616a;
+  --color-gray-500: #868a93;
+  --color-gray-600: #a3a7af;
+  --color-gray-700: #c2c5cb;
+  --color-gray-800: #dcdee2;
+  --color-gray-900: #eef0f2;
+  --color-green-50: #0f1f16;
+  --color-green-100: #12281b;
+  --color-green-200: #1c3d29;
+  --color-green-300: #2a5a3c;
+  --color-green-600: #3fcf7a;
+  --color-green-700: #5fd98d;
+  --color-green-800: #84e5a8;
+  --color-emerald-50: #0f1f18;
+  --color-emerald-100: #12281f;
+  --color-emerald-200: #1c3d2f;
+  --color-emerald-600: #3fd08c;
+  --color-emerald-700: #63dba2;
+  --color-emerald-800: #88e6b9;
+  --color-amber-50: #231b0c;
+  --color-amber-100: #2c210d;
+  --color-amber-200: #463312;
+  --color-amber-300: #6b4c14;
+  --color-amber-700: #f0b44a;
+  --color-amber-800: #f5c46b;
+  --color-amber-900: #f8d48f;
+  --color-red-50: #261111;
+  --color-red-100: #301414;
+  --color-red-200: #4a1c1c;
+  --color-red-300: #6e2626;
+  --color-red-600: #ff6b5f;
+  --color-red-700: #ff8178;
+  --color-red-800: #ff9a92;
+  --color-orange-50: #26180e;
+  --color-orange-100: #2e1d10;
+  --color-orange-200: #4a2d17;
+  --color-orange-700: #ffa063;
+  --color-teal-50: #0e1f1e;
+  --color-teal-200: #19403c;
+  --color-indigo-50: #161f0c;
+  --color-indigo-200: #2c3b14;
+  --color-lime-50: #161f0c;
+  --color-lime-200: #2c3b14;
+  --color-lime-600: #c4f03b;
+  --color-lime-700: #c4f03b;
+  /* No brand blue: blue, indigo and violet fold into the acid accent and neutral dark tints. */
+  --color-blue-50: #161f0c;
+  --color-blue-100: #1b260e;
+  --color-blue-200: #2c3b14;
+  --color-blue-500: #c4f03b;
+  --color-blue-600: #c4f03b;
+  --color-blue-700: #c4f03b;
+  --color-blue-800: #d3f56a;
+  --color-blue-900: #e2f99b;
+  --color-indigo-500: #c4f03b;
+  --color-indigo-600: #c4f03b;
+  --color-indigo-700: #c4f03b;
+  --color-indigo-800: #d3f56a;
+  --color-violet-50: #1a1c20;
+  --color-violet-200: #363940;
+  --color-violet-700: #c2c5cb;
+  --color-violet-800: #dcdee2;
+  --color-violet-950: #f7f8f9;
 }
 
 body {
-  background: var(--color-ink);
+  background: var(--color-canvas);
   color: var(--color-ink);
   font-family: var(--font-sans);
 }
 
-/* Small uppercase mono labels, like "OVERVIEW" in the inspiration. */
+/* Small uppercase mono labels. */
 .eyebrow {
   font-family: var(--font-mono);
   font-size: 11px;
@@ -40,16 +129,42 @@ body {
   image-rendering: pixelated;
 }
 
-/* Dotted grid used for the 3D model placeholder. */
-.pixel-grid {
-  background-color: #f1efe8;
+/* Fine blueprint grid (Morpho-like), behind hero areas and the 3D slot. */
+.pixel-grid,
+.blueprint {
+  background-color: #0e0f12;
   background-image:
-    linear-gradient(to right, rgb(23 21 15 / 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(23 21 15 / 0.06) 1px, transparent 1px);
+    linear-gradient(to right, rgb(255 255 255 / 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.045) 1px, transparent 1px);
   background-size: 16px 16px;
 }
 
-/* Blinking cursor for terminal-like panels. */
+/* Corner tick marks around a framed block. */
+.corners {
+  position: relative;
+}
+.corners::before,
+.corners::after {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+  border-color: rgb(255 255 255 / 0.35);
+}
+.corners::before {
+  top: -1px;
+  left: -1px;
+  border-top: 1px solid;
+  border-left: 1px solid;
+}
+.corners::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 1px solid;
+  border-right: 1px solid;
+}
+
 @keyframes blink {
   50% {
     opacity: 0;
@@ -59,10 +174,7 @@ body {
   animation: blink 1s steps(1) infinite;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .cursor-blink {
-
-/* Entrée discrète des panneaux latéraux */
+/* Discreet entrance of side panels (Ludo). */
 @keyframes panel-in {
   from {
     opacity: 0;
@@ -76,8 +188,36 @@ body {
 .panel-in {
   animation: panel-in 180ms ease-out;
 }
+
+/* Thinking dots for the copilot. */
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.dot-pulse > span {
+  animation: pulse-dot 1.2s steps(2) infinite;
+}
+.dot-pulse > span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.dot-pulse > span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .panel-in {
+  .cursor-blink,
+  .panel-in,
+  .dot-pulse > span {
     animation: none;
   }
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2a2d33 transparent;
 }

@@ -71,7 +71,7 @@ export default function KpiBar({ state }: { state: LiveTwinState | null }) {
 function Kpi({ icon, label, value, unit, tone }: { icon: ReactNode; label: string; value: string; unit?: string; tone?: "ok" | "warn" }) {
   return (
     <div className="flex items-center gap-3 border border-slate-200 bg-white px-3 py-2">
-      <span className={`flex size-8 shrink-0 items-center justify-center ${tone === "warn" ? "bg-amber-50 text-amber-700" : "bg-[#1c1de6]/8 text-[#1c1de6]"}`}>
+      <span className={`flex size-8 shrink-0 items-center justify-center ${tone === "warn" ? "bg-amber-50 text-amber-700" : "bg-[#c4f03b]/8 text-[#c4f03b]"}`}>
         {icon}
       </span>
       <div className="min-w-0">

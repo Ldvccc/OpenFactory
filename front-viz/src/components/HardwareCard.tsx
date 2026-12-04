@@ -16,7 +16,7 @@ const PRIORITY: Record<number, { label: string; cls: string }> = {
   2: { label: "P2", cls: "bg-amber-500 text-white" },
   3: { label: "P3", cls: "bg-slate-400 text-white" },
 };
-const ANDON_DOT: Record<string, string> = { green: "#16a34a", orange: "#ea8c00", red: "#dc2626", blue: "#2563eb" };
+const ANDON_DOT: Record<string, string> = { green: "#16a34a", orange: "#ea8c00", red: "#dc2626", blue: "#c4f03b" };
 
 export default function HardwareCard({ state, ops }: { state: LiveTwinState | null; ops: OpsSnapshot | null }) {
   const [open, setOpen] = useState(true);

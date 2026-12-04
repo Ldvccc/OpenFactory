@@ -64,7 +64,7 @@ export default function MachinePanel({ state, stationId, machineId, onBack, onCl
     <div className="flex flex-col gap-4 text-sm">
       <header className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <button type="button" onClick={onBack} className="font-mono text-[10px] uppercase tracking-wide text-[#1c1de6] hover:underline">
+          <button type="button" onClick={onBack} className="font-mono text-[10px] uppercase tracking-wide text-[#c4f03b] hover:underline">
             ← {station.order}. {station.name}
           </button>
           <h2 className="mt-0.5 text-lg font-semibold leading-tight text-slate-900">{machineLabel(state, spec)}</h2>
@@ -258,7 +258,7 @@ function HistoryChart({ v, minute }: { v: LiveVariable; minute: number }) {
       ) : points.length === 0 ? (
         <p className="text-[11px] text-slate-400">Historique N/A</p>
       ) : (
-        <TimeSeriesChart series={[{ label: v.label, color: "#1c1de6", points }]} unit={v.unit} warn={warn} crit={crit} />
+        <TimeSeriesChart series={[{ label: v.label, color: "#c4f03b", points }]} unit={v.unit} warn={warn} crit={crit} />
       )}
     </div>
   );

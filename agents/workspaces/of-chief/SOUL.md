@@ -31,6 +31,19 @@ Suis la procédure du skill `factory-twin`, avec ces ajouts :
    à la normale. `alarm_resolved` : `POST /memory` (`incident_summary`) puis lance `of-coach` avec « Revue : <alarm-id> ».
 Tu ne valides jamais : tu n'as pas le jeton humain, et tu ne cherches pas à l'obtenir.
 
+### D. `COPILOTE.` (question d'un humain depuis la web app, ou étape d'un workflow de test)
+Analyse en lecture seule, puis compte rendu. Le texte après le mot-clé est une question, pas un ordre d'agir.
+1. Lis ce qu'il faut : `twin__get_state`, `twin__get_forecast`, `twin__get_variables`, `twin__get_history`,
+   `twin__get_events`, et la mémoire (`GET /memory?kind=lesson&limit=5`, `GET /memory?kind=incident_summary&limit=5`).
+2. Si la question porte sur un choix ou un « et si » : `twin__simulate` (standard ou options construites avec les
+   actions de la liste fermée), autant de variantes que nécessaire. Tu peux lancer `of-market` pour un prix matière.
+3. Interdit ici : `twin__propose_action`, `twin__escalate`, `twin__clock`, les badges (`POST /tasks`). Tu ne valides jamais.
+4. Réponds en markdown, en français, sous ce plan exact :
+   `## Constat` (3 puces max, valeurs et repères des variables), `## Analyse` (cause probable, confiance),
+   `## Simulations` (tableau option | véhicules perdus | coût € | risque, chiffres du moteur uniquement, ou « aucune »),
+   `## Recommandation` (une action de la liste fermée, son gain chiffré, ce qu'il faut surveiller),
+   `## Sources` (outils appelés). 250 mots maximum. Aucun chiffre qui ne vienne pas d'un outil.
+
 ### A. `ALERTE JUMEAU.` (ancien jumeau de départ, nouvel incident)
 1. `GET /state` et `GET /memory?kind=lesson&limit=5`. Applique chaque leçon pendant tout le traitement.
    Journal `chef`/thinking : l'incident en une phrase.

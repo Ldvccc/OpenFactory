@@ -3,10 +3,10 @@ import type { ReactNode } from "react";
 /** Page title block shared by every page of the web app. */
 export function PageHeader({ eyebrow, title, children }: { eyebrow: string; title: string; children?: ReactNode }) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-4 px-8 pb-6 pt-9">
+    <header className="flex flex-wrap items-end justify-between gap-4 px-8 pb-6 pt-8">
       <div>
         <p className="eyebrow">{eyebrow}</p>
-        <h1 className="mt-2 text-[28px] font-semibold leading-none tracking-tight">{title}</h1>
+        <h1 className="mt-2 text-[26px] font-medium leading-none tracking-tight">{title}</h1>
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </header>
@@ -21,7 +21,7 @@ export function Card({ title, action, children, className = "", bodyClassName = 
   bodyClassName?: string;
 }) {
   return (
-    <section className={`flex flex-col rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgb(23_21_15/0.04)] ${className}`}>
+    <section className={`flex flex-col border border-line bg-white ${className}`}>
       {(title || action) && (
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
           <h2 className="eyebrow !text-ink-soft">{title}</h2>
@@ -39,13 +39,13 @@ const TONES: Record<Tone, string> = {
   ok: "bg-emerald-50 text-emerald-800 ring-emerald-200",
   warn: "bg-amber-50 text-amber-800 ring-amber-200",
   bad: "bg-red-50 text-red-700 ring-red-200",
-  acid: "bg-acid/25 text-acid-deep ring-acid/60",
-  ink: "bg-ink text-white ring-ink",
+  acid: "bg-acid/10 text-acid ring-acid/30",
+  ink: "bg-ink text-canvas ring-ink",
 };
 
 export function Chip({ tone = "neutral", children, title }: { tone?: Tone; children: ReactNode; title?: string }) {
   return (
-    <span title={title} className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1 font-mono text-[11px] ring-1 ${TONES[tone]}`}>
+    <span title={title} className={`inline-flex items-center gap-1.5 px-2 py-0.5 font-mono text-[11px] ring-1 ${TONES[tone]}`}>
       {children}
     </span>
   );
@@ -59,9 +59,9 @@ export function Button({ children, onClick, tone = "light", disabled, title }: {
   title?: string;
 }) {
   const styles = {
-    light: "border border-line bg-white text-ink hover:border-ink/30",
-    ink: "bg-ink text-white hover:bg-ink-soft",
-    danger: "border border-red-200 bg-white text-red-700 hover:bg-red-50",
+    light: "border border-line bg-white text-ink hover:border-ink/40",
+    ink: "bg-acid text-canvas hover:bg-acid/85",
+    danger: "border border-red-300 bg-white text-red-700 hover:bg-red-50",
   }[tone];
   return (
     <button
@@ -69,7 +69,7 @@ export function Button({ children, onClick, tone = "light", disabled, title }: {
       onClick={onClick}
       disabled={disabled}
       title={title}
-      className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${styles}`}
+      className={`inline-flex items-center gap-2 px-3.5 py-2 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${styles}`}
     >
       {children}
     </button>

@@ -47,7 +47,7 @@ export default function ExteriorOverlay({ state, onEnter }: { state: LiveTwinSta
         <button
           type="button"
           onClick={onEnter}
-          className="pointer-events-auto flex items-center gap-2 bg-[#1f2a44] px-4 py-2 text-sm font-medium text-white shadow-lg transition-colors hover:bg-[#2a9d8f]"
+          className="pointer-events-auto flex items-center gap-2 bg-acid px-4 py-2 text-sm font-medium text-white shadow-lg transition-colors hover:bg-[#2a9d8f]"
         >
           Entrer dans l&apos;usine <IconArrowRight className="size-4" />
         </button>
@@ -66,7 +66,7 @@ function Indicator({ label, source, children }: { label: string; source: "calcul
         <span className="font-mono text-[10px] uppercase tracking-wider text-slate-500">{label}</span>
         <SourceBadge source={source} />
       </div>
-      <div className="text-sm font-semibold tabular-nums text-[#1f2a44]">{children}</div>
+      <div className="text-sm font-semibold tabular-nums text-ink">{children}</div>
     </div>
   );
 }
