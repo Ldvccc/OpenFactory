@@ -9,6 +9,7 @@ from . import actions as actions_mod
 from . import alarms as alarms_mod
 from . import auth as auth_mod
 from . import line as line_mod
+from . import faults as faults_mod
 from . import forecast as forecast_mod
 from . import plc as plc_mod
 from . import scenarios as scenarios_mod
@@ -40,6 +41,8 @@ class Engine:
         s.setdefault("dyn", {})
         s.setdefault("sensor_overrides", {})
         s.setdefault("pause", None)
+        s.setdefault("faults", [])
+        s.setdefault("impacts", [])
         for st in s["stations"].values():
             st.pop("safety_stop", None)
             st.setdefault("interlock", None)
@@ -102,6 +105,16 @@ class Engine:
         self.state["pause"] = {"reason": "auto", "by": "engine", "since": time.time(), "at_min": self.minute,
                                "event": ev["text"]}
 
+    def inject_fault(self, station: str, machine: str | None = None, duration_min: float | None = None,
+                     token: str | None = None) -> dict:
+        """Panne sur un poste ou une machine (réservé à l'humain / à l'animateur de la démo)."""
+        self.require_human(token)
+        return faults_mod.inject(self, station, machine, duration_min)
+
+    def repair_fault(self, fault_id: str, token: str | None = None) -> dict:
+        self.require_human(token)
+        return faults_mod.repair(self, fault_id)
+
     def set_paused(self, paused: bool, by: str = "human") -> None:
         self.state["paused"] = bool(paused)
         self.state["pause"] = ({"reason": "manual", "by": by, "since": time.time(), "at_min": self.minute,
@@ -158,9 +171,11 @@ class Engine:
             for st in s["stations"].values():
                 st["output_last"] = 0.0
                 st["flow_state"] = "down" if line_mod.station_down(s, st) else "break"
+                st["blocked_by"] = st["starved_by"] = None
             s["kpis"]["output_last"] = 0.0
         else:
             out = line_mod.step_flow(self.cfg, s, self.damage_model())
+            faults_mod.attribute(self)
             s["kpis"]["produced"] += out
             s["kpis"]["output_last"] = out
             s["kpis"]["reference"] += self.cfg["line"]["base_rate_vph"] / 60.0
@@ -195,6 +210,8 @@ class Engine:
         self.state["statuses"] = statuses
 
     def _post_refresh(self) -> None:
+        faults_mod.update(self)
+        self.state["impacts"] = faults_mod.impacts(self)
         alarms_mod.update(self)
         alarms_mod.escalate_overdue(self)
         self._record_history()
@@ -294,6 +311,7 @@ class Engine:
         st["damage"] = 0.0
         st["minutes_since_maintenance"] = 0
         scenarios_mod.on_restore(self, sid)
+        faults_mod.on_restore(self, sid)
 
     def stop_station(self, sid: str, duration_min: float, reason: str = "stop", restore: bool = False) -> None:
         st = self._station(sid)

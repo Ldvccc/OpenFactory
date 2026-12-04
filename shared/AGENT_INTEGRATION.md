@@ -65,6 +65,9 @@ Ensuite :
 - vérifier avec `openclaw mcp doctor twin --probe` : 12 outils doivent apparaître sous les
   noms `twin__get_state`, `twin__get_forecast`, `twin__simulate`...
 
+Dès que `TWIN_WAKE_URL` est renseigné, la pause automatique s'active (`TWIN_AUTO_PAUSE=auto`) :
+l'horloge se fige pendant que l'agent analyse. Sans agent branché, elle ne se fige jamais.
+
 **Ne jamais donner `TWIN_HUMAN_TOKEN` à OpenClaw.** Si un client ne sait parler que stdio,
 `openclaw/twin_mcp.py` relaie stdio vers `/mcp` (mêmes variables `TWIN_URL` et
 `TWIN_AGENT_KEY`).

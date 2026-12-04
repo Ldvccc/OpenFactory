@@ -50,12 +50,12 @@ export function ProductPreview() {
             ))}
           </div>
 
-          <p className="mt-5 flex items-center gap-3 bg-[#f0f0fb] px-4 py-3 text-[0.9rem] text-ink/80">
+          <p className="mt-5 flex items-center gap-3 bg-paper px-4 py-3 text-[0.9rem] text-ink/80">
             <CornerDownRight className="size-4 text-brand" /> Une anomalie apparaît. L&apos;agent prend le relais.
           </p>
         </div>
 
-        <div className="hidden border-l border-line bg-[#f0f0f6] p-6 md:block">
+        <div className="hidden border-l border-line bg-paper p-6 md:block">
           <div className="flex items-start justify-between">
             <p className="text-[1.05rem] font-medium">Agent OpenClaw</p>
             <div className="flex items-center gap-2">

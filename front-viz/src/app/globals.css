@@ -1,24 +1,66 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/* OpenFactory web app: warm paper, ink, one acid accent. Pixel details, no brand blue. */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: ui-monospace, monospace;
+  --color-paper: #f5f3ee;
+  --color-canvas: #fbfaf7;
+  --color-ink: #17150f;
+  --color-ink-soft: #3a372f;
+  --color-muted: #77726a;
+  --color-line: #e6e2d9;
+  --color-acid: #c4f03b;
+  --color-acid-deep: #4a6300;
+  --color-ember: #e8590c;
+  --font-sans: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-pixel: var(--font-silkscreen), var(--font-geist-mono), monospace;
 }
 
-/* Interface de supervision volontairement claire, même si l'OS est en mode sombre. */
+/* The supervision screen stays light, even when the OS is in dark mode. */
 :root {
   color-scheme: light;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--color-ink);
+  color: var(--color-ink);
   font-family: var(--font-sans);
+}
+
+/* Small uppercase mono labels, like "OVERVIEW" in the inspiration. */
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.pixelated {
+  image-rendering: pixelated;
+}
+
+/* Dotted grid used for the 3D model placeholder. */
+.pixel-grid {
+  background-color: #f1efe8;
+  background-image:
+    linear-gradient(to right, rgb(23 21 15 / 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(23 21 15 / 0.06) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+/* Blinking cursor for terminal-like panels. */
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+.cursor-blink {
+  animation: blink 1s steps(1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor-blink {
+    animation: none;
+  }
 }

@@ -24,6 +24,7 @@ RELAY = Path(__file__).resolve().parents[2] / "openclaw" / "twin_mcp.py"
 @pytest.fixture
 def base(tmp_path, monkeypatch):
     monkeypatch.setenv("TWIN_HOME", str(tmp_path))
+    monkeypatch.setenv("TWIN_AUTO_PAUSE", "on")  # comme si un agent était branché
     auth.init_token(HUMAN)
     auth.init_agent_key(AGENT, HUMAN)
     holder, ready = {}, threading.Event()

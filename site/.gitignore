@@ -42,3 +42,4 @@ next-env.d.ts
 
 # local lead storage (demo requests)
 .data/
+!.env.example

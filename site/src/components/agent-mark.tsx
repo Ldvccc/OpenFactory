@@ -7,7 +7,7 @@ const cells = [
   [0, 1, 0, 1, 0],
 ];
 
-export function AgentMark({ color = "#1c1de6", size = 28 }: { color?: string; size?: number }) {
+export function AgentMark({ color = "#17150f", size = 28 }: { color?: string; size?: number }) {
   return (
     <svg viewBox="0 0 5 5" width={size} height={size} aria-hidden shapeRendering="crispEdges">
       {cells.flatMap((row, y) =>

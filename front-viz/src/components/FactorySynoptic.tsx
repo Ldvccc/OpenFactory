@@ -78,7 +78,7 @@ export default function FactorySynoptic({ state, selectedId, onSelect }: Props) 
                 height={CARD_H}
                 rx={10}
                 fill="#ffffff"
-                stroke={isSelected ? "#2563eb" : color}
+                stroke={isSelected ? "#17150f" : color}
                 strokeWidth={isSelected ? 3 : 2}
               />
               <circle cx={x + 16} cy={y + 18} r={6} fill={color} />
@@ -110,7 +110,7 @@ export default function FactorySynoptic({ state, selectedId, onSelect }: Props) 
                     width={(CARD_W - 32) * (bufferPct ?? 0)}
                     height={8}
                     rx={4}
-                    fill={bufferPct != null && bufferPct < 0.2 ? "#e24b2f" : "#3b82f6"}
+                    fill={bufferPct != null && bufferPct < 0.2 ? "#e24b2f" : "#4a6300"}
                   />
                   <text x={x + 16} y={y + 100} fontSize={10} className="fill-slate-600">
                     {buffer ?? "—"} / {bufferMax} véh

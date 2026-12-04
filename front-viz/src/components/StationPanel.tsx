@@ -32,7 +32,7 @@ interface Props {
 type Source = "jumeau" | "calculé" | "référentiel" | "démo";
 const SOURCE_STYLE: Record<Source, string> = {
   jumeau: "bg-green-100 text-green-800",
-  calculé: "bg-blue-100 text-blue-800",
+  calculé: "bg-acid/25 text-ink",
   référentiel: "bg-slate-100 text-slate-600",
   démo: "bg-amber-100 text-amber-800",
 };
@@ -52,6 +52,8 @@ export default function StationPanel({ stationId, state, events = [], actions = 
   const isLive = state?.source === "live";
   const liveSrc: Source = isLive ? "jumeau" : "démo";
   const visual = stationVisual(stationId, state);
+  const stationFault = (state?.faults ?? []).find((f) => f.status === "active" && f.station === stationId) ?? null;
+  const stationImpacts = (state?.impacts ?? []).filter((i) => i.station === stationId);
 
   const incidents = (state?.incidents ?? []).filter((i) => incidentStationId(i) === stationId).reverse();
   const openIncident = incidents.find((i) => i.status !== "resolved") ?? null;
@@ -84,7 +86,7 @@ export default function StationPanel({ stationId, state, events = [], actions = 
               <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-800">Goulot</span>
             )}
             {station.isHeadline && (
-              <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-blue-800">
+              <span className="rounded bg-acid/25 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-ink">
                 Scénario phare
               </span>
             )}
@@ -110,6 +112,23 @@ export default function StationPanel({ stationId, state, events = [], actions = 
         </div>
         {visual.reason && <div className="text-xs opacity-90">{visual.reason}</div>}
       </div>
+
+      {isLive && (stationFault || stationImpacts.length > 0) && (
+        <Section title="Panne et propagation">
+          {stationFault && (
+            <p className="rounded-lg bg-red-50 px-3 py-1.5 text-xs text-red-800">
+              Panne injectée : <b>{stationFault.machine_label}</b>
+              {stationFault.effect === "degraded" ? ` · cadence limitée à ${stationFault.capacity_pct} %` : " · poste arrêté"}
+              {stationFault.until_min != null ? ` jusqu'à t = ${stationFault.until_min}` : " jusqu'à réparation"}
+            </p>
+          )}
+          {stationImpacts.map((i) => (
+            <p key={i.cause_station} className="mt-1 text-xs text-amber-800">
+              {i.text}
+            </p>
+          ))}
+        </Section>
+      )}
 
       <Section title="Production">
         <div className="grid grid-cols-2 gap-2">

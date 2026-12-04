@@ -11,7 +11,7 @@ un humain valide. Projet construit pendant le Claw Hack Shenzhen (4 et 5 décemb
 flowchart TD
     site["Site vitrine<br/><code>site/</code>"] --> web
     subgraph produit["Produit"]
-        web["Écran superviseur (front)<br/><code>front-viz/</code>"] <-->|"API v1 + SSE"| twin["Jumeau (back)<br/><code>backend/</code>"]
+        web["Web app (front)<br/><code>front-viz/</code>"] <-->|"API v1 + SSE"| twin["Jumeau (back)<br/><code>backend/</code>"]
     end
     twin <-->|"MCP + webhook"| market["Agent A · Marché<br/><code>agents/</code>"]
     twin <-->|"MCP + webhook"| machine["Agent B · Machine<br/><code>agents/</code>"]
@@ -28,7 +28,7 @@ Détails : [`docs/architecture.md`](docs/architecture.md). Contrats : [`shared/`
 | Dossier | Contenu | Responsable |
 | --- | --- | --- |
 | [`backend/`](backend) | Jumeau : moteur de simulation, API HTTP v1 à rôles, serveur MCP, Modbus, CLI `python -m twin` | Ludo |
-| [`front-viz/`](front-viz) | Écran superviseur Next.js : vue 3D, décisions A/B/C, journal des agents | Matthieu |
+| [`front-viz/`](front-viz) | Web app Next.js : dashboard, console, supervision 3D, agents et alertes | Matthieu |
 | [`shared/`](shared) | Contrats : API, schéma de l'état, guide d'intégration des agents, exemples réels | Ludo |
 | [`openclaw/`](openclaw) | Skill `factory-twin` : procédure de base d'un agent branché sur le jumeau | Ludo |
 | [`agents/`](agents) | Équipe d'agents OpenClaw (marché, machine, CEO, critique, coach), service ops, banc d'essai | Sacha, Antoine |
@@ -37,17 +37,25 @@ Détails : [`docs/architecture.md`](docs/architecture.md). Contrats : [`shared/`
 | [`data/`](data) | Plan de la ligne et stocks d'origine (référence de conception) | Antoine |
 | [`docs/`](docs) | Vision, architecture, rôles et conventions, design | Équipe |
 
-## Lancer l'ensemble
+## Lancer l'ensemble : un seul lien, http://localhost:3000
 
 ```bash
-docker compose up -d --build                       # jumeau : API et console http://localhost:8080, Modbus 5020
-cd front-viz && npm ci && npm run dev              # écran superviseur : http://localhost:3000
-cd site && npm ci && npm run dev -- --port 3002    # site vitrine : http://localhost:3002
+docker compose up -d --build                        # jumeau (API interne 8080, Modbus 5020)
+cd front-viz && npm ci && npm run dev               # web app : http://localhost:3000
+cd site && npm ci && npm run dev -- --port 3002     # site vitrine : http://localhost:3002
+# ou tout en Docker (jumeau + web app) : docker compose --profile front up -d --build
 ```
 
-Jetons (une fois) : voir `backend/README.md` (`init-token`, `init-agent-key`). Pour une démo :
-bouton « Démo wear » de la console `http://localhost:8080`, ou `POST /api/v1/demo`.
-Agents : `agents/README.md`.
+On arrive par le site vitrine (« Sign in », compte de démo dans `site/.env.local`, voir `site/.env.example`),
+puis la web app ouvre quatre pages sur le même lien :
+- **`/dashboard`** : KPI, ligne en direct, décision en attente, alertes, activité des agents, emplacement du modèle 3D ;
+- **`/console`** : commandes de l'astreinte (démos, vitesse, pause), variables, prévisions, flux d'événements ;
+  l'instrumentation avancée de Ludo (pannes, capteurs terrain, simulation, courbes) est sur **`/backend`** ;
+- **`/supervision`** : vue 3D / 2D, KPI, panne et propagation, décision A/B/C, journal des agents ;
+- **`/agents`** : équipe d'agents OpenClaw, alertes, consignes aux badges, journal.
+
+Le serveur Next.js relaie l'API (`/api/v1`) vers le jumeau : le navigateur ne parle qu'au port 3000.
+Jetons (une fois) : voir `backend/README.md` (`init-token`, `init-agent-key`). Agents : `agents/README.md`.
 
 ## Documentation
 

@@ -1,24 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useActionState, useState } from "react";
 import { ArrowRight, Eye, EyeOff } from "@/components/icons";
+import { signIn, type SignInState } from "./actions";
 
-// Authentication is not built yet. Nothing typed here leaves the browser:
-// the form only tells the visitor that pilot access is by invitation.
+// Demo sign-in: the server action checks the single account from site/.env.local,
+// then sends the visitor to the web app dashboard. SSO and password reset are not built yet.
 export function SignInForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [notice, setNotice] = useState(false);
+  const [state, action, pending] = useActionState<SignInState, FormData>(signIn, { error: null });
 
   return (
     <div>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          setNotice(true);
-        }}
-        className="space-y-6"
-      >
+      <form action={action} className="space-y-6">
         <div>
           <label htmlFor="email" className="mb-2 block text-[0.92rem] font-medium">
             E-mail professionnel
@@ -64,11 +60,18 @@ export function SignInForm() {
           </div>
         </div>
 
+        {state.error && (
+          <p role="alert" className="border-l-2 border-red-600 bg-white px-4 py-3 text-sm text-red-700">
+            {state.error}
+          </p>
+        )}
+
         <button
           type="submit"
-          className="flex w-full items-center justify-between bg-brand px-6 py-4 text-[1rem] text-white transition-colors hover:bg-brand-deep"
+          disabled={pending}
+          className="flex w-full items-center justify-between bg-brand px-6 py-4 text-[1rem] text-white transition-colors hover:bg-brand-deep disabled:opacity-60"
         >
-          Se connecter <ArrowRight />
+          {pending ? "Connexion…" : "Se connecter"} <ArrowRight />
         </button>
       </form>
 

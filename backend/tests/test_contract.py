@@ -67,7 +67,7 @@ def test_validator_detects_breaking_changes():
 
 def test_example_is_valid_and_in_sync():
     example = json.loads(EXAMPLE.read_text(encoding="utf-8"))
-    assert example["schema_version"] == "2.1"
+    assert example["schema_version"] == "2.2"
     assert_valid(example)
     assert example == json.loads(json.dumps(export_mod.example(), ensure_ascii=False)), \
         "Exemple obsolète : lancer `python -m twin export-example`"

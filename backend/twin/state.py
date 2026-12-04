@@ -52,6 +52,8 @@ def new_state(cfg: dict) -> dict:
         "scheduled": [],
         "guardrails": [],
         "sensor_overrides": {},
+        "faults": [],
+        "impacts": [],
         "dyn": {},
         "variables": {},
         "statuses": {},
@@ -62,5 +64,5 @@ def new_state(cfg: dict) -> dict:
         "chat": [],
         "agent": {"step": "idle", "diagnosis": None, "recommendation": None, "trace": []},
         "escalation_level": 0,
-        "seq": {"alarm": 0, "action": 0, "event": 0},
+        "seq": {"alarm": 0, "action": 0, "event": 0, "fault": 0},
     }
