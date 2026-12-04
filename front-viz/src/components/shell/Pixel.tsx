@@ -101,6 +101,66 @@ const ICONS = {
     "####....",
     "........",
   ],
+  calendar: [
+    "########",
+    "#.#..#.#",
+    "########",
+    "#......#",
+    "#.##.#.#",
+    "#......#",
+    "#.#.##.#",
+    "########",
+  ],
+  chat: [
+    "########",
+    "#......#",
+    "#.####.#",
+    "#......#",
+    "#.##...#",
+    "########",
+    ".##.....",
+    ".#......",
+  ],
+  flow: [
+    "###.....",
+    "#.#.....",
+    "###.....",
+    ".#......",
+    ".####...",
+    "....#...",
+    "...###..",
+    "...#.#..",
+  ],
+  plug: [
+    "..#..#..",
+    "..#..#..",
+    ".######.",
+    ".#....#.",
+    ".#....#.",
+    "..####..",
+    "...##...",
+    "...##...",
+  ],
+  book: [
+    "######..",
+    "#....##.",
+    "#.##.#.#",
+    "#....#.#",
+    "#.##.#.#",
+    "#....#.#",
+    "######.#",
+    ".#######",
+  ],
+  play: [
+    ".#......",
+    ".##.....",
+    ".###....",
+    ".####...",
+    ".####...",
+    ".###....",
+    ".##.....",
+    ".#......",
+  ],
 } as const;
 
 export type PixelIconName = keyof typeof ICONS;
@@ -123,7 +183,7 @@ function hash(text: string) {
 }
 
 /** Symmetric 5x5 identicon: each agent gets its own stable pixel face. */
-export function AgentAvatar({ seed, size = 40, color = "#c4f03b", bg = "#17150f" }: { seed: string; size?: number; color?: string; bg?: string }) {
+export function AgentAvatar({ seed, size = 40, color = "#c4f03b", bg = "#0b0c0e" }: { seed: string; size?: number; color?: string; bg?: string }) {
   const h = hash(seed);
   const cells: [number, number][] = [];
   for (let y = 0; y < 5; y++)
@@ -133,7 +193,7 @@ export function AgentAvatar({ seed, size = 40, color = "#c4f03b", bg = "#17150f"
         if (x < 2) cells.push([4 - x, y]);
       }
   return (
-    <svg width={size} height={size} viewBox="-1 -1 7 7" shapeRendering="crispEdges" aria-hidden className="shrink-0 rounded-xl">
+    <svg width={size} height={size} viewBox="-1 -1 7 7" shapeRendering="crispEdges" aria-hidden className="shrink-0">
       <rect x={-1} y={-1} width={7} height={7} fill={bg} />
       {cells.map(([x, y]) => (
         <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={color} />

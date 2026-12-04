@@ -7,8 +7,10 @@ import {
   LiveMachine,
   LiveTwinState,
   LiveVariable,
+  TwinDataset,
   TwinEvent,
 } from "@/lib/twinClient";
+import { EquipmentCard, RealDataBadge } from "./EquipmentCard";
 import {
   formatEuro,
   INCIDENT_LABEL,
@@ -26,6 +28,7 @@ interface Props {
   events?: TwinEvent[];
   actions?: ActionCatalogue | null;
   onClose?: () => void;
+  onOpenMachine?: (machineId: string) => void;
 }
 
 // Origine de chaque valeur affichée, pour ne jamais confondre mesure, calcul et référence.
@@ -37,7 +40,7 @@ const SOURCE_STYLE: Record<Source, string> = {
   démo: "bg-amber-100 text-amber-800",
 };
 
-export default function StationPanel({ stationId, state, events = [], actions = null, onClose }: Props) {
+export default function StationPanel({ stationId, state, events = [], actions = null, onClose, onOpenMachine }: Props) {
   if (!stationId) {
     return (
       <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
@@ -167,7 +170,7 @@ export default function StationPanel({ stationId, state, events = [], actions = 
 
       <Section title="Équipements">
         {isLive && state?.variables && live?.machines ? (
-          <LiveMachines machines={live.machines} variables={state.variables} />
+          <LiveMachines machines={live.machines} variables={state.variables} datasets={state.datasets ?? []} onOpenMachine={onOpenMachine} />
         ) : (
           <EquipmentLive stationId={station.id} state={state} />
         )}
@@ -332,7 +335,18 @@ function formatThreshold(v: LiveVariable): string {
 }
 
 /** Variables réelles du jumeau, regroupées par machine (valeur, repère ISA, seuils, statut). */
-function LiveMachines({ machines, variables }: { machines: LiveMachine[]; variables: Record<string, LiveVariable> }) {
+function LiveMachines({
+  machines,
+  variables,
+  datasets,
+  onOpenMachine,
+}: {
+  machines: LiveMachine[];
+  variables: Record<string, LiveVariable>;
+  datasets: TwinDataset[];
+  onOpenMachine?: (machineId: string) => void;
+}) {
+  const dsById = Object.fromEntries(datasets.map((d) => [d.id, d]));
   return (
     <div className="space-y-2">
       {machines.map((m) => (
@@ -342,7 +356,22 @@ function LiveMachines({ machines, variables }: { machines: LiveMachine[]; variab
             {m.variables.some((id) => variables[id]?.status === "warning" || variables[id]?.status === "critical") && (
               <span className="ml-2 rounded bg-red-100 px-1 text-[10px] text-red-700">anomalie</span>
             )}
+            {onOpenMachine && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onOpenMachine(m.id);
+                }}
+                className="float-right font-mono text-[10px] uppercase text-[#c4f03b] hover:underline"
+              >
+                Fiche →
+              </button>
+            )}
           </summary>
+          <div className="mt-1">
+            <EquipmentCard equipment={m.equipment} dataset={m.equipment?.data ? dsById[m.equipment.data] : null} />
+          </div>
           <table className="mt-1 w-full text-[11px]">
             <tbody>
               {m.variables.map((id) => {
@@ -351,7 +380,9 @@ function LiveMachines({ machines, variables }: { machines: LiveMachine[]; variab
                 return (
                   <tr key={id} className="border-t border-slate-200" title={id}>
                     <td className="py-0.5 pr-1 text-slate-400 tabular-nums">{v.tag}</td>
-                    <td className="py-0.5 text-slate-700">{v.label}</td>
+                    <td className="py-0.5 text-slate-700">
+                      {v.label} {v.dataset && dsById[v.dataset]?.available && <RealDataBadge dataset={dsById[v.dataset]} small />}
+                    </td>
                     <td className={`py-0.5 text-right tabular-nums ${VAR_STATUS_CLASS[v.status] ?? "text-slate-900"}`}>
                       {formatValue(v)}
                     </td>
@@ -383,8 +414,11 @@ function Empty({ children }: { children: React.ReactNode }) {
   return <p className="text-xs text-slate-500">{children}</p>;
 }
 
+// Libellés alignés sur la taxonomie commune (Simulation, KPI calculé, Référentiel, Démo).
+const SOURCE_LABEL: Record<Source, string> = { jumeau: "Simulation", calculé: "KPI calculé", référentiel: "Référentiel", démo: "Démo" };
+
 function SourceTag({ source }: { source: Source }) {
-  return <span className={`rounded px-1 text-[9px] uppercase ${SOURCE_STYLE[source]}`}>{source}</span>;
+  return <span className={`rounded px-1 text-[9px] uppercase ${SOURCE_STYLE[source]}`}>{SOURCE_LABEL[source]}</span>;
 }
 
 function Stat({ label, value, source, note }: { label: string; value: string; source: Source; note?: string }) {

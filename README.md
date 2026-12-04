@@ -47,12 +47,17 @@ cd site && npm ci && npm run dev -- --port 3002     # site vitrine : http://loca
 ```
 
 On arrive par le site vitrine (« Sign in », compte de démo dans `site/.env.local`, voir `site/.env.example`),
-puis la web app ouvre quatre pages sur le même lien :
-- **`/dashboard`** : KPI, ligne en direct, décision en attente, alertes, activité des agents, emplacement du modèle 3D ;
+puis la web app (thème sombre « data pro ») ouvre ses pages sur le même lien :
+- **`/dashboard`** : TRS décomposé (disponibilité × performance × qualité) face au repère world class, MTTR/MTBF, production contre plan, valeur perdue, tableau des postes, décision en attente ;
 - **`/console`** : commandes de l'astreinte (démos, vitesse, pause), variables, prévisions, flux d'événements ;
   l'instrumentation avancée de Ludo (pannes, capteurs terrain, simulation, courbes) est sur **`/backend`** ;
 - **`/supervision`** : vue 3D / 2D, KPI, panne et propagation, décision A/B/C, journal des agents ;
-- **`/agents`** : équipe d'agents OpenClaw, alertes, consignes aux badges, journal.
+- **`/planning`** : ordre de production, réglage des machines, plans chiffrés par le jumeau (outils MCP `planning_*`) ;
+- **`/copilot`** : on pose une question à un agent OpenClaw (of-chief, of-machines, of-market, of-critic) ; il lit le jumeau et la mémoire, simule et rend un compte rendu (mode lecture seule, `OPENCLAW_COPILOT=1`) ;
+- **`/workflows`** : tests automatiques des agents (injection de scénario, délai de réaction, option choisie contre meilleure option simulée, relectures conditionnelles, rapport) et éditeur de workflows ;
+- **`/agents`** : équipe d'agents OpenClaw (dont of-machines d'Antoine), alertes, consignes aux badges, journal, carte « Connecter votre agent » (MCP pour OpenClaw, Claude Code ou tout client MCP).
+
+Le site vitrine (port 3002) est en FR / EN / 中文 (icône planète), avec une page **`/docs`** et des compteurs lus en direct sur le jumeau.
 
 Le serveur Next.js relaie l'API (`/api/v1`) vers le jumeau : le navigateur ne parle qu'au port 3000.
 Jetons (une fois) : voir `backend/README.md` (`init-token`, `init-agent-key`). Agents : `agents/README.md`.

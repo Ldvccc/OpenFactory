@@ -15,6 +15,7 @@ Le moteur calcule tout : causes (blocked_by / starved_by) et échéances (impact
 from __future__ import annotations
 
 from . import line as line_mod
+from . import replay as replay_mod
 from .errors import TwinError
 
 OPEN_ENDED_MIN = 10_000  # panne « jusqu'à réparation »
@@ -32,7 +33,8 @@ def _station(engine, sid: str) -> dict:
 
 
 # ---------------------------------------------------------------- injection / réparation
-def inject(engine, station: str, machine: str | None = None, duration_min: float | None = None) -> dict:
+def inject(engine, station: str, machine: str | None = None, duration_min: float | None = None,
+           mode: str | None = None) -> dict:
     s = engine.state
     st = _station(engine, station)
     mdef = None
@@ -59,7 +61,20 @@ def inject(engine, station: str, machine: str | None = None, duration_min: float
         "status": "active", "repaired_at_min": None,
     }
     where = f"{rec['machine_label']} ({st['name']})" if mdef else st["name"]
-    if kind == "degraded":
+    if kind == "data":
+        # Dégradation réelle rejouée : le poste continue, ralentit selon les mesures, puis casse.
+        ds_id = effect["dataset"]
+        if not replay_mod.available(engine.cfg, ds_id):
+            raise TwinError("Données réelles indisponibles pour cette machine (extrait non installé).")
+        mode = mode or effect.get("default_mode")
+        replay_mod.start(engine, ds_id, mode, rec["id"])
+        ds = replay_mod.datasets(engine.cfg)[ds_id]
+        seq = ds["sequences"][mode]
+        rec.update(mode=mode, mode_label=seq["label"], dataset=ds_id, dataset_short=ds["short"],
+                   cycles=len(replay_mod.sequence(engine.cfg, ds_id, mode)))
+        text = (f"Panne injectée : {where} : « {seq['label']} », mesures réelles rejouées ({ds['short']}, "
+                f"{rec['cycles']} cycles). Le poste ralentit avec le débit réel, puis casse en fin de séquence.")
+    elif kind == "degraded":
         pct = float(effect.get("capacity_pct", 50))
         rec["capacity_pct"] = pct
         engine.set_capacity_limit(station, st["capacity_vph"] * pct / 100.0, duration_min)
@@ -87,7 +102,14 @@ def repair(engine, fault_id: str) -> dict:
     if rec["status"] != "active":
         raise TwinError(f"La panne {fault_id} n'est plus active ({rec['status']}).")
     st = s["stations"][rec["station"]]
-    if rec["effect"] == "degraded":
+    if rec["effect"] == "data":
+        replay_mod.stop(engine, rec["dataset"])
+        if st["down_until"] is not None and st["down_reason"] == "breakdown":
+            st["down_until"] = engine.minute
+            engine._end_timers()
+        if rec["status"] == "active":
+            _close(engine, rec, "Réparée")
+    elif rec["effect"] == "degraded":
         engine.set_capacity_limit(rec["station"], None)
         _close(engine, rec, "Réparée")
     elif st["down_until"] is not None:
@@ -109,7 +131,9 @@ def _close(engine, rec: dict, how: str) -> None:
 def on_restore(engine, sid: str) -> None:
     """Le poste redémarre (réparation, fin de panne) : la panne active correspondante est close."""
     for rec in engine.state["faults"]:
-        if rec["status"] == "active" and rec["station"] == sid and rec["effect"] == "stop":
+        if rec["status"] == "active" and rec["station"] == sid and rec["effect"] in ("stop", "data"):
+            if rec["effect"] == "data":
+                replay_mod.stop(engine, rec["dataset"])
             _close(engine, rec, "Poste réparé")
 
 

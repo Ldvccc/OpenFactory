@@ -87,6 +87,35 @@ TOOLS = [
              "actions": {"type": "array", "items": ACTION_ITEM}}, "required": ["actions"]}},
          "horizon": {"type": "integer", "description": "Minute de fin (défaut : fin du poste)"}}},
      "annotations": {"readOnlyHint": True}},
+    {"name": "planning_catalog", "title": "Planification : espace de décision",
+     "description": "Modèles de véhicules (contenu de travail par poste), leviers réglables et leurs bornes (cadence "
+                    "ligne, vitesse de chaque machine avec son paramètre physique, heures sup), calendrier et coûts.",
+     "inputSchema": {"type": "object", "properties": {}},
+     "annotations": {"readOnlyHint": True}},
+    {"name": "evaluate_plan", "title": "Planification : chiffrer un réglage",
+     "description": "Simule un ordre de production avec un réglage sur une usine neuve (l'usine réelle ne change pas). "
+                    "Renvoie : feasible, completion, produced_by_model, shortfall_veh, bottleneck, capacité et "
+                    "utilisation par poste, breakdowns, first_pass_yield_pct, costs_eur, total_cost_eur, risk.",
+     "inputSchema": {"type": "object", "properties": {
+         "order": {"type": "object", "description": "Ordre de production", "properties": {
+         "lines": {"type": "array", "items": {"type": "object", "properties": {
+             "model": {"type": "string", "description": "id de modèle (voir planning_catalog)"},
+             "qty": {"type": "integer", "minimum": 0}}, "required": ["model", "qty"]}},
+         "days": {"type": "number", "description": "Délai en jours"},
+         "shifts_per_day": {"type": "integer", "minimum": 1, "maximum": 3}}, "required": ["lines", "days"]},
+         "params": {"type": "object", "properties": {
+             "rate_increase_pct": {"type": "number"}, "overtime_min": {"type": "integer"},
+             "station_speed_pct": {"type": "object", "additionalProperties": {"type": "number"}}}},
+         "label": {"type": "string"}}, "required": ["order"]}},
+    {"name": "optimize_plan", "title": "Planification : recherche de base",
+     "description": "Optimiseur de base du moteur (balayage borné) : candidats classés, meilleur en tête. Point de "
+                    "départ : affine ensuite avec evaluate_plan et explique ton choix.",
+     "inputSchema": {"type": "object", "properties": {"order": {"type": "object", "description": "Ordre de production", "properties": {
+         "lines": {"type": "array", "items": {"type": "object", "properties": {
+             "model": {"type": "string", "description": "id de modèle (voir planning_catalog)"},
+             "qty": {"type": "integer", "minimum": 0}}, "required": ["model", "qty"]}},
+         "days": {"type": "number", "description": "Délai en jours"},
+         "shifts_per_day": {"type": "integer", "minimum": 1, "maximum": 3}}, "required": ["lines", "days"]}}, "required": ["order"]}},
     {"name": "propose_action", "title": "Proposer une action à l'astreinte",
      "description": "Soumet une option standard (option='B') ou une liste d'actions. Les actions sensibles restent "
                     "'pending' jusqu'à la décision humaine ; l'agent ne peut pas les valider. Une nouvelle proposition "
@@ -218,6 +247,15 @@ class McpServer:
     def _t_simulate(self, a, role, token):
         return self.api.simulate(self._ctx(role, token, body={k: a[k] for k in ("options", "option_ids", "horizon")
                                                               if k in a}))
+
+    def _t_planning_catalog(self, a, role, token):
+        return self.api.planning_catalog(self._ctx(role, token))
+
+    def _t_evaluate_plan(self, a, role, token):
+        return self.api.planning_evaluate(self._ctx(role, token, body=a))
+
+    def _t_optimize_plan(self, a, role, token):
+        return self.api.planning_optimize(self._ctx(role, token, body=a))
 
     def _t_propose_action(self, a, role, token):
         return self.api.propose(self._ctx(role, token, body=a))

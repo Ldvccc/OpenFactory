@@ -218,9 +218,16 @@
         },
         {
           "id": "lift",
-          "label": "Élévateur",
+          "label": "Élévateur hydraulique",
+          "fault": {"effect": "data", "dataset": "zema_hydraulic", "default_mode": "pump_leakage", "label": "dégradation réelle rejouée (banc ZeMA)"},
           "analog": [
-            {"key": "hydraulic", "label": "Pression hydraulique de l'élévateur", "unit": "bar", "nominal": 160, "direction": "below", "warn": 145, "crit": 130, "prio": 2, "noise_pct": 0.4},
+            {"key": "hydraulic", "label": "Pression hydraulique de l'élévateur", "unit": "bar", "nominal": 160, "direction": "below", "warn": 145, "crit": 130, "prio": 2, "noise_pct": 0.4, "isa": "PT"},
+            {"key": "lift_flow", "label": "Débit de la pompe hydraulique", "unit": "L/min", "nominal": 6.7, "direction": "below", "warn": 6.6, "crit": 6.48, "prio": 1, "resolution": 0.01, "deadband_pct": 0.5, "model": {"type": "replay"}},
+            {"key": "lift_pump_eff", "label": "Rendement de la pompe", "unit": "%", "nominal": 59.3, "direction": "below", "warn": 58.0, "crit": 56.5, "prio": 1, "resolution": 0.1, "deadband_pct": 0.5, "model": {"type": "replay"}},
+            {"key": "lift_pump_power", "label": "Puissance du moteur de pompe", "unit": "W", "nominal": 2535, "direction": "above", "warn": 2560, "crit": 2575, "prio": 2, "resolution": 1, "deadband_pct": 0.3, "isa": "JT", "model": {"type": "replay"}},
+            {"key": "lift_oil_temp", "label": "Température d'huile hydraulique", "unit": "°C", "nominal": 36.3, "direction": "above", "warn": 42, "crit": 50, "prio": 1, "model": {"type": "replay"}},
+            {"key": "lift_cooling_eff", "label": "Efficacité du refroidisseur", "unit": "%", "nominal": 47.6, "direction": "below", "warn": 35, "crit": 22, "prio": 2, "model": {"type": "replay"}},
+            {"key": "lift_vibration", "label": "Vibration de la pompe", "unit": "mm/s", "nominal": 0.55, "direction": "above", "warn": 0.6, "crit": 0.64, "prio": 2, "deadband_pct": 1, "model": {"type": "replay"}},
             {"key": "align_dev", "label": "Écart d'alignement", "unit": "mm", "nominal": 0.3, "direction": "above", "warn": 0.8, "crit": 1.2, "prio": 2, "model": {"type": "noise", "pct": 8}},
             {"key": "lift_cycles", "label": "Cycles de l'élévateur (cumul)", "unit": "cycles", "nominal": 51200, "prio": 2, "model": {"type": "counter", "per_vehicle": 1}}
           ],

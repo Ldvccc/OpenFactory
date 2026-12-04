@@ -196,20 +196,20 @@ function Terminal({ lines }: { lines: { id: number; t: number; type: string; tex
     if (el) el.scrollTop = el.scrollHeight;
   }, [lines.length]);
   return (
-    <section className="overflow-hidden rounded-2xl bg-ink text-[#e9e6dc] shadow-[0_10px_30px_-12px_rgb(23_21_15/0.6)]">
-      <div className="flex items-center justify-between border-b border-white/10 px-5 py-3">
-        <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-white/60">Flux d&apos;événements · /api/v1/events</p>
+    <section className="overflow-hidden border border-line bg-[#08090b] text-[#e9e6dc]">
+      <div className="flex items-center justify-between border-b border-line px-5 py-3">
+        <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">Flux d&apos;événements · /api/v1/events</p>
         <span className="flex gap-1.5">
-          <span className="size-2 bg-white/20" />
-          <span className="size-2 bg-white/20" />
+          <span className="size-2 bg-slate-300" />
+          <span className="size-2 bg-slate-300" />
           <span className="size-2 bg-acid" />
         </span>
       </div>
       <div ref={ref} className="h-[300px] overflow-y-auto px-5 py-4 font-mono text-[12px] leading-relaxed">
         {lines.slice(-200).map((l) => (
           <p key={l.id} className="whitespace-pre-wrap">
-            <span className="text-white/35">t={String(l.t).padStart(3, "0")} </span>
-            <span className={l.type.startsWith("alarm") || l.type === "breakdown" ? "text-[#ff8a5c]" : l.type === "agent_log" ? "text-acid" : "text-white/60"}>
+            <span className="text-muted">t={String(l.t).padStart(3, "0")} </span>
+            <span className={l.type.startsWith("alarm") || l.type === "breakdown" ? "text-[#ff8a5c]" : l.type === "agent_log" ? "text-acid" : "text-muted"}>
               {l.type.padEnd(18)}
             </span>
             {l.text}

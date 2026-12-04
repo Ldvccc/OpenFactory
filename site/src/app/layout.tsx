@@ -1,18 +1,21 @@
 import type { Metadata } from "next";
-import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
+import { GeistSans } from "geist/font/sans";
+import { LangProvider } from "@/lib/i18n";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "OpenFactory · Votre usine, connectée. Vos agents, aux commandes.",
+  title: "OpenFactory · L'usine que vos agents IA savent lire",
   description:
-    "Un jumeau numérique pour simuler. Des agents OpenClaw pour agir. Une plateforme open source pour garder la main.",
+    "Un jumeau numérique interrogeable, des agents OpenClaw qui simulent et chiffrent chaque option, une validation humaine. Open source.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="fr" className={`${GeistSans.variable} ${GeistMono.variable} antialiased`}>
-      <body className="min-h-dvh font-sans">{children}</body>
+      <body className="min-h-dvh bg-canvas font-sans text-ink">
+        <LangProvider>{children}</LangProvider>
+      </body>
     </html>
   );
 }

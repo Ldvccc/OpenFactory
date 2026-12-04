@@ -26,7 +26,11 @@ export default function ImpactPanel({ state, onFocusStation }: { state: LiveTwin
       {faults.map((f) => (
         <p key={f.id} className="mt-1 rounded-lg bg-red-50 px-3 py-1.5 text-xs text-red-800">
           <b>{f.station_name}</b> · {f.machine_label}
-          {f.effect === "degraded" ? ` · cadence limitée à ${f.capacity_pct} %` : " · poste arrêté"}
+          {f.effect === "degraded"
+            ? ` · cadence limitée à ${f.capacity_pct} %`
+            : f.effect === "data"
+              ? ` · ${f.mode_label} (mesures réelles ${f.dataset_short})`
+              : " · poste arrêté"}
           {f.until_min != null ? ` jusqu'à la minute ${f.until_min}` : " jusqu'à réparation"} · depuis t = {f.started_at_min} min
         </p>
       ))}

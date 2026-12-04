@@ -46,13 +46,15 @@ exemple `http://localhost:5173`).
 | `GET /forecast` | `{"minute", "forecasts": [Forecast], "horizon_min", "health_horizon_min", "method"}` : prévisions du moteur (tendances jusqu'au seuil, casses prévues) |
 | `GET /events?since=<seq>&limit=100` | `{"run_id", "events": [Event], "last_seq", "truncated"}` : journal complet de la répétition |
 | `GET /runs` | répétitions enregistrées (`run_id`, `current`, fichiers) |
+| `GET /planning/catalog` | `{"catalog"}` : espace de décision de la planification (modèles et contenu de travail par poste, leviers et bornes, paramètre physique de chaque machine, calendrier, coûts) |
+| `GET /planning/studies` | `{"studies": [...]}` : 10 dernières études de planification (qui, ordre, résumé des réglages) |
 | `GET /export/journal.jsonl?run=<id>` | journal **JSON Lines** (un événement par ligne), répétition en cours par défaut |
 | `GET /export/timeseries.csv?run=<id>` | **CSV** : une ligne par minute simulée, une colonne par variable (TOR en 0/1) |
 
 ## MCP (agents)
 
 `POST /mcp` (hors du préfixe `/api/v1`) : serveur **Model Context Protocol** en Streamable
-HTTP (JSON-RPC 2.0), protégé par la clé agent. Il expose 12 outils agent (`get_state`,
+HTTP (JSON-RPC 2.0), protégé par la clé agent. Il expose 15 outils agent (`get_state`,
 `get_variables`, `get_history`, `get_forecast`, `get_events`, `simulate`, `propose_action`, `escalate`,
 `send_chat`, `record_diagnosis`, `record_trace`, `clock`) et aucun outil humain. Voir
 [`AGENT_INTEGRATION.md`](AGENT_INTEGRATION.md) pour la configuration OpenClaw et les formats.
@@ -74,6 +76,8 @@ es.addEventListener('engine_event', e => toast(JSON.parse(e.data).text));    // 
 
 | Méthode et route | Corps | Réponse |
 |---|---|---|
+| `POST /planning/evaluate` | `{"order": {"lines": [{"model": "suv", "qty": 250}], "days": 1, "shifts_per_day": 2}, "params": {"rate_increase_pct": -5, "overtime_min": 0, "station_speed_pct": {"marry": 104}}, "label": "..."}` | `{"study_id", "result": PlanResult}` : ordre joué sur une usine neuve (pauses, usure, casses) ; délai tenu, fin, production par modèle, goulot, capacité et utilisation par poste, FPY, coûts, risque. État réel inchangé |
+| `POST /planning/optimize` | `{"order": {...}}` | `{"study_id", "method", "evaluated", "required_rate_vph", "best_id", "candidates": [PlanResult]}` : optimiseur de base (balayage borné), socle de l'agent d'optimisation |
 | `POST /simulate` | `{}` pour les options standard du scénario actif, ou `{"options": [{"id","label","actions":[...]}], "option_ids": ["B"], "horizon": 480}` | `{"simulation": {"from_min", "horizon_min", "options": [OptionResult]}}`. Calcul sur une copie, l'état réel ne change pas |
 | `POST /actions` | `{"option": "B", "rationale": "..."}` ou `{"actions": [...], "label": "...", "rationale": "..."}` | `{"action": Action}` : `pending` si une validation est nécessaire, `executed` sinon (escalade, « ne rien faire ») |
 | `POST /escalate` | `{"reason": "..."}` | `{"action", "escalation_role"}`. N'exécute **aucune** action |
@@ -101,7 +105,7 @@ Raccourcis de temps : `"now"`, `"next_break"`, `"until_next_break"`.
 | `POST /scenarios/{wear\|overload}/inject` | `{}` ou `{"x": 10}` | injecte une panne |
 | `POST /demo` | `{"scenario": "wear"\|"overload"\|null, "x": 10, "speed": 30}` | usine neuve, vitesse, panne, horloge en marche (répétition reproductible) |
 | `POST /reset` | `{}` | usine neuve |
-| `POST /faults` | `{"station": "weld", "machine": "gun" \| null, "duration_min": 30 \| null}` | panne sur un poste ou une machine (`null` = jusqu'à réparation) ; une machine redondante (robots de soudage) ralentit le poste au lieu de l'arrêter |
+| `POST /faults` | `{"station": "weld", "machine": "gun" \| null, "duration_min": 30 \| null, "mode": "pump_leakage" \| null}` | panne sur un poste ou une machine (`null` = jusqu'à réparation) ; une machine redondante (robots de soudage) ralentit le poste ; une machine à **données réelles** (élévateur du mariage) rejoue une vraie dégradation (`mode` : `pump_leakage`, `valve`, `accumulator`, `cooler`) |
 | `POST /faults/{id}/repair` | `{}` | répare la panne maintenant : le poste redémarre |
 | `POST /sensors/{variable}` | `{"value": true\|false}` | force un signal terrain TOR (`weld.pump_on`, `weld.estop_ok`...) ; l'automate applique ses verrouillages |
 | `POST /tick` | `{"minutes": 1..480}` | avance le temps à la main |

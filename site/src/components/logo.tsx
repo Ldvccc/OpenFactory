@@ -1,18 +1,14 @@
 import Link from "next/link";
+import { Pixel } from "./pixel";
 
-// Wordmark + "Open source" badge, as in the team Figma.
-export function Logo({ tone = "light" }: { tone?: "light" | "dark" }) {
-  const onBlue = tone === "light";
+export function Logo() {
   return (
-    <Link href="/" className="flex items-center gap-4" aria-label="OpenFactory, accueil">
-      <span className={`text-[1.6rem] font-semibold tracking-[-0.03em] ${onBlue ? "text-white" : "text-brand"}`}>
-        OpenFactory
+    <Link href="/" className="flex items-center gap-2.5" aria-label="OpenFactory">
+      <span className="grid size-7 place-items-center bg-acid text-canvas">
+        <Pixel name="factory" size={16} />
       </span>
-      <span
-        className={`border px-2 py-1 font-mono text-[0.62rem] tracking-[0.08em] uppercase ${
-          onBlue ? "border-white/45 text-white/85" : "border-line text-brand"
-        }`}
-      >
+      <span className="text-[1.15rem] font-semibold tracking-[-0.03em] text-ink">OpenFactory</span>
+      <span className="hidden border border-line px-1.5 py-0.5 font-mono text-[0.58rem] tracking-[0.1em] text-muted uppercase sm:inline">
         Open source
       </span>
     </Link>

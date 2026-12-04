@@ -111,13 +111,18 @@ def check_failures(engine) -> None:
                        notify=True, station=st["id"])
 
 
-def apply_values(engine, vals: dict) -> None:
+def apply_values(engine, vals: dict, replayed: frozenset | set = frozenset()) -> None:
     cfg, s = engine.cfg, engine.state
     for sig in cfg["scenarios"]["overload"].get("signature", []):
         sid = sig["variable"].split(".")[0]
         if sig["variable"] in vals and sid in s["stations"]:
-            exact = sig["base"] + sig["per_damage"] * min(1.0, s["stations"][sid]["damage"])
-            vals[sig["variable"]] = exact * noise_factor(engine, sig["variable"])
+            damage = min(1.0, s["stations"][sid]["damage"])
+            if sig["variable"] in replayed:
+                # Mesure réelle rejouée : la surcadence s'ajoute comme un écart au signal réel.
+                vals[sig["variable"]] = vals[sig["variable"]] + sig["per_damage"] * damage
+            else:
+                exact = sig["base"] + sig["per_damage"] * damage
+                vals[sig["variable"]] = exact * noise_factor(engine, sig["variable"])
     sc = active(engine, "wear")
     if sc:
         spec = cfg["scenarios"]["wear"]
