@@ -1,0 +1,441 @@
+{
+  "request": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "tools/list"
+  },
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "result": {
+      "tools": [
+        {
+          "name": "get_state",
+          "title": "Lire l'état de l'usine",
+          "description": "Horloge (pause auto ?), KPI (écart, coûts), postes (automate, andon, flux), tampons, alarmes ouvertes, action en attente, derniers événements. view=summary (défaut) ne garde que les variables hors nominal ; view=all les renvoie toutes.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "view": {
+                "type": "string",
+                "enum": [
+                  "summary",
+                  "all"
+                ]
+              }
+            }
+          },
+          "annotations": {
+            "readOnlyHint": true
+          }
+        },
+        {
+          "name": "get_variables",
+          "title": "Variables d'un poste ou d'une machine",
+          "description": "Valeur, unité, seuils (direction/warn/crit), statut et type (analog|enum|tor) des variables, filtrables par poste, machine et anomalie.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "station": {
+                "type": "string",
+                "enum": [
+                  "stamp",
+                  "weld",
+                  "paint",
+                  "trim",
+                  "marry",
+                  "qc"
+                ]
+              },
+              "machine": {
+                "type": "string"
+              },
+              "abnormal_only": {
+                "type": "boolean"
+              }
+            }
+          },
+          "annotations": {
+            "readOnlyHint": true
+          }
+        },
+        {
+          "name": "get_history",
+          "title": "Historique d'une variable",
+          "description": "Dernières valeurs minute par minute (60 au plus) d'une variable, pour lire une tendance.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "variable": {
+                "type": "string",
+                "description": "ex. weld.water_flow"
+              },
+              "last": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 60
+              }
+            },
+            "required": [
+              "variable"
+            ]
+          },
+          "annotations": {
+            "readOnlyHint": true
+          }
+        },
+        {
+          "name": "get_forecast",
+          "title": "Prévisions (anticiper)",
+          "description": "Ce qui va mal tourner si rien ne change, calculé par le moteur : variables dont la tendance atteindra un seuil d'alerte ou critique (eta_min, at_min, pente) et postes en surcadence dont la casse est prévue (minutes de production restantes). À consulter à chaque point de veille pour anticiper.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {}
+          },
+          "annotations": {
+            "readOnlyHint": true
+          }
+        },
+        {
+          "name": "get_events",
+          "title": "Journal des événements",
+          "description": "Événements du moteur depuis un numéro de séquence (alarmes, casses, verrouillages, propositions, décisions humaines...). Journal complet de la répétition en cours.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "since_seq": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 500
+              }
+            }
+          },
+          "annotations": {
+            "readOnlyHint": true
+          }
+        },
+        {
+          "name": "simulate",
+          "title": "Simuler des options",
+          "description": "Joue des options sur une copie de l'usine jusqu'à la fin du poste (l'usine réelle ne change pas). Sans argument : options standard A/B/C du scénario actif. Renvoie par option : delta_veh, vehicles_lost, extra_cost_eur, total_cost_eur, net_eur, breakdowns, guardrail_triggers, risk.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "option_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Options standard, ex. ['B']"
+              },
+              "options": {
+                "type": "array",
+                "description": "Options libres",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "actions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "Action de la liste fermée. Raccourcis de temps : 'now', 'next_break', 'until_next_break'.",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "stop_station",
+                              "set_capacity",
+                              "set_target_increase",
+                              "schedule_repair",
+                              "schedule_maintenance",
+                              "escalate"
+                            ]
+                          },
+                          "station": {
+                            "type": "string",
+                            "enum": [
+                              "stamp",
+                              "weld",
+                              "paint",
+                              "trim",
+                              "marry",
+                              "qc"
+                            ]
+                          },
+                          "duration_min": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          },
+                          "capacity_vph": {
+                            "type": "number",
+                            "description": "50 à 100 % de la capacité nominale"
+                          },
+                          "pct": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 20
+                          },
+                          "at_min": {
+                            "type": [
+                              "integer",
+                              "string"
+                            ]
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "actions"
+                  ]
+                }
+              },
+              "horizon": {
+                "type": "integer",
+                "description": "Minute de fin (défaut : fin du poste)"
+              }
+            }
+          },
+          "annotations": {
+            "readOnlyHint": true
+          }
+        },
+        {
+          "name": "propose_action",
+          "title": "Proposer une action à l'astreinte",
+          "description": "Soumet une option standard (option='B') ou une liste d'actions. Les actions sensibles restent 'pending' jusqu'à la décision humaine ; l'agent ne peut pas les valider. Une nouvelle proposition remplace la précédente.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "option": {
+                "type": "string"
+              },
+              "actions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "description": "Action de la liste fermée. Raccourcis de temps : 'now', 'next_break', 'until_next_break'.",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "stop_station",
+                        "set_capacity",
+                        "set_target_increase",
+                        "schedule_repair",
+                        "schedule_maintenance",
+                        "escalate"
+                      ]
+                    },
+                    "station": {
+                      "type": "string",
+                      "enum": [
+                        "stamp",
+                        "weld",
+                        "paint",
+                        "trim",
+                        "marry",
+                        "qc"
+                      ]
+                    },
+                    "duration_min": {
+                      "type": [
+                        "number",
+                        "string"
+                      ]
+                    },
+                    "capacity_vph": {
+                      "type": "number",
+                      "description": "50 à 100 % de la capacité nominale"
+                    },
+                    "pct": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 20
+                    },
+                    "at_min": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ]
+                    },
+                    "reason": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ]
+                }
+              },
+              "label": {
+                "type": "string"
+              },
+              "rationale": {
+                "type": "string",
+                "description": "Justification courte"
+              }
+            },
+            "required": [
+              "rationale"
+            ]
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false
+          }
+        },
+        {
+          "name": "escalate",
+          "title": "Escalader au rôle suivant",
+          "description": "Prévient le rôle suivant (astreinte -> responsable de production -> directeur). N'exécute aucune action en attente.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "reason"
+            ]
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false
+          }
+        },
+        {
+          "name": "send_chat",
+          "title": "Écrire dans le fil de dialogue",
+          "description": "Ajoute ton message au fil affiché sur la console ; from_human=true recopie un message de l'astreinte.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "from_human": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "text"
+            ]
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false
+          }
+        },
+        {
+          "name": "record_diagnosis",
+          "title": "Enregistrer le diagnostic",
+          "description": "Cause probable, confiance (0 à 1) et preuves (variables citées).",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "root_cause": {
+                "type": "string"
+              },
+              "confidence": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "root_cause",
+              "confidence"
+            ]
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false
+          }
+        },
+        {
+          "name": "record_trace",
+          "title": "Tracer une étape de raisonnement",
+          "description": "Étape affichée sur la console : observe, diagnose, simulate, recommend, notify, monitor, escalate.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "step": {
+                "type": "string",
+                "enum": [
+                  "observe",
+                  "diagnose",
+                  "simulate",
+                  "recommend",
+                  "notify",
+                  "monitor",
+                  "escalate"
+                ]
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "step",
+              "text"
+            ]
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false
+          }
+        },
+        {
+          "name": "clock",
+          "title": "Pause ou reprise de l'horloge",
+          "description": "Fige l'horloge pendant un échange (pause) ou la relance (resume).",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "pause",
+                  "resume"
+                ]
+              }
+            },
+            "required": [
+              "mode"
+            ]
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false
+          }
+        }
+      ]
+    }
+  }
+}

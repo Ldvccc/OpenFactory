@@ -2,8 +2,8 @@
 
 **Votre usine, connectée. Vos agents, aux commandes.**
 
-Un jumeau numérique pour simuler, des agents OpenClaw pour agir, une plateforme open source pour garder la main.
-Projet construit pendant le Claw Hack Shenzhen (4 et 5 décembre 2026).
+Jumeau numérique d'usine automobile piloté par des agents OpenClaw : le jumeau simule, les agents proposent,
+un humain valide. Projet construit pendant le Claw Hack Shenzhen (4 et 5 décembre 2026).
 
 ## Architecture
 
@@ -11,52 +11,61 @@ Projet construit pendant le Claw Hack Shenzhen (4 et 5 décembre 2026).
 flowchart TD
     site["Site vitrine<br/><code>site/</code>"] --> web
     subgraph produit["Produit"]
-        web["Web app (front)<br/><code>frontend/</code>"] <--> twin["Simulateur (back)<br/><code>twin/</code>"]
+        web["Écran superviseur (front)<br/><code>front-viz/</code>"] <-->|"API v1 + SSE"| twin["Jumeau (back)<br/><code>backend/</code>"]
     end
-    twin <--> market["Agent A · Marché<br/><code>agents/</code>"]
-    twin <--> machine["Agent B · Machine<br/><code>agents/</code>"]
+    twin <-->|"MCP + webhook"| market["Agent A · Marché<br/><code>agents/</code>"]
+    twin <-->|"MCP + webhook"| machine["Agent B · Machine<br/><code>agents/</code>"]
     market --> ceo["Agent C · CEO<br/><code>agents/</code>"]
     machine --> ceo
     ceo --> hw["Hardware (badges, andon)<br/><code>hardware/</code>"]
     machine --> hw
 ```
 
-Détails, flux et contrats : [`docs/architecture.md`](docs/architecture.md).
+Détails : [`docs/architecture.md`](docs/architecture.md). Contrats : [`shared/`](shared).
 
 ## Le dépôt
 
-| Dossier | Contenu | Responsable | État |
-| --- | --- | --- | --- |
-| [`site/`](site) | Site vitrine (Next.js) : accueil, contact sales, connexion | Sacha | Prêt |
-| [`frontend/`](frontend) | Web app : vue 3D de l'usine, KPIs, décisions, journal des agents | Matthieu | Sur la branche `front-end-v1`, à déplacer ici |
-| [`twin/`](twin) | Simulateur (FastAPI) : état de l'usine, incidents, simulations | Ludo | À venir |
-| [`agents/`](agents) | Agents OpenClaw, service ops (tâches, mémoire, scores), banc d'essai | Sacha, Antoine | Prêt (Agent B Machine : Antoine) |
-| [`hardware/`](hardware) | Badges opérateurs, voyant andon (M5Stack) | Ludo | À venir |
-| [`data/`](data) | État partagé de l'usine (layout, stocks, état global) | Équipe | Prêt |
-| [`docs/`](docs) | Vision, architecture, contrats d'API, conventions, design | Équipe | Prêt |
+| Dossier | Contenu | Responsable |
+| --- | --- | --- |
+| [`backend/`](backend) | Jumeau : moteur de simulation, API HTTP v1 à rôles, serveur MCP, Modbus, CLI `python -m twin` | Ludo |
+| [`front-viz/`](front-viz) | Écran superviseur Next.js : vue 3D, décisions A/B/C, journal des agents | Matthieu |
+| [`shared/`](shared) | Contrats : API, schéma de l'état, guide d'intégration des agents, exemples réels | Ludo |
+| [`openclaw/`](openclaw) | Skill `factory-twin` : procédure de base d'un agent branché sur le jumeau | Ludo |
+| [`agents/`](agents) | Équipe d'agents OpenClaw (marché, machine, CEO, critique, coach), service ops, banc d'essai | Sacha, Antoine |
+| [`site/`](site) | Site vitrine : accueil, contact sales, connexion | Sacha |
+| [`hardware/`](hardware) | Badges opérateurs, voyant andon | Ludo |
+| [`data/`](data) | Plan de la ligne et stocks d'origine (référence de conception) | Antoine |
+| [`docs/`](docs) | Vision, architecture, rôles et conventions, design | Équipe |
 
-Chaque dossier a son propre `README.md` : comment le lancer et ce qu'il attend des autres.
-
-## Démarrer
+## Lancer l'ensemble
 
 ```bash
-git clone https://github.com/Ldvccc/OpenFactory.git && cd OpenFactory
+docker compose up -d --build                       # jumeau : API et console http://localhost:8080, Modbus 5020
+cd front-viz && npm ci && npm run dev              # écran superviseur : http://localhost:3000
+cd site && npm ci && npm run dev -- --port 3002    # site vitrine : http://localhost:3002
 ```
 
-| Partie | Commande | Adresse |
-| --- | --- | --- |
-| Site vitrine | `cd site && npm install && npm run dev` | http://localhost:3000 |
-| Service ops des agents | `uv run --env-file agents/ops/.env agents/ops/server.py` | http://127.0.0.1:8001 |
-| Agents dans OpenClaw | `agents/scripts/install.sh` (à blanc), puis `--apply` | gateway local |
+Jetons (une fois) : voir `backend/README.md` (`init-token`, `init-agent-key`). Pour une démo :
+bouton « Démo wear » de la console `http://localhost:8080`, ou `POST /api/v1/demo`.
+Agents : `agents/README.md`.
+
+## Documentation
+
+- `shared/AGENT_INTEGRATION.md` : brancher un agent OpenClaw (serveur MCP, réveil, formats, exemples réels dans `shared/samples/`)
+- `shared/API.md` : API HTTP v1 (rôles, routes, flux SSE, journal JSONL, export CSV), à lire avant de brancher un front
+- `shared/REFERENCES.md` : réalisme des variables (valeurs, sources industrielles, statut de chaque valeur)
+- `shared/schema/factory_state.schema.json` : contrat de l'état (v2.1) et `shared/factory_state.example.json`
+- `openclaw/SKILL.md` : procédure de l'agent
+- `docs/` : vision, architecture, rôles et conventions, design
 
 ## Travailler ensemble
 
-Lis [`CONTRIBUTING.md`](CONTRIBUTING.md) avant ton premier push. En résumé :
-une branche par sujet, une PR vers `main`, on ne touche pas le dossier d'un autre sans lui, aucun secret dans git.
+Lis [`CONTRIBUTING.md`](CONTRIBUTING.md) avant ton premier push : une branche par sujet, une PR vers `main`,
+on ne touche pas le dossier d'un autre sans lui, aucun secret dans git.
 
 ## Règles qui ne bougent pas
 
 - `main` lance toujours la démo.
-- Aucune clé API dans le code, le Drive ou le frontend : uniquement des fichiers `.env` locaux.
-- Aucun chiffre inventé : les agents ne citent que des valeurs simulées par le jumeau ou sourcées.
-- Un humain valide toute décision à risque.
+- Le jumeau est la seule source de vérité. Aucun chiffre inventé : les agents ne citent que des valeurs du moteur ou sourcées.
+- L'agent propose, l'humain valide : le jeton humain n'est jamais donné à un agent.
+- Aucune clé API dans le code, le Drive ou le front : uniquement des fichiers `.env` locaux.

@@ -5,7 +5,7 @@ Le lien entre les agents et le terrain.
 | Appareil | Rôle | Parle à |
 | --- | --- | --- |
 | Badge opérateur | Affiche ou lit à voix haute la consigne, bouton « terminé » | Service ops des agents (`agents/ops/`, port 8001) |
-| Voyant andon (M5Stack) | Couleur de la ligne : vert, orange (décision en attente), rouge (arrêt) | Simulateur (`twin/`) |
+| Voyant andon (M5Stack) | Couleur du poste : `stations[].andon` (green, orange, red, blue en pause) | Jumeau (`backend/`), API v1 ou Modbus 5020 |
 
 ## Contrat des badges
 

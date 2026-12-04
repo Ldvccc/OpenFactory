@@ -1,0 +1,38 @@
+{
+  "note": "Erreur métier : renvoyée dans le résultat (isError), pas en exception.",
+  "request": {
+    "jsonrpc": "2.0",
+    "id": 8,
+    "method": "tools/call",
+    "params": {
+      "name": "propose_action",
+      "arguments": {
+        "actions": [
+          {
+            "type": "set_capacity",
+            "station": "weld",
+            "capacity_vph": 10
+          }
+        ],
+        "rationale": "test"
+      }
+    }
+  },
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 8,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"ok\": false, \"error\": \"set_capacity.capacity_vph = 10 hors bornes [33, 66].\"}"
+        }
+      ],
+      "structuredContent": {
+        "ok": false,
+        "error": "set_capacity.capacity_vph = 10 hors bornes [33, 66]."
+      },
+      "isError": true
+    }
+  }
+}

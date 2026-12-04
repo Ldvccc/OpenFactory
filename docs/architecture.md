@@ -20,9 +20,9 @@ flowchart TD
 
 | Brique | Rôle | Dossier | Techno | Port local |
 | --- | --- | --- | --- | --- |
-| Site vitrine | Présenter le produit, capter les demandes de démo, mener à la connexion | `site/` | Next.js 16, Tailwind 4 | 3000 |
-| Web app | Vue de l'usine (3D et synoptique), KPIs, décisions à valider, journal des agents | `frontend/` | Next.js 16, React Three Fiber | 3001 |
-| Simulateur | Source de vérité : état de la ligne, incidents, simulation des actions, décisions | `twin/` | Python, FastAPI | 8000 |
+| Site vitrine | Présenter le produit, capter les demandes de démo, mener à la connexion | `site/` | Next.js 16, Tailwind 4 | 3002 |
+| Écran superviseur | Vue de l'usine (3D et synoptique), KPIs, décisions à valider, journal des agents | `front-viz/` | Next.js 16, React Three Fiber | 3000 |
+| Jumeau | Source de vérité : moteur, automates, API v1 à rôles, serveur MCP, Modbus | `backend/` | Python, Docker | 8080 (Modbus 5020) |
 | Service ops | État du workflow des agents : badges, tâches, prix marché, mémoire, scores | `agents/ops/` | Python, FastAPI, SQLite | 8001 |
 | Agents | Raisonner et agir à travers les API, jamais directement sur la ligne | `agents/` | OpenClaw | 18789 (gateway) |
 | Hardware | Badges opérateurs (consignes), voyant andon | `hardware/` | M5Stack / ESP32 | |
@@ -41,25 +41,24 @@ Les agents se parlent entre eux (`sessions_send`) et seulement entre eux. Détai
 
 ## Le flux d'un incident
 
-1. Le simulateur détecte une panne et réveille l'Agent C par webhook (`ALERTE JUMEAU.`).
-2. L'Agent C lit l'état et les leçons passées, simule 2 actions du catalogue par panne et classe les pannes par gain.
-3. Rupture de stock : il lance l'Agent A, qui cherche prix et fournisseurs.
-4. Il publie la décision. Risque faible : appliquée seule. Risque élevé : validation humaine dans la web app,
-   après l'objection de l'avocat du diable.
-5. Il envoie la consigne au badge du bon métier (hardware).
-6. L'opérateur appuie sur « terminé » : le chef écrit le bilan en mémoire, le coach note le déroulé et écrit des leçons.
+1. Le jumeau détecte une pré-alerte ou une alarme, fige son horloge et réveille l'agent par webhook (`/hooks/wake`).
+2. L'agent lit l'état, les variables, l'historique et les prévisions par MCP (`twin__get_state`, `twin__get_forecast`...).
+3. Il pose un diagnostic, fait chiffrer les options A/B/C par le moteur (`twin__simulate`) et propose la meilleure
+   (`twin__propose_action`) : l'action reste en attente.
+4. Rupture ou hausse de coût : l'Agent Marché cherche prix et fournisseurs (Exa). Décision à risque : l'avocat du diable conteste.
+5. L'humain valide ou refuse sur l'écran superviseur (jeton humain, que l'agent n'a pas). Sans réponse, l'horloge repart après 120 s.
+6. L'agent envoie la consigne au badge du bon métier, surveille le retour à la normale, puis le coach note le déroulé.
 
 ## Contrats
 
 | Contrat | Fichier | Fournisseur | Consommateurs |
 | --- | --- | --- | --- |
-| API du simulateur | `docs/api-twin.md` (à écrire) | Ludo | Web app, agents |
+| API du jumeau | [`shared/API.md`](../shared/API.md), [`shared/schema/`](../shared/schema) | Ludo | Écran superviseur, agents |
+| Intégration des agents (MCP, réveil) | [`shared/AGENT_INTEGRATION.md`](../shared/AGENT_INTEGRATION.md) | Ludo | Agents |
 | API des agents (badges, tâches, mémoire, marché, scores) | [`docs/api-agents.md`](api-agents.md) | Sacha | Web app, hardware, agents |
 | État partagé | [`data/README.md`](../data/README.md) | Équipe | Simulateur, agents |
 
-## Décision ouverte : fichiers partagés ou API
+## Décision prise : le jumeau est la seule source de vérité
 
-`data/` décrit un état partagé en fichiers JSON que chacun lit et écrit. Les agents, eux, passent par des API HTTP.
-Deux programmes qui écrivent le même fichier au même moment peuvent s'écraser.
-Proposition : le simulateur reste le seul à écrire dans `data/` et expose cet état par son API ; les autres lisent par l'API.
-À valider par Ludo, puis à noter dans le journal des décisions (`docs/roles-et-conventions.md`).
+Le jumeau (`backend/`) écrit l'état ; le front et les agents le lisent par l'API v1, le flux SSE ou MCP.
+Les fichiers de `data/` restent la référence de conception de la ligne (postes, variables, stocks).

@@ -1,0 +1,17 @@
+# Textes reçus par l'agent au réveil (webhook OpenClaw POST /hooks/wake, corps ci-dessous)
+
+## Pré-alerte (early_warning) : l'horloge se fige avant l'alarme
+[Jumeau numérique] Minute 5 : Prévision : weld.water_flow (Débit d'eau de refroidissement) atteindrait le seuil d'alerte 5 L/min dans ~3 min (valeur 6.2, pente -0.35/min). Prévision : weld.tip_temp (Température de pince) atteindrait le seuil d'alerte 70 °C dans ~6 min (valeur 56, pente +2.20/min). L'horloge de l'usine est en pause. Appelle l'outil get_state (et get_forecast) du serveur MCP twin et suis la procédure du skill factory-twin.
+
+## Alarme : l'horloge se fige
+[Jumeau numérique] Minute 10 : Alarme warning : Refroidissement insuffisant (weld.tip_temp = 71 °C, weld.water_flow = 4.8 L/min, weld.flow_ok = False). L'horloge de l'usine est en pause. Appelle l'outil get_state (et get_forecast) du serveur MCP twin et suis la procédure du skill factory-twin.
+
+## Point de veille (toutes les 60 min simulées) : l'usine continue de tourner
+[Jumeau numérique] Point de veille minute 60 : sortie 60 véh/h, écart +0.0 véh, 0 alarme(s) ouverte(s), 0 prévision(s). Tous les postes sont au vert. Point de veille, l'usine continue de tourner : consulte get_forecast (et get_state si besoin) et anticipe avec le skill factory-twin ; ne réponds rien si tout est normal.
+
+# Corps du webhook envoyé par le jumeau (agentId si TWIN_WAKE_AGENT est défini) :
+{
+  "text": "[Jumeau numérique] Minute 5 : Prévision : weld.water_flow (Débit d'eau de refroidissement) atteindrait le seuil d'alerte 5 L/min dans ~3 min (valeur 6.2, pente -0.35/min). Prévision : weld.tip_temp (Température de pince) atteindrait le seuil d'alerte 70 °C dans ~6 min (valeur 56, pente +2.20/min). L'horloge de l'usine est en pause. Appelle l'outil get_state (et get_forecast) du serveur MCP twin et suis la procédure du skill factory-twin.",
+  "mode": "now",
+  "agentId": "<id agent>"
+}

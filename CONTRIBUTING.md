@@ -8,11 +8,12 @@ Ce guide tient en 5 minutes. Il évite les deux problèmes classiques d'un hacka
 | Dossier | Responsable | Branches |
 | --- | --- | --- |
 | `site/` | Sacha | `feat/site-...` |
-| `frontend/` | Matthieu | `feat/front-...` |
-| `twin/` | Ludo | `feat/twin-...` |
+| `front-viz/` | Matthieu | `feat/front-...` |
+| `backend/`, `shared/`, `openclaw/` | Ludo | `feat/twin-...` |
 | `agents/` | Sacha (Marché, CEO), Antoine (Machine) | `feat/agents-...` |
 | `hardware/` | Ludo | `feat/hw-...` |
-| `data/`, `docs/` | Équipe | `docs/...`, `feat/data-...` |
+| `data/` | Antoine | `feat/data-...` |
+| `docs/` | Équipe | `docs/...` |
 
 Tu peux proposer un changement dans le dossier d'un autre, mais c'est lui qui relit et valide la PR.
 
@@ -22,7 +23,7 @@ Tu peux proposer un changement dans le dossier d'un autre, mais c'est lui qui re
 git switch main && git pull --rebase origin main      # partir de la dernière version
 git switch -c feat/front-panneau-decision              # une branche par sujet
 # ... coder, tester ...
-git add frontend/                                      # ajouter SON dossier, pas "git add ."
+git add front-viz/                                     # ajouter SON dossier, pas "git add ."
 git commit -m "feat(front): panneau de décision A/B/C"
 git pull --rebase origin main                          # se remettre à jour avant de pousser
 git push -u origin feat/front-panneau-decision
@@ -57,11 +58,12 @@ on la révoque tout de suite chez le fournisseur, la supprimer de git ne suffit 
 
 Les routes qu'une partie appelle chez une autre sont écrites dans `docs/` :
 
-- `docs/api-agents.md` : ce que les agents appellent et exposent.
-- Le contrat du simulateur (à écrire par Ludo) : `docs/api-twin.md`.
+- `shared/API.md` : API HTTP v1 du jumeau (rôles, routes, SSE). `shared/schema/` : contrat de l'état.
+- `shared/AGENT_INTEGRATION.md` : serveur MCP et réveil des agents.
+- `docs/api-agents.md` : service ops des agents (badges, tâches, mémoire, scores).
 
 On ne change une route que par une PR relue par celui qui la fournit **et** celui qui l'appelle.
-On n'invente aucune route, action ou valeur : le simulateur est la référence.
+On n'invente aucune route, action ou valeur : le jumeau est la référence. `backend/tests/test_contract.py` vérifie le contrat.
 
 ## 6. Tags de démo
 

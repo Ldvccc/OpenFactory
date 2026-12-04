@@ -1,0 +1,73 @@
+{
+  "note": "Décision humaine : seul le jeton humain l'autorise. Avec la clé agent, l'API répond 403.",
+  "request": {
+    "method": "POST",
+    "url": "/api/v1/actions/act-001/approve",
+    "headers": {
+      "Authorization": "Bearer <jeton humain>"
+    },
+    "body": {}
+  },
+  "response": {
+    "ok": true,
+    "action": {
+      "id": "act-001",
+      "option_id": "B",
+      "label": "Ferrage à 45 véh/h puis réparation de 15 min pendant la pause",
+      "actions": [
+        {
+          "type": "set_capacity",
+          "station": "weld",
+          "capacity_vph": 45.0,
+          "duration_min": 90.0
+        },
+        {
+          "type": "schedule_repair",
+          "station": "weld",
+          "at_min": 100,
+          "duration_min": 15.0
+        }
+      ],
+      "requires_approval": true,
+      "status": "approved",
+      "created_at_min": 10,
+      "decided_at_min": 10,
+      "decided_by": "human",
+      "rationale": "0 véhicule perdu pour 4 000 €, réparation pendant la pause",
+      "reason": null,
+      "guardrails": [
+        {
+          "variable": "weld.tip_temp",
+          "op": ">",
+          "value": 85,
+          "fallback_option": "A"
+        },
+        {
+          "variable": "weld.water_flow",
+          "op": "<",
+          "value": 3,
+          "fallback_option": "A"
+        }
+      ],
+      "escalated": false,
+      "simulation": {
+        "delta_veh": 0.0,
+        "vehicles_lost": 0.0,
+        "extra_cost_eur": 4000,
+        "total_cost_eur": 4000,
+        "net_eur": -4000,
+        "risk": "medium",
+        "risk_label": "Surveillance requise",
+        "breakdowns": [],
+        "guardrail_triggers": []
+      }
+    }
+  },
+  "agent_attempt": {
+    "status": 403,
+    "body": {
+      "ok": false,
+      "error": "Réservé à l'humain (astreinte) : l'agent ne peut pas faire cette action."
+    }
+  }
+}

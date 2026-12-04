@@ -1,0 +1,485 @@
+// Client du jumeau numérique : lit l'API v1 du backend (conteneur `twin`, shared/API.md) et la
+// convertit dans les types d'interface du front. Repli en mode démo locale si le jumeau ne répond pas.
+//
+// Sources côté backend :
+//   GET  /api/v1/state?view=all        état complet (postes, KPI, variables, alarmes, actions, options A/B/C)
+//   GET  /api/v1/events?since=<seq>    journal (alarmes, pré-alertes, décisions, traces de l'agent…)
+//   POST /api/v1/actions/{id}/approve  validation humaine (jeton humain, en-tête Authorization)
+//   POST /api/v1/actions/{id}/reject   refus humain
+
+import { STATIONS, StationStatus } from "./stations";
+
+export interface LiveVariable {
+  id: string;
+  tag: string;
+  machine: string;
+  label: string;
+  type: "analog" | "enum" | "tor";
+  value: number | string | boolean | null;
+  unit: string | null;
+  status: "normal" | "warning" | "critical" | "unknown";
+  direction?: string | null;
+  warn?: number | string | null;
+  crit?: number | string | null;
+  values?: Record<string, string>;
+  signal?: boolean;
+  safety?: boolean;
+}
+
+export interface LiveMachine {
+  id: string;
+  label: string;
+  variables: string[];
+}
+
+export interface LiveStationState {
+  status: StationStatus;
+  rawStatus: string; // état de l'automate du poste (marche, famine, casse, verrouillage…)
+  sourceStation: string | null; // identifiant du poste côté jumeau, null en mode démo
+  queue: number | null; // niveau du tampon de sortie, null pour le contrôle qualité
+  bufferMax: number | null;
+  throughputVph: number; // débit réel du poste (mesuré par le jumeau)
+  andon?: string; // couleur de la colonne lumineuse (green, orange, red, blue)
+  healthPct?: number;
+  loadPct?: number;
+  machines?: LiveMachine[];
+  interlock?: { kind: string; labels: string[] } | null;
+}
+
+export interface LiveKpis {
+  throughputPerHour: number;
+  nominalPerHour: number;
+  carsOk: number;
+  carsRejected: number;
+  delayVsPlanCars: number;
+  defectRate: number;
+  totalCost: number;
+  lossSinceOpenIncident: number;
+  oeePct: number;
+}
+
+export type IncidentType = "process" | "breakdown" | "interlock" | "request" | string;
+
+export interface TwinIncident {
+  id: string;
+  type: IncidentType;
+  status: "open" | "mitigating" | "resolved" | string;
+  t_open: number;
+  t_closed: number | null;
+  details: Record<string, unknown> & { station?: string; robot?: string; part?: string; title?: string };
+}
+
+export interface TwinDecisionOption {
+  action: string;
+  projected?: Record<string, unknown> | null;
+}
+
+export interface TwinDecision {
+  id: string;
+  incident: string;
+  agent: string;
+  options: TwinDecisionOption[];
+  chosen: string;
+  rationale: string;
+  risk: "low" | "high" | string;
+  status: "pending_approval" | "applied_auto" | "approved" | "rejected" | string;
+  t: number;
+}
+
+export interface TwinAction {
+  label: string;
+  risk: "low" | "high" | string;
+  cost: number;
+  fixes: string;
+  [key: string]: unknown;
+}
+
+export type ActionCatalogue = Record<string, TwinAction>;
+
+export interface TwinEvent {
+  id: number;
+  t: number;
+  type: string;
+  agent?: string;
+  step?: string;
+  text?: string;
+  [key: string]: unknown;
+}
+
+export interface LiveClock {
+  speed: number;
+  paused: boolean;
+  pauseReason: string | null; // "auto" : l'agent analyse (pause automatique), "manual" : pause posée
+  pauseEvent: string | null;
+  autoResumeInS: number | null;
+  onBreak: boolean;
+  nextBreakInMin: number | null;
+}
+
+export interface LiveTwinState {
+  t: number; // minute simulée
+  paused: boolean; // usine à l'arrêt (pause équipe ou pause manuelle) : postes affichés en gris
+  source: "live" | "demo";
+  stations: Record<string, LiveStationState>;
+  kpis: LiveKpis;
+  incidents: TwinIncident[];
+  decisions: TwinDecision[];
+  robots: Record<string, string> | null;
+  stock: Record<string, number> | null;
+  pendingDeliveries: { part: string; qty: number; at: number }[];
+  montageBlockedBy: string | null;
+  // Données propres au jumeau v1 (absentes en mode démo).
+  clock?: LiveClock;
+  variables?: Record<string, LiveVariable>;
+  forecasts?: { variable: string; station: string; level: string; eta_min: number; at_min: number; text: string }[];
+  scenario?: { id: string | null; active: boolean; label?: string | null };
+}
+
+const TWIN_URL = (process.env.NEXT_PUBLIC_TWIN_URL ?? "http://127.0.0.1:8080").replace(/\/$/, "");
+const API = `${TWIN_URL}/api/v1`;
+const STATION_IDS = new Set(STATIONS.map((s) => s.id));
+
+/** Poste concerné par un incident (`details.station` renvoyé par le jumeau). */
+export function incidentStationId(inc: TwinIncident): string | null {
+  const s = inc.details?.station;
+  return typeof s === "string" && STATION_IDS.has(s) ? s : null;
+}
+
+// ------------------------------------------------------------------ mode démo (jumeau injoignable)
+function demoState(tSeed: number): LiveTwinState {
+  // État plausible et stable pour prévisualiser l'UI sans backend (scénario phare du dossier v3).
+  const t = tSeed;
+  const stations: Record<string, LiveStationState> = {};
+  STATIONS.forEach((s) => {
+    const isWeld = s.id === "weld";
+    const status: StationStatus = isWeld && t > 10 ? (t > 40 ? "down" : "warning") : "ok";
+    stations[s.id] = {
+      status,
+      rawStatus: status,
+      sourceStation: null,
+      queue: s.bufferInitial,
+      bufferMax: s.bufferMax,
+      throughputVph: isWeld && t > 10 ? Math.max(0, s.capacityVph * (t > 40 ? 0 : 0.68)) : s.capacityVph,
+    };
+  });
+  return {
+    t,
+    paused: false,
+    source: "demo",
+    stations,
+    kpis: {
+      throughputPerHour: 60,
+      nominalPerHour: 60,
+      carsOk: Math.round((t / 60) * 58),
+      carsRejected: Math.round((t / 60) * 1.2),
+      delayVsPlanCars: t > 10 ? Math.round((t - 10) * 0.25) : 0,
+      defectRate: t > 10 ? 1.6 : 0.5,
+      totalCost: t > 10 ? Math.round((t - 10) * 133) : 0,
+      lossSinceOpenIncident: t > 10 ? Math.round((t - 10) * 133) : 0,
+      oeePct: t > 10 ? 78 : 85,
+    },
+    incidents: [],
+    decisions: [],
+    robots: null,
+    stock: null,
+    pendingDeliveries: [],
+    montageBlockedBy: null,
+  };
+}
+
+// ------------------------------------------------------------------ conversion de l'état v1
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type Raw = any;
+
+function stationStatus(st: Raw): StationStatus {
+  // statut v1 : normal | warning | critical | stopped (+ raison : breakdown, repair, interlock…)
+  if (st.status === "critical") return st.reason === "breakdown" ? "down" : "critical";
+  if (st.status === "stopped") return "down"; // arrêt (réparation, maintenance, arrêt demandé)
+  if (st.status === "warning") return "warning";
+  return "ok";
+}
+
+/** Type d'incident à partir de la clé d'alarme du jumeau (ex. "weld:process" -> "process"). */
+function incidentKind(key: string): IncidentType {
+  return key.split(":")[1] ?? key;
+}
+
+function toIncidents(raw: Raw): TwinIncident[] {
+  const stations: Raw[] = raw.stations ?? [];
+  const alarms: TwinIncident[] = (raw.alarms ?? []).map((a: Raw) => {
+    const st = stations.find((s) => s.id === a.station);
+    // Alarme ouverte sur un poste en réparation / maintenance : action corrective en cours.
+    const mitigating = a.status === "open" && st && (st.down_reason === "repair" || st.down_reason === "maintenance");
+    return {
+      id: a.id,
+      type: incidentKind(a.key),
+      status: a.status === "resolved" ? "resolved" : mitigating ? "mitigating" : "open",
+      t_open: a.raised_at_min,
+      t_closed: a.resolved_at_min ?? null,
+      details: { station: a.station ?? undefined, title: a.title, severity: a.severity, variables: a.variables },
+    };
+  });
+  // Pré-alertes du moteur (prévisions) sur un poste sans alarme ouverte : l'incident est anticipé.
+  const minute = raw.clock?.sim_minute ?? 0;
+  const forecasts: Raw[] = raw.forecasts ?? [];
+  const anticipated: TwinIncident[] = [];
+  for (const sid of [...new Set(forecasts.map((f) => f.station as string))]) {
+    if (alarms.some((a) => a.status !== "resolved" && a.details.station === sid)) continue;
+    const first = forecasts.find((f) => f.station === sid);
+    anticipated.push({
+      id: `prev-${sid}`,
+      type: "forecast",
+      status: "open",
+      t_open: minute,
+      t_closed: null,
+      details: { station: sid, title: first?.text, variables: forecasts.filter((f) => f.station === sid).map((f) => f.variable) },
+    });
+  }
+  return [...alarms, ...anticipated];
+}
+
+/** Risque calculé par le moteur : low | medium | high | failure (casse certaine). */
+function riskLevel(risk: string | undefined): string {
+  return risk ?? "low";
+}
+
+function decisionStatus(status: string): string {
+  switch (status) {
+    case "pending":
+      return "pending_approval";
+    case "executed":
+      return "applied_auto";
+    default:
+      return status; // approved | rejected | superseded
+  }
+}
+
+function toDecisions(raw: Raw, incidents: TwinIncident[]): TwinDecision[] {
+  const options: Raw[] = raw.agent?.options ?? [];
+  return (raw.actions ?? []).map((a: Raw) => {
+    const station = a.actions?.find((x: Raw) => x.station)?.station ?? null;
+    const related =
+      [...incidents].reverse().find((i) => i.t_open <= a.created_at_min && i.details.station === station) ??
+      [...incidents].reverse().find((i) => i.t_open <= a.created_at_min && i.type !== "request") ??
+      incidents[incidents.length - 1];
+    const fromOptions = options.some((o) => o.id === a.option_id);
+    const shown: TwinDecisionOption[] = (fromOptions ? options : [{ ...a.simulation, id: a.option_id, label: a.label }]).map(
+      (o: Raw) => ({
+        action: o.id,
+        projected: {
+          cost_added: o.total_cost_eur,
+          cars_ok_gained: o.delta_veh,
+          "véh. perdus": o.vehicles_lost,
+          risque: o.risk_label ?? o.risk,
+        },
+      }),
+    );
+    return {
+      id: a.id,
+      incident: related?.id ?? "",
+      agent: "openclaw",
+      options: shown,
+      chosen: a.option_id,
+      rationale: a.rationale ?? "",
+      risk: riskLevel(a.simulation?.risk),
+      status: decisionStatus(a.status),
+      t: a.created_at_min,
+    };
+  });
+}
+
+function toState(raw: Raw): LiveTwinState {
+  const buffers: Raw[] = raw.buffers ?? [];
+  const vars: Record<string, LiveVariable> = {};
+  for (const v of raw.variables ?? []) vars[v.id] = v;
+
+  const stations: Record<string, LiveStationState> = {};
+  for (const st of raw.stations ?? []) {
+    const out = buffers.find((b) => b.from === st.id);
+    stations[st.id] = {
+      status: stationStatus(st),
+      rawStatus: st.plc_state ?? st.status,
+      sourceStation: st.id,
+      queue: st.buffer_out_veh ?? null,
+      bufferMax: out?.max_veh ?? null,
+      throughputVph: st.throughput_vph ?? 0,
+      andon: st.andon,
+      healthPct: st.health_pct,
+      loadPct: st.load_pct,
+      machines: st.machines,
+      interlock: st.interlock ?? null,
+    };
+  }
+
+  const weld = (raw.stations ?? []).find((s: Raw) => s.id === "weld");
+  const robotsState = weld?.down_reason === "breakdown" ? "down" : weld?.status === "warning" ? "degraded" : "ok";
+  const k = raw.kpis ?? {};
+  const c = raw.clock ?? {};
+  const incidents = toIncidents(raw);
+  const firstPass = vars["qc.first_pass"]?.value;
+
+  return {
+    t: c.sim_minute ?? 0,
+    // Pause équipe ou pause manuelle : usine arrêtée. La pause automatique (agent qui analyse) laisse
+    // voir l'état réel des postes, signalé par `clock.pauseReason`.
+    paused: !!c.on_break || (!!c.paused && c.pause_reason !== "auto"),
+    source: "live",
+    stations,
+    kpis: {
+      throughputPerHour: k.throughput_vph ?? 0,
+      nominalPerHour: k.target_rate_vph ?? 60,
+      carsOk: k.vehicles_produced ?? 0,
+      carsRejected: 0, // le jumeau ne compte pas de rebuts : rien n'est inventé
+      delayVsPlanCars: -(k.delta_veh ?? 0),
+      defectRate: typeof firstPass === "number" ? 100 - firstPass : 0,
+      totalCost: k.cumulated_cost_eur ?? 0,
+      lossSinceOpenIncident: k.lost_value_eur ?? 0,
+      oeePct: k.oee_pct ?? 0,
+    },
+    incidents,
+    decisions: toDecisions(raw, incidents),
+    robots: weld ? { R1: robotsState, R2: robotsState, R3: robotsState, R4: robotsState } : null,
+    stock: null,
+    pendingDeliveries: [],
+    montageBlockedBy: null,
+    clock: {
+      speed: c.speed ?? 60,
+      paused: !!c.paused,
+      pauseReason: c.pause_reason ?? null,
+      pauseEvent: c.pause_event ?? null,
+      autoResumeInS: c.auto_resume_in_s ?? null,
+      onBreak: !!c.on_break,
+      nextBreakInMin: c.next_break_in_min ?? null,
+    },
+    variables: vars,
+    forecasts: raw.forecasts ?? [],
+    scenario: raw.scenario,
+  };
+}
+
+let lastOptions: Raw[] = [];
+
+export async function fetchTwinState(): Promise<LiveTwinState> {
+  try {
+    const res = await fetch(`${API}/state?view=all`, { cache: "no-store", signal: AbortSignal.timeout(2500) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const body = await res.json();
+    lastOptions = body.state?.agent?.options ?? [];
+    return toState(body.state);
+  } catch {
+    // Jumeau indisponible : mode démo local pour continuer à travailler l'UI.
+    const seed = Math.floor(Date.now() / 1000) % 90;
+    return demoState(seed);
+  }
+}
+
+/** Catalogue des options comparées par le moteur (A/B/C) : libellé, risque, coût engagé. */
+export async function fetchActions(): Promise<ActionCatalogue | null> {
+  try {
+    const res = await fetch(`${API}/state`, { cache: "no-store", signal: AbortSignal.timeout(2500) });
+    if (!res.ok) return null;
+    const body = await res.json();
+    const options: Raw[] = body.state?.agent?.options ?? lastOptions;
+    const scenario = body.state?.scenario?.id ?? "";
+    const catalogue: ActionCatalogue = {};
+    for (const o of options) {
+      catalogue[o.id] = { label: o.label, risk: riskLevel(o.risk), cost: o.extra_cost_eur ?? 0, fixes: scenario };
+    }
+    return Object.keys(catalogue).length ? catalogue : null;
+  } catch {
+    return null;
+  }
+}
+
+// ------------------------------------------------------------------ journal
+const AGENT_STEP: Record<string, string> = {
+  observe: "Observation",
+  diagnose: "Diagnostic",
+  simulate: "Simulation",
+  recommend: "Recommandation",
+  notify: "Notification",
+  monitor: "Surveillance",
+  escalate: "Escalade",
+};
+
+function toEvent(e: Raw): TwinEvent {
+  const base: TwinEvent = { ...e, id: e.seq, t: e.min, type: e.type, text: e.text };
+  if (e.type === "agent_trace" || e.type === "agent_diagnosis") {
+    return { ...base, type: "agent_log", agent: "openclaw", step: AGENT_STEP[e.step] ?? e.step };
+  }
+  if (e.type === "chat") {
+    return { ...base, type: "agent_log", agent: e.author === "human" ? "astreinte" : "openclaw", step: "Message" };
+  }
+  return base;
+}
+
+/** Événements de numéro > `since` (`GET /api/v1/events`), null si le jumeau ne répond pas. */
+export async function fetchEvents(since: number): Promise<TwinEvent[] | null> {
+  try {
+    const res = await fetch(`${API}/events?since=${since}&limit=500`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!res.ok) return null;
+    const body = await res.json();
+    return (body.events ?? []).map(toEvent);
+  } catch {
+    return null;
+  }
+}
+
+// ------------------------------------------------------------------ décision humaine
+const TOKEN_KEY = "openfactory.humanToken";
+
+/** Jeton humain de l'astreinte : demandé une fois, gardé pour la session du navigateur, jamais dans le code. */
+function humanToken(forceAsk = false): string | null {
+  if (typeof window === "undefined") return null;
+  let token: string | null = null;
+  try {
+    token = forceAsk ? null : window.sessionStorage.getItem(TOKEN_KEY);
+  } catch {
+    token = null;
+  }
+  if (!token) {
+    token = window.prompt("Jeton humain (astreinte) pour valider ou refuser :")?.trim() || null;
+    if (token) {
+      try {
+        window.sessionStorage.setItem(TOKEN_KEY, token);
+      } catch {
+        /* stockage indisponible : le jeton sera redemandé */
+      }
+    }
+  }
+  return token;
+}
+
+/** Validation ou refus humain d'une action en attente (`POST /api/v1/actions/{id}/approve|reject`). */
+export async function answerDecision(
+  decisionId: string,
+  answer: "approve" | "reject",
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const send = async (token: string) =>
+    fetch(`${API}/actions/${encodeURIComponent(decisionId)}/${answer}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify(answer === "reject" ? { reason: "Refusé depuis l'écran superviseur" } : {}),
+      signal: AbortSignal.timeout(5000),
+    });
+  try {
+    let token = humanToken();
+    if (!token) return { ok: false, error: "jeton humain requis" };
+    let res = await send(token);
+    if (res.status === 401 || res.status === 403) {
+      token = humanToken(true); // jeton refusé : on le redemande une fois
+      if (!token) return { ok: false, error: "jeton humain refusé" };
+      res = await send(token);
+    }
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      return { ok: false, error: body?.error ?? `HTTP ${res.status}` };
+    }
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "jumeau injoignable" };
+  }
+}

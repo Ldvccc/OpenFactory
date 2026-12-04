@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jumeau numérique - test</title>
+<style>
+  :root { --bg:#fff; --fg:#1b1f24; --muted:#6a737d; --line:#d0d7de; --card:#f6f8fa; --warn:#b26b00; --crit:#c62828; --ok:#2e7d32; --blue:#1565c0; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111418; --fg:#e6e8eb; --muted:#9aa4ae; --line:#2d333b; --card:#181c21; --warn:#f0a020; --crit:#ff6b6b; --ok:#5cc46a; --blue:#64a8ff; } }
+  body { margin:0; padding:12px 16px; font:13px/1.4 system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+  h2 { font-size:14px; margin:16px 0 6px; }
+  table { border-collapse:collapse; width:100%; }
+  th, td { border-bottom:1px solid var(--line); padding:2px 6px; text-align:left; vertical-align:middle; }
+  th { color:var(--muted); font-weight:600; }
+  button, select, input { font:inherit; padding:2px 8px; }
+  button { cursor:pointer; }
+  .row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:4px 0; }
+  .muted { color:var(--muted); } .num { font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; }
+  .warning, .orange { color:var(--warn); font-weight:600; }
+  .critical, .failure, .high, .red { color:var(--crit); font-weight:600; }
+  .normal, .low, .green { color:var(--ok); } .blue { color:var(--blue); }
+  #err { color:var(--crit); min-height:1.3em; }
+  .wrap { overflow-x:auto; }
+  .tabs button { border:1px solid var(--line); background:var(--card); color:var(--fg); border-radius:6px; }
+  .tabs button.sel { outline:2px solid var(--blue); }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:currentColor; margin-right:4px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(420px, 1fr)); gap:10px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:6px 8px; }
+  .card h3 { font-size:13px; margin:2px 0 4px; }
+  svg.spark { width:110px; height:22px; display:block; }
+  svg.spark polyline { fill:none; stroke:currentColor; stroke-width:1.3; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:14px; } @media (max-width:900px) { .two { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="row"><strong>Jumeau numérique</strong> <span id="clock" class="muted"></span></div>
+<div class="row">
+  <button onclick="post('/clock',{mode: S && S.clock.paused ? 'resume' : 'pause'})" id="pp">Pause</button>
+  <button onclick="post('/tick',{minutes:1})">+1 min</button>
+  <button onclick="post('/tick',{minutes:10})">+10 min</button>
+  <button onclick="post('/tick',{minutes:60})">+60 min</button>
+  <span id="kpis"></span>
+</div>
+<div class="row">
+  <span class="muted">Humain :</span>
+  <input id="token" type="password" placeholder="jeton humain" autocomplete="off" size="14">
+  <input id="speed" type="number" value="60" min="1" max="600" style="width:4.5em" title="minutes simulées par minute réelle">
+  <button onclick="post('/clock',{speed:Number(val('speed'))})">Vitesse</button>
+  <button onclick="post('/demo',{scenario:'wear',speed:Number(val('speed'))})">Démo wear</button>
+  <button onclick="post('/demo',{scenario:'overload',x:Number(val('x')),speed:Number(val('speed'))})">Démo overload</button>
+  <span class="muted">·</span>
+  <button onclick="post('/scenarios/wear/inject',{})">Injecter wear</button>
+  <input id="x" type="number" value="10" min="0" max="20" style="width:4em">
+  <button onclick="post('/scenarios/overload/inject',{x:Number(val('x'))})">Injecter overload +x %</button>
+  <button onclick="if(confirm('Réinitialiser l\'usine ?'))post('/reset',{})">Reset</button>
+  <span class="muted">· Terrain :</span>
+  <select id="sensor"></select>
+  <button onclick="post('/sensors/' + val('sensor'),{value:false})">forcer 0</button>
+  <button onclick="post('/sensors/' + val('sensor'),{value:true})">forcer 1</button>
+</div>
+<div id="err"></div>
+
+<div class="row tabs" id="tabs"></div>
+<div id="station"></div>
+
+<div class="two">
+  <div>
+    <h2>Action en attente</h2><div id="pending" class="muted">Aucune</div>
+    <h2>Options <button onclick="simulate()">Simuler</button></h2><div id="options" class="wrap muted">-</div>
+    <h2>Prévisions du moteur</h2><div class="wrap"><table id="forecasts"></table></div>
+    <h2>Alarmes ouvertes</h2><div class="wrap"><table id="alarms"></table></div>
+  </div>
+  <div>
+    <h2>Agent</h2><div id="agent" class="muted"></div>
+    <h2>Événements</h2><div class="wrap"><table id="events"></table></div>
+  </div>
+</div>
+
+<script>
+let S = null, sel = 'weld', pendingId = undefined, lastMinute = -1;
+const H = {};  // historique local : id -> [valeurs]
+const $ = id => document.getElementById(id);
+const val = id => $(id).value;
+const tok = () => val('token');
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = (v, d = 2) => v == null ? '-' : Number(v).toLocaleString('fr-FR', {maximumFractionDigits: d});
+const cls = s => `<span class="${esc(s)}">${esc(s)}</span>`;
+const rows = (head, list, fn) => `<tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>` +
+  (list.length ? list.map(fn).join('') : `<tr><td colspan="${head.length}" class="muted">-</td></tr>`);
+const ANDON = {green:'green', orange:'orange', red:'red', blue:'blue'};
+
+async function api(path, body) {
+  const headers = {'Content-Type': 'application/json'};
+  if (tok()) headers.Authorization = 'Bearer ' + tok();
+  const r = await fetch('/api/v1' + path, body === undefined ? {headers} : {method:'POST', headers, body:JSON.stringify(body)});
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error);
+  return j;
+}
+async function post(path, body) {
+  try { $('err').textContent = ''; await api(path, body); await refresh(); }
+  catch (e) { $('err').textContent = e.message; }
+}
+function numeric(v, def) {
+  if (typeof v === 'boolean') return v ? 1 : 0;
+  if (typeof v === 'number') return v;
+  if (def && def.values && v != null) return Object.keys(def.values).indexOf(v);
+  return null;
+}
+function spark(id, def) {
+  const pts = (H[id] || []).map(v => numeric(v, def)).filter(v => v != null);
+  if (pts.length < 2) return '<svg class="spark"></svg>';
+  let lo = Math.min(...pts), hi = Math.max(...pts);
+  if (hi - lo < 1e-9) { lo -= 1; hi += 1; }
+  const step = def.type !== 'analog';
+  let d = [];
+  pts.forEach((p, i) => {
+    const x = (i / 59) * 108 + 1, y = 21 - ((p - lo) / (hi - lo)) * 19;
+    if (step && i) d.push(`${x.toFixed(1)},${d[d.length - 1].split(',')[1]}`);
+    d.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+  });
+  return `<svg class="spark" viewBox="0 0 110 22"><polyline points="${d.join(' ')}"/></svg>`;
+}
+function fmt(v) {
+  if (v.type === 'tor') return `${v.value ? 1 : 0} <span class="muted">${v.value ? 'vrai' : 'faux'}</span>`;
+  if (v.type === 'enum') return `${esc((v.values || {})[v.value] ?? v.value)}`;
+  return `${num(v.value)} <span class="muted">${esc(v.unit || '')}</span>`;
+}
+function seed(full) {
+  for (const [id, h] of Object.entries(full.history || {})) H[id] = h.map(p => p.value);
+}
+function track(s) {
+  if (s.clock.sim_minute < lastMinute) for (const k in H) delete H[k];
+  if (s.clock.sim_minute !== lastMinute) {
+    for (const v of s.variables) { (H[v.id] ||= []).push(v.value); if (H[v.id].length > 60) H[v.id].shift(); }
+    lastMinute = s.clock.sim_minute;
+  }
+}
+async function simulate() {
+  $('options').textContent = 'Simulation en cours…';
+  try {
+    const sim = (await api('/simulate', {})).simulation;
+    $('options').innerHTML = `<table>${rows(['Option','Écart','Perdus','Coût','Net','Risque','Casses',''],
+      sim.options, o => `<tr><td><b>${esc(o.id)}</b> ${esc(o.label)}</td><td class="num">${num(o.delta_veh,1)}</td><td class="num">${num(o.vehicles_lost,1)}</td>
+      <td class="num">${num(o.total_cost_eur,0)} €</td><td class="num">${num(o.net_eur,0)} €</td><td>${cls(o.risk)}</td>
+      <td>${o.breakdowns.map(b => `${esc(b.station)}@${b.min}`).join(', ') || '-'}</td>
+      <td><button onclick="post('/actions',{option:'${esc(o.id)}'})">Proposer</button></td></tr>`)}</table>
+      <div class="muted">Minute ${sim.from_min} → ${sim.horizon_min}, sur une copie.</div>`;
+  } catch (e) { $('options').textContent = e.message; }
+}
+function renderStation(s) {
+  const vars = Object.fromEntries(s.variables.map(v => [v.id, v]));
+  if (sel === 'line') {
+    $('station').innerHTML = `<div class="grid"><div class="card"><h3>Tampons</h3><table>${rows(['Tampon','Niveau','Max'], s.buffers, b =>
+      `<tr><td>${esc(b.from)} → ${esc(b.to)}</td><td class="num">${num(b.level_veh,1)}</td><td class="num">${b.max_veh}</td></tr>`)}</table></div>
+      <div class="card"><h3>Postes</h3><table>${rows(['Poste','Automate','Flux','Débit','Charge','Santé','Tampon'], s.stations, st =>
+      `<tr><td><span class="${ANDON[st.andon]}"><span class="dot"></span></span>${esc(st.name)}</td><td>${esc(st.plc_state)}</td><td>${esc(st.flow_state)}</td>
+       <td class="num">${num(st.throughput_vph,1)}</td><td class="num">${num(st.load_pct,1)} %</td><td class="num">${num(st.health_pct,1)} %</td>
+       <td class="num">${st.buffer_out_veh == null ? '-' : num(st.buffer_out_veh,1)}</td></tr>`)}</table></div></div>`;
+    return;
+  }
+  const st = s.stations.find(x => x.id === sel);
+  const head = `<div class="row"><span class="${ANDON[st.andon]}"><span class="dot"></span>${esc(st.andon)}</span>
+    <b>${esc(st.name)}</b> · automate : ${esc(st.plc_state)} · statut ${cls(st.status)}${st.reason ? ' (' + esc(st.reason) + ')' : ''}
+    · flux ${esc(st.flow_state)} · ${num(st.throughput_vph,1)} véh/h${st.capacity_limit_vph ? ' (limité à ' + num(st.capacity_limit_vph) + ')' : ''}
+    · charge ${num(st.load_pct,1)} % · santé ${num(st.health_pct,1)} %${st.interlock ? ` · <span class="critical">verrouillage : ${esc(st.interlock.labels.join(', '))}</span>` : ''}</div>`;
+  const cards = st.machines.map(m => `<div class="card"><h3>${esc(m.label)}</h3><table>` + m.variables.map(id => {
+    const v = vars[id]; if (!v) return '';
+    const thr = v.type === 'tor' ? (v.signal ? 'cycle' : 'normal ' + (v.normal ? 1 : 0)) : (v.direction ? `${esc(v.direction)} ${esc(v.warn ?? '')} / ${esc(v.crit ?? '')}` : '');
+    return `<tr title="${esc(id)}"><td><span class="muted">${esc(v.tag || '')}</span> ${esc(v.label)}${v.safety ? ' <span class="muted">(sécurité)</span>' : ''}</td><td class="num">${fmt(v)}</td>
+      <td class="${esc(v.status)}">${spark(id, v)}</td><td class="muted">${thr}</td><td>${v.status === 'normal' ? '' : cls(v.status)}</td></tr>`;
+  }).join('') + '</table></div>').join('');
+  $('station').innerHTML = head + `<div class="grid">${cards}</div>`;
+}
+function render(s) {
+  S = s; track(s);
+  const c = s.clock, k = s.kpis;
+  const why = c.paused ? (c.pause_reason === 'auto' ? `en pause auto (agent réveillé${c.auto_resume_in_s != null ? ', reprise dans ' + c.auto_resume_in_s + ' s' : ''})`
+    : `en pause (${c.paused_by || 'manuel'})`) : 'en marche';
+  $('clock').textContent = `minute ${c.sim_minute} · x${num(c.speed, 0)} · ${why}${c.on_break ? ' · pause équipe' : ''}` +
+    (c.next_break_in_min != null ? ` · pause dans ${c.next_break_in_min} min` : '') +
+    (s.scenario.id ? ` · scénario ${s.scenario.id}${s.scenario.active ? '' : ' (résolu)'}` : '');
+  $('pp').textContent = c.paused ? 'Reprendre' : 'Pause';
+  $('kpis').innerHTML = `R = ${num(k.target_rate_vph,1)} véh/h · sortie ${num(k.throughput_vph,1)} · produits ${num(k.vehicles_produced,1)} / réf. ${num(k.reference_veh,1)}
+    · écart <b>${num(k.delta_veh,1)}</b> · coût ${num(k.cumulated_cost_eur,0)} €`;
+  $('tabs').innerHTML = `<button class="${sel === 'line' ? 'sel' : ''}" onclick="sel='line';render(S)">Ligne</button>` + s.stations.map(st =>
+    `<button class="${sel === st.id ? 'sel' : ''}" onclick="sel='${st.id}';fillSensors();render(S)"><span class="${ANDON[st.andon]}"><span class="dot"></span></span>${esc(st.name)}</button>`).join('');
+  renderStation(s);
+  const p = s.pending_action;
+  if ((p && p.id) !== pendingId) {
+    pendingId = p && p.id;
+    $('pending').innerHTML = p ? `<b>${esc(p.id)}</b> - ${esc(p.label)} : écart ${num(p.simulation.delta_veh,1)} véh, coût ${num(p.simulation.total_cost_eur,0)} €,
+      risque ${cls(p.simulation.risk)} <div class="muted">${esc(p.rationale || '')}</div>
+      <div class="row"><button onclick="post('/actions/${esc(p.id)}/approve',{})">Valider</button>
+      <input id="reason" placeholder="motif du refus"> <button onclick="post('/actions/${esc(p.id)}/reject',{reason:val('reason')})">Refuser</button></div>` : 'Aucune';
+  }
+  $('forecasts').innerHTML = rows(['Variable','Niveau','Dans','Vers min','Pente'], s.forecasts || [], f =>
+    `<tr title="${esc(f.text)}"><td>${esc(f.variable)}</td><td>${cls(f.level === 'breakdown' ? 'critical' : f.level)}${f.level === 'breakdown' ? ' casse' : ''}</td>
+     <td class="num">~${num(f.eta_min, 0)} min</td><td class="num">${f.at_min}</td><td class="num">${num(f.slope_per_min, 2)}/min</td></tr>`);
+  $('alarms').innerHTML = rows(['Id','Min','Gravité','Titre'], s.alarms, a =>
+    `<tr><td>${esc(a.id)}</td><td>${a.raised_at_min}</td><td>${cls(a.severity)}</td><td>${esc(a.title)}${a.escalated ? ' <span class="warning">(escaladée)</span>' : ''}<div class="muted">${a.variables.map(esc).join(', ')}</div></td></tr>`);
+  const a = s.agent;
+  $('agent').innerHTML = `étape : ${esc(a.step)}` + (a.diagnosis ? ` · diagnostic : ${esc(a.diagnosis.root_cause)} (${num(a.diagnosis.confidence * 100, 0)} %)` : '') +
+    (s.chat || []).slice(-5).map(m => `<div>[${m.min}] <b>${esc(m.author)}</b> : ${esc(m.text)}</div>`).join('');
+  $('events').innerHTML = rows(['Min','Message'], s.events.slice().reverse(), e =>
+    `<tr><td>${e.min}</td><td>${esc(e.text)} <span class="muted">${esc(e.type)}</span></td></tr>`);
+}
+function fillSensors() {
+  if (!S) return;
+  const tors = S.variables.filter(v => v.type === 'tor' && !v.signal && v.station === sel && !['running','fault'].includes(v.id.split('.')[1]));
+  $('sensor').innerHTML = tors.map(v => `<option value="${esc(v.id)}">${esc(v.id)}</option>`).join('');
+}
+async function refresh() {
+  try { render((await api('/state?view=all')).state); }
+  catch (e) { $('err').textContent = 'Serveur injoignable : ' + e.message; }
+}
+let poller = null;
+function startPolling() { if (!poller) poller = setInterval(refresh, 1000); }
+function startStream() {
+  // Flux poussé par le serveur (SSE) ; repli sur une interrogation chaque seconde en cas d'échec.
+  if (!window.EventSource) return startPolling();
+  const es = new EventSource('/api/v1/stream?view=all');
+  es.addEventListener('state', m => { $('err').textContent = ''; render(JSON.parse(m.data)); });
+  es.onerror = () => { $('err').textContent = 'Flux interrompu : reconnexion…'; startPolling(); };
+  es.onopen = () => { if (poller) { clearInterval(poller); poller = null; } };
+}
+(async () => {
+  try { const full = (await api('/state?view=full')).state; seed(full); lastMinute = full.clock.sim_minute; } catch (e) {}
+  await refresh(); fillSensors();
+  startStream();
+})();
+</script>
+</body>
+</html>
