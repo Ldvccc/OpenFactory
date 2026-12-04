@@ -170,7 +170,10 @@ def cmd_diagnosis(store: Store, args) -> dict:
 def cmd_clock(store: Store, args) -> dict:
     with store.locked():
         eng = store.load()
-        eng.set_paused(args.mode == "pause")
+        if args.speed is not None:
+            eng.set_speed(args.speed)
+        if args.mode:
+            eng.set_paused(args.mode == "pause", by="human")
         store.save(eng)
     return {"paused": eng.state["paused"], "minute": eng.minute}
 
@@ -228,6 +231,18 @@ def cmd_init_token(store: Store, args) -> dict:
 def cmd_init_agent_key(store: Store, args) -> dict:
     auth.init_agent_key(os.environ.get(auth.AGENT_ENV), human_token())
     return {"message": f"Empreinte de la clé agent enregistrée dans {auth.secret_file('agent')}."}
+
+
+def cmd_demo(store: Store, args) -> dict:
+    with store.locked():
+        eng = Engine(auto_pause=True)
+        eng.require_human(human_token())
+        if args.speed is not None:
+            eng.set_speed(args.speed)
+        sc = eng.inject(args.scenario, {"x": args.x} if args.x is not None else {}) if args.scenario else None
+        eng.log("demo", f"Démo lancée : {args.scenario or 'sans panne'}, vitesse x{eng.state['speed']:g}.")
+        store.save(eng)
+    return {"minute": eng.minute, "speed": eng.state["speed"], "scenario": sc}
 
 
 def cmd_export(store: Store, args) -> dict:
@@ -332,8 +347,9 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--evidence", action="append")
     c.set_defaults(func=cmd_diagnosis)
 
-    c = sub.add_parser("clock", help="Met l'horloge en pause pendant le dialogue, ou la relance.")
-    c.add_argument("mode", choices=["pause", "resume"])
+    c = sub.add_parser("clock", help="Met l'horloge en pause ou la relance ; --speed règle la vitesse.")
+    c.add_argument("mode", choices=["pause", "resume"], nargs="?")
+    c.add_argument("--speed", type=float, help="Minutes simulées par minute réelle (1 à 600)")
     c.set_defaults(func=cmd_clock)
 
     c = sub.add_parser("approve", help="[humain] Valide une action en attente.")
@@ -354,6 +370,12 @@ def build_parser() -> argparse.ArgumentParser:
     c = sub.add_parser("reset", help="[humain] Réinitialise l'usine.")
     c.set_defaults(func=cmd_reset)
 
+    c = sub.add_parser("demo", help="[humain] Répétition : usine neuve, vitesse, panne injectée (wear | overload).")
+    c.add_argument("scenario", nargs="?", choices=["wear", "overload"])
+    c.add_argument("--x", type=float)
+    c.add_argument("--speed", type=float)
+    c.set_defaults(func=cmd_demo)
+
     c = sub.add_parser("sensor", help="[humain] Force un signal terrain TOR (ex. weld.estop_ok false).")
     c.add_argument("variable")
     c.add_argument("value")
@@ -369,7 +391,7 @@ def build_parser() -> argparse.ArgumentParser:
     c.set_defaults(func=cmd_export)
 
     c = sub.add_parser("run", help="Exécuteur temps réel : 1 minute simulée toutes les 60/speed secondes.")
-    c.add_argument("--speed", type=float, default=60.0)
+    c.add_argument("--speed", type=float, help="Vitesse initiale (défaut : celle de l'état, 60)")
     c.add_argument("--until", type=int, default=480)
     c.add_argument("--max-steps", type=int)
     c.add_argument("--wake-cmd", help="Commande de réveil de l'agent ({message} remplacé). Défaut : TWIN_WAKE_CMD")
@@ -380,7 +402,8 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--host", default=os.environ.get("TWIN_WEB_HOST", "127.0.0.1"))
     c.add_argument("--port", type=int, default=int(os.environ.get("TWIN_WEB_PORT", "8000")))
     c.add_argument("--live", action="store_true", help="Fait avancer l'horloge en continu")
-    c.add_argument("--speed", type=float, default=float(os.environ.get("TWIN_SPEED", "60")))
+    c.add_argument("--speed", type=float,
+                   default=float(os.environ["TWIN_SPEED"]) if os.environ.get("TWIN_SPEED") else None)
     c.add_argument("--until", type=int, default=480)
     c.add_argument("--wake-cmd")
     c.add_argument("--wake-url")

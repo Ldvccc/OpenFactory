@@ -56,11 +56,11 @@ class Store:
             except FileNotFoundError:
                 pass
 
-    def load(self, cfg: dict | None = None) -> Engine:
+    def load(self, cfg: dict | None = None, auto_pause: bool = False) -> Engine:
         if self.state_path.exists():
             with open(self.state_path, encoding="utf-8") as f:
-                return Engine(json.load(f), cfg)
-        return Engine(cfg=cfg)
+                return Engine(json.load(f), cfg, auto_pause=auto_pause)
+        return Engine(cfg=cfg, auto_pause=auto_pause)
 
     def save(self, engine: Engine) -> None:
         atomic_write(self.state_path, json.dumps(engine.state, ensure_ascii=False))

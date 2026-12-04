@@ -75,30 +75,38 @@ class Waker:
         return True
 
 
-def run_loop(store: Store, speed: float, until: int, waker: Waker | None = None, max_steps: int | None = None,
-             stop: threading.Event | None = None, emit=None) -> dict:
-    """Une minute simulée toutes les 60/speed secondes, sauf horloge en pause.
+def run_loop(store: Store, speed: float | None, until: int, waker: Waker | None = None,
+             max_steps: int | None = None, stop: threading.Event | None = None, emit=None) -> dict:
+    """Une minute simulée toutes les 60/vitesse secondes, sauf horloge en pause.
 
-    Sans `stop` (mode CLI), la boucle s'arrête à `until`. Avec `stop` (mode serveur), elle
-    attend : un reset relance la production.
+    La vitesse vit dans l'état (réglable à chaud par l'humain) ; `speed` l'initialise.
+    Pause automatique quand l'agent est réveillé, reprise à la décision ou après le délai
+    configuré. Sans `stop` (mode CLI), la boucle s'arrête à `until`. Avec `stop` (mode
+    serveur), elle attend : un reset relance la production.
     """
-    interval = 60.0 / speed
+    if speed is not None:
+        with store.locked():
+            eng = store.load(auto_pause=True)
+            eng.set_speed(speed)
+            store.save(eng)
     steps = wakes = 0
     minute = None
     while not (stop and stop.is_set()):
-        events: list[dict] = []
         with store.locked():
-            eng = store.load()
+            eng = store.load(auto_pause=True)
+            first = eng.state["seq"]["event"]
+            changed = eng.resume_if_expired()
             minute = eng.minute
             if minute >= until and stop is None:
                 break
             if minute < until and not eng.state["paused"]:
-                eng.state["speed"] = speed
-                events = eng.tick(1)
+                eng.tick(1)
                 minute = eng.minute
+                changed = True
+            if changed or not store.state_path.exists():
                 store.save(eng)
-            elif not store.state_path.exists():
-                store.save(eng)
+            events = [e for e in eng.state["events"] if e["seq"] > first]
+            interval = 60.0 / max(1.0, float(eng.state.get("speed") or 60))
         if emit:
             for e in events:
                 emit(e)
@@ -108,7 +116,7 @@ def run_loop(store: Store, speed: float, until: int, waker: Waker | None = None,
         if max_steps and steps >= max_steps:
             break
         if stop:
-            stop.wait(interval)
+            stop.wait(min(interval, 1.0))
         else:
             time.sleep(interval)
     return {"stopped_at_min": minute, "steps": steps, "agent_wakeups": wakes}

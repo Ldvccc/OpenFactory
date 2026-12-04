@@ -79,9 +79,9 @@ def test_bad_action_rejected(cli):
 
 
 def test_run_advances_clock_and_respects_pause(cli):
-    out, code = cli("run", "--speed", "60000", "--max-steps", "3")
+    out, code = cli("run", "--speed", "600", "--max-steps", "3")
     assert code == 0 and out["stopped_at_min"] == 3
     cli("clock", "pause")
-    cli("run", "--speed", "60000", "--max-steps", "2")
+    cli("run", "--speed", "600", "--max-steps", "2")
     out, _ = cli("status")
     assert out["state"]["clock"]["sim_minute"] == 3

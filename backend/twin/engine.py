@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import time
 
 from . import actions as actions_mod
 from . import alarms as alarms_mod
@@ -20,10 +21,11 @@ __all__ = ["Engine", "TwinError"]
 
 class Engine:
     def __init__(self, state: dict | None = None, cfg: dict | None = None, light: bool = False,
-                 authorizer=None):
+                 authorizer=None, auto_pause: bool = False):
         self.cfg = cfg or load_config()
         self.light = light  # mode allégé pour les simulations (pas d'historique ni d'alarmes)
         self.authorizer = authorizer  # vérifie le jeton humain (par défaut : auth.verify_token)
+        self.auto_pause = auto_pause  # service temps réel : pause automatique sur réveil de l'agent
         if state is None:
             self.state = new_state(self.cfg)
             self.refresh()
@@ -36,6 +38,7 @@ class Engine:
         s = self.state
         s.setdefault("dyn", {})
         s.setdefault("sensor_overrides", {})
+        s.setdefault("pause", None)
         for st in s["stations"].values():
             st.pop("safety_stop", None)
             st.setdefault("interlock", None)
@@ -74,7 +77,61 @@ class Engine:
         limit = self.cfg["line"]["event_log_length"]
         if len(s["events"]) > limit:
             del s["events"][: len(s["events"]) - limit]
+        if self.auto_pause and not self.light:
+            self._maybe_auto_pause(ev)
         return ev
+
+    # ================================================================== horloge (service temps réel)
+    def _auto_pause_cfg(self) -> dict:
+        return self.cfg["line"].get("auto_pause", {"enabled": False})
+
+    def _maybe_auto_pause(self, ev: dict) -> None:
+        """Fige l'horloge quand l'agent est réveillé : il analyse sans que l'usine continue de tourner."""
+        ap = self._auto_pause_cfg()
+        if not ap.get("enabled") or ev["type"] not in ap.get("events", []):
+            return
+        if not ev["notify"] and ev["type"] != "approval_requested":
+            return
+        pause = self.state.get("pause")
+        if self.state["paused"] and pause and pause.get("by") == "human":
+            return  # pause manuelle de l'humain : on n'y touche pas
+        self.state["paused"] = True
+        self.state["pause"] = {"reason": "auto", "by": "engine", "since": time.time(), "at_min": self.minute,
+                               "event": ev["text"]}
+
+    def set_paused(self, paused: bool, by: str = "human") -> None:
+        self.state["paused"] = bool(paused)
+        self.state["pause"] = ({"reason": "manual", "by": by, "since": time.time(), "at_min": self.minute,
+                                "event": None} if paused else None)
+        self.log("clock", ("Horloge en pause (dialogue)." if paused else "Horloge relancée.") + f" ({by})")
+
+    def set_speed(self, speed: float) -> None:
+        if isinstance(speed, bool) or not isinstance(speed, (int, float)) or not 1 <= speed <= 600:
+            raise TwinError("Vitesse : entre 1 et 600 minutes simulées par minute réelle.")
+        self.state["speed"] = float(speed)
+        self.log("clock", f"Vitesse de simulation : x{speed:g}.")
+
+    def _resume_after_decision(self) -> None:
+        pause = self.state.get("pause")
+        if self.state["paused"] and pause and pause.get("reason") == "auto":
+            self.state["paused"] = False
+            self.state["pause"] = None
+            self.log("clock", "Horloge relancée après la décision de l'astreinte.")
+
+    def resume_if_expired(self, now: float | None = None) -> bool:
+        """Reprise automatique d'une pause automatique ou de l'agent restée sans suite."""
+        pause = self.state.get("pause")
+        if not self.state["paused"] or not pause or pause.get("by") == "human":
+            return False
+        limit = self._auto_pause_cfg().get("max_real_s", 120)
+        now = time.time() if now is None else now
+        if now - pause.get("since", now) < limit:
+            return False
+        self.state["paused"] = False
+        self.state["pause"] = None
+        self.log("clock_auto_resumed", f"Reprise automatique de l'horloge : aucune décision depuis {limit:g} s réelles. "
+                 "Le délai d'escalade reprend.", notify=True)
+        return True
 
     # ================================================================== tick
     def tick(self, n: int = 1) -> list[dict]:
@@ -82,8 +139,11 @@ class Engine:
         if n < 0:
             raise TwinError("Le nombre de minutes doit être positif.")
         first_seq = self.state["seq"]["event"]
+        paused_before = self.state["paused"]
         for _ in range(int(n)):
             self._tick_once()
+            if self.auto_pause and self.state["paused"] and not paused_before:
+                break  # pause automatique : on rend la main pour que l'agent analyse
         return [e for e in self.state["events"] if e["seq"] > first_seq]
 
     def _tick_once(self) -> None:
@@ -428,6 +488,7 @@ class Engine:
         self._close_request()
         self.log("action_approved", f"Action {rec['id']} validée par l'astreinte et appliquée : {rec['label']}.",
                  notify=True, action_id=rec["id"])
+        self._resume_after_decision()
         self.refresh()
         return rec
 
@@ -442,6 +503,7 @@ class Engine:
         self._close_request()
         self.log("action_rejected", f"Action {rec['id']} refusée par l'astreinte"
                  f"{' : ' + reason if reason else ''}.", notify=True, action_id=rec["id"])
+        self._resume_after_decision()
         self.refresh()
         return rec
 
@@ -464,10 +526,6 @@ class Engine:
             overrides[variable] = value
         self.log("sensor_forced", f"Signal terrain {variable} = {str(value).lower()}.", variable=variable, value=value)
         self.refresh()
-
-    def set_paused(self, paused: bool) -> None:
-        self.state["paused"] = bool(paused)
-        self.log("clock", "Horloge en pause (dialogue)." if paused else "Horloge relancée.")
 
     def add_chat(self, author: str, text: str) -> dict:
         if author not in ("agent", "human") or not isinstance(text, str) or not text.strip() or len(text) > 2000:

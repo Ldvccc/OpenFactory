@@ -44,6 +44,11 @@
 <div class="row">
   <span class="muted">Humain :</span>
   <input id="token" type="password" placeholder="jeton humain" autocomplete="off" size="14">
+  <input id="speed" type="number" value="60" min="1" max="600" style="width:4.5em" title="minutes simulées par minute réelle">
+  <button onclick="post('/clock',{speed:Number(val('speed'))})">Vitesse</button>
+  <button onclick="post('/demo',{scenario:'wear',speed:Number(val('speed'))})">Démo wear</button>
+  <button onclick="post('/demo',{scenario:'overload',x:Number(val('x')),speed:Number(val('speed'))})">Démo overload</button>
+  <span class="muted">·</span>
   <button onclick="post('/scenarios/wear/inject',{})">Injecter wear</button>
   <input id="x" type="number" value="10" min="0" max="20" style="width:4em">
   <button onclick="post('/scenarios/overload/inject',{x:Number(val('x'))})">Injecter overload +x %</button>
@@ -169,7 +174,9 @@ function renderStation(s) {
 function render(s) {
   S = s; track(s);
   const c = s.clock, k = s.kpis;
-  $('clock').textContent = `minute ${c.sim_minute} · ${c.paused ? 'en pause' : 'en marche'}${c.on_break ? ' · pause équipe' : ''}` +
+  const why = c.paused ? (c.pause_reason === 'auto' ? `en pause auto (agent réveillé${c.auto_resume_in_s != null ? ', reprise dans ' + c.auto_resume_in_s + ' s' : ''})`
+    : `en pause (${c.paused_by || 'manuel'})`) : 'en marche';
+  $('clock').textContent = `minute ${c.sim_minute} · x${num(c.speed, 0)} · ${why}${c.on_break ? ' · pause équipe' : ''}` +
     (c.next_break_in_min != null ? ` · pause dans ${c.next_break_in_min} min` : '') +
     (s.scenario.id ? ` · scénario ${s.scenario.id}${s.scenario.active ? '' : ' (résolu)'}` : '');
   $('pp').textContent = c.paused ? 'Reprendre' : 'Pause';

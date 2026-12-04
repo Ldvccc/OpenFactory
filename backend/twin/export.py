@@ -123,6 +123,11 @@ def build(engine, history: bool = True) -> dict:
             "sim_minute": m,
             "speed": s["speed"],
             "paused": s["paused"],
+            "pause_reason": (s.get("pause") or {}).get("reason"),
+            "paused_by": (s.get("pause") or {}).get("by"),
+            "paused_at_min": (s.get("pause") or {}).get("at_min"),
+            "pause_event": (s.get("pause") or {}).get("event"),
+            "auto_resume_in_s": _auto_resume_in(engine),
             "on_break": on_break,
             "next_break_at_min": brk["start_min"] if brk else None,
             "next_break_in_min": (0 if on_break else brk["start_min"] - m) if brk else None,
@@ -174,6 +179,15 @@ def build(engine, history: bool = True) -> dict:
     if history:
         out["history"] = s["history"]
     return out
+
+
+def _auto_resume_in(engine) -> int | None:
+    import time
+    p = engine.state.get("pause")
+    if not engine.state["paused"] or not p or p.get("by") == "human":
+        return None
+    limit = engine.cfg["line"].get("auto_pause", {}).get("max_real_s", 120)
+    return max(0, round(limit - (time.time() - p.get("since", time.time()))))
 
 
 def _action_view(rec: dict) -> dict:

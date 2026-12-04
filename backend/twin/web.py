@@ -47,14 +47,14 @@ class TwinAPI:
     # ------------------------------------------------------------ accès à l'état
     def read(self) -> Engine:
         with self.store.locked():
-            eng = self.store.load()
+            eng = self.store.load(auto_pause=True)
             if not self.store.state_path.exists():
                 self.store.save(eng)
             return eng
 
     def mutate(self, fn):
         with self.store.locked():
-            eng = self.store.load()
+            eng = self.store.load(auto_pause=True)
             result = fn(eng)
             self.store.save(eng)
             return eng, result
@@ -168,10 +168,19 @@ class TwinAPI:
 
     def clock(self, ctx) -> dict:
         b = ctx["body"]
-        if b.get("mode") not in ("pause", "resume"):
-            raise TwinError("mode : pause ou resume.")
-        eng, _ = self.mutate(lambda e: e.set_paused(b["mode"] == "pause"))
-        return {"paused": eng.state["paused"], "minute": eng.minute}
+        mode, speed = b.get("mode"), b.get("speed")
+        if mode not in (None, "pause", "resume") or (mode is None and speed is None):
+            raise TwinError("Indiquez mode (pause ou resume) et/ou speed.")
+        if speed is not None and ctx["role"] != "human":
+            raise HttpError(403, "Réservé à l'humain (astreinte) : seule l'astreinte règle la vitesse.")
+
+        def run(e):
+            if speed is not None:
+                e.set_speed(speed)
+            if mode:
+                e.set_paused(mode == "pause", by=ctx["role"])
+        eng, _ = self.mutate(run)
+        return {"paused": eng.state["paused"], "speed": eng.state["speed"], "minute": eng.minute}
 
     # ------------------------------------------------------------ humain
     def approve(self, ctx) -> dict:
@@ -202,10 +211,26 @@ class TwinAPI:
 
     def reset(self, ctx) -> dict:
         with self.store.locked():
-            eng = Engine()
+            eng = Engine(auto_pause=True)
             eng.require_human(ctx["token"])
             self.store.save(eng)
         return {"minute": 0}
+
+    def demo(self, ctx) -> dict:
+        """Répétition reproductible : usine neuve, vitesse, panne injectée, horloge en marche."""
+        b = ctx["body"]
+        with self.store.locked():
+            eng = Engine(auto_pause=True)
+            eng.require_human(ctx["token"])
+            if b.get("speed") is not None:
+                eng.set_speed(b["speed"])
+            sc = None
+            if b.get("scenario"):
+                params = b.get("params") or ({"x": b["x"]} if b.get("x") is not None else {})
+                sc = eng.inject(str(b["scenario"]), params)
+            eng.log("demo", f"Démo lancée : {b.get('scenario') or 'sans panne'}, vitesse x{eng.state['speed']:g}.")
+            self.store.save(eng)
+        return {"minute": eng.minute, "speed": eng.state["speed"], "scenario": sc, "paused": eng.state["paused"]}
 
     def sensor(self, ctx) -> dict:
         value = ctx["body"].get("value")
@@ -236,6 +261,7 @@ def build_routes(api: TwinAPI) -> list:
         ("POST", "/tick", "human", api.tick),
         ("POST", r"/scenarios/(?P<scenario>[a-z_]+)/inject", "human", api.inject),
         ("POST", "/reset", "human", api.reset),
+        ("POST", "/demo", "human", api.demo),
         ("POST", f"/sensors/{v}", "human", api.sensor),
     ]
     return [(m, re.compile(f"^{re.escape(API)}{p}$"), role, fn) for m, p, role, fn in table]

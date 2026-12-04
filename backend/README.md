@@ -68,6 +68,19 @@ python -m twin approve act-001
 python -m twin reject act-001 --reason "Je préfère A"
 ```
 
+## Maîtrise du temps (démo)
+
+Dans le service (`web --live`, `run`, API), l'horloge **se fige automatiquement** quand
+l'agent est réveillé : alarme, aggravation, casse, verrouillage, garde-fou, demande de
+cadence, action en attente. Elle repart à la décision de l'astreinte, ou après
+`auto_pause.max_real_s` secondes réelles sans suite (120 s par défaut, `line.json`) ; le délai
+d'escalade reprend alors. Une pause posée par l'humain n'est jamais levée automatiquement.
+L'humain règle la vitesse à chaud (`POST /api/v1/clock {"speed": 30}`, de 1 à 600).
+
+Répétition reproductible (usine neuve, vitesse, panne, horloge en marche) :
+`POST /api/v1/demo {"scenario": "wear", "speed": 30}`, ou les boutons « Démo » de la console,
+ou `python -m twin demo wear --speed 30` en local.
+
 ## Machines, automates et Modbus
 
 Chaque poste regroupe ses machines : dérouleur, presses et outils ; robots, pinces et circuit

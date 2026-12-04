@@ -41,6 +41,7 @@ def new_state(cfg: dict) -> dict:
         "seed": line["seed"],
         "minute": 0,
         "paused": False,
+        "pause": None,
         "speed": 60,
         "target_increase_pct": 0.0,
         "breaks": [dict(line["default_break"])],
