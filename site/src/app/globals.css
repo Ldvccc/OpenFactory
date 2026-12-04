@@ -11,6 +11,9 @@
   --color-muted: #6b6b76;
   --color-line: #e6e6ea;
   --color-field: #f4f4f5;
+  --color-paper: #f7f8fb;
+  --color-amber: #b45309;
+  --color-amber-soft: #fdf3e7;
 
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
@@ -72,4 +75,10 @@ body {
 .field:focus {
   border-color: var(--color-brand);
   background: #fff;
+}
+
+/* Dotted frame around blocks of the sign-in brand panel (team Figma) */
+.dashed-box {
+  outline: 1px dashed rgb(255 255 255 / 0.45);
+  outline-offset: 6px;
 }

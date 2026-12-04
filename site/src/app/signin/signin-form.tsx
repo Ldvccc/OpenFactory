@@ -2,68 +2,103 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { GoogleG, Mail } from "@/components/icons";
+import { ArrowRight, Eye, EyeOff } from "@/components/icons";
 
-// Auth is not built yet (see docs/14_SECURITY_AND_PERMISSIONS.md once written).
-// The form is honest about it: pilot access is invite-only.
+// Authentication is not built yet. Nothing typed here leaves the browser:
+// the form only tells the visitor that pilot access is by invitation.
 export function SignInForm() {
-  const [email, setEmail] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [notice, setNotice] = useState(false);
-  const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
   return (
-    <div className="w-full max-w-[420px]">
-      <button
-        type="button"
-        onClick={() => setNotice(true)}
-        className="flex w-full items-center justify-center gap-2.5 bg-field py-3 text-[0.95rem] transition-colors hover:bg-line"
-      >
-        <GoogleG /> Continue with Google
-      </button>
-
-      <div className="my-5 flex items-center gap-4 text-sm text-muted">
-        <span className="h-px flex-1 bg-line" /> OR <span className="h-px flex-1 bg-line" />
-      </div>
-
+    <div>
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (valid) setNotice(true);
+          setNotice(true);
         }}
-        className="space-y-3"
+        className="space-y-6"
       >
-        <label className="flex items-center gap-3 border border-line px-4 py-3 focus-within:border-brand">
-          <Mail className="size-4 text-muted" />
+        <div>
+          <label htmlFor="email" className="mb-2 block text-[0.92rem] font-medium">
+            E-mail professionnel
+          </label>
           <input
-            type="email"
+            id="email"
             name="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="Email"
+            type="email"
+            required
             autoComplete="email"
-            className="flex-1 bg-transparent text-[0.95rem] outline-none placeholder:text-[#9a9aa3]"
+            placeholder="vous@entreprise.com"
+            className="w-full border border-line bg-white px-4 py-3.5 outline-none placeholder:text-[#9a9aa3] focus:border-brand"
           />
-        </label>
+        </div>
+
+        <div>
+          <div className="mb-2 flex items-baseline justify-between">
+            <label htmlFor="password" className="text-[0.92rem] font-medium">
+              Mot de passe
+            </label>
+            <button type="button" onClick={() => setNotice(true)} className="text-[0.85rem] text-brand hover:underline">
+              Mot de passe oublié ?
+            </button>
+          </div>
+          <div className="flex items-center border border-line bg-white focus-within:border-brand">
+            <input
+              id="password"
+              name="password"
+              type={showPassword ? "text" : "password"}
+              required
+              autoComplete="current-password"
+              placeholder="Saisissez votre mot de passe"
+              className="flex-1 bg-transparent px-4 py-3.5 outline-none placeholder:text-[#9a9aa3]"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+              className="px-4 text-muted hover:text-ink"
+            >
+              {showPassword ? <EyeOff /> : <Eye />}
+            </button>
+          </div>
+        </div>
+
         <button
           type="submit"
-          disabled={!valid}
-          className="w-full bg-brand py-3 text-[0.95rem] text-white transition-colors hover:bg-brand-deep disabled:bg-brand-soft"
+          className="flex w-full items-center justify-between bg-brand px-6 py-4 text-[1rem] text-white transition-colors hover:bg-brand-deep"
         >
-          Continue with email
+          Se connecter <ArrowRight />
         </button>
       </form>
 
+      <div className="my-6 flex items-center gap-4 text-sm text-muted">
+        <span className="h-px flex-1 bg-line" /> ou <span className="h-px flex-1 bg-line" />
+      </div>
+
+      <button
+        type="button"
+        onClick={() => setNotice(true)}
+        className="w-full border border-line bg-white py-4 text-[1rem] transition-colors hover:border-brand"
+      >
+        Continuer avec SSO
+      </button>
+
       {notice ? (
-        <p role="status" className="mt-6 border-l-2 border-brand bg-field px-4 py-3 text-sm text-ink">
-          OpenFactory is invite-only during the pilot.{" "}
+        <p role="status" className="mt-6 border-l-2 border-brand bg-white px-4 py-3 text-sm">
+          L&apos;accès est sur invitation pendant le pilote.{" "}
           <Link href="/contact" className="text-brand underline underline-offset-4">
-            Request access
+            Demandez votre accès
           </Link>{" "}
-          and we&apos;ll set up your plant.
+          et nous configurons votre usine.
         </p>
       ) : (
         <p className="mt-8 text-center text-sm text-muted">
-          Part of a pilot team? Ask your administrator for an invite link.
+          Pas encore d&apos;espace de travail ?
+          <br />
+          <Link href="/contact" className="mt-1 inline-flex items-center gap-1 text-brand hover:underline">
+            Contactez notre équipe <ArrowRight className="size-3.5" />
+          </Link>
         </p>
       )}
     </div>

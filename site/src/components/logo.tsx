@@ -1,17 +1,20 @@
 import Link from "next/link";
 
-// Mark: a production line seen from above, three stations and a flow.
+// Wordmark + "Open source" badge, as in the team Figma.
 export function Logo({ tone = "light" }: { tone?: "light" | "dark" }) {
-  const text = tone === "light" ? "text-white" : "text-ink";
-  const mark = tone === "light" ? "text-white" : "text-brand";
+  const onBlue = tone === "light";
   return (
-    <Link href="/" className={`flex items-center gap-2 ${text}`} aria-label="OpenFactory home">
-      <svg viewBox="0 0 24 24" className={`size-6 ${mark}`} fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
-        <rect x="2.5" y="9" width="5" height="6" />
-        <rect x="9.5" y="5" width="5" height="14" />
-        <rect x="16.5" y="9" width="5" height="6" fill="currentColor" />
-      </svg>
-      <span className="text-[1.35rem] font-medium tracking-[-0.02em]">OpenFactory</span>
+    <Link href="/" className="flex items-center gap-4" aria-label="OpenFactory, accueil">
+      <span className={`text-[1.6rem] font-semibold tracking-[-0.03em] ${onBlue ? "text-white" : "text-brand"}`}>
+        OpenFactory
+      </span>
+      <span
+        className={`border px-2 py-1 font-mono text-[0.62rem] tracking-[0.08em] uppercase ${
+          onBlue ? "border-white/45 text-white/85" : "border-line text-brand"
+        }`}
+      >
+        Open source
+      </span>
     </Link>
   );
 }

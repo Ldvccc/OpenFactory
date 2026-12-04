@@ -1,13 +1,13 @@
 # site/ : site vitrine OpenFactory
 
-Trois pages, une seule action commerciale. Style inspiré d'Exa : un bleu saturé, des titres à empattement,
-des angles droits, aucun scroll sur la page d'accueil.
+Trois pages, fidèles aux maquettes Figma de l'équipe (`docs/design/`) : un bleu saturé, des titres à
+empattement, des angles droits, aucun scroll sur la page d'accueil. Textes en français.
 
 | Route | Contenu |
 | --- | --- |
-| `/` | Une phrase, un bouton « Contact sales », un aperçu produit (données de démo étiquetées) |
+| `/` | « Votre usine, connectée. Vos agents, aux commandes. » et l'aperçu du produit (scénario simulé, étiqueté) |
 | `/contact` | Formulaire de demande de démo + « Be the first to join us » |
-| `/signin` | Connexion (pas encore branchée : accès sur invitation pendant le pilote) |
+| `/signin` | Connexion e-mail, mot de passe ou SSO. Pas encore branchée : rien ne quitte le navigateur, accès sur invitation |
 
 ## Lancer en local
 
@@ -31,9 +31,8 @@ Build de vérification : `npm run build` (typage + lint inclus via `npm run lint
 
 ## Règles de contenu
 
-- Aucun témoignage, logo client ou chiffre inventé. Les chiffres de l'aperçu viennent du dossier de démo
-  du jumeau et sont marqués « Demo data ».
-- Deux boutons dans l'en-tête, pas plus : « Sign in » et « Contact sales ».
+- Aucun témoignage, logo client ou chiffre inventé. L'aperçu produit est marqué « Scénario simulé ».
+- Deux boutons dans l'en-tête, pas plus : « Sign in » et « Contact sales » (sur les autres pages : « Retour au site »).
 
 ## Fichiers
 

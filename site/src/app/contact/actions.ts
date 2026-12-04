@@ -16,7 +16,7 @@ function text(form: FormData, key: string, max: number): string {
 // TODO(backend): send to the team API / CRM once docs/10_API_SPECIFICATIONS.md defines it.
 export async function submitLead(_prev: LeadState, form: FormData): Promise<LeadState> {
   if (text(form, "website", 200)) {
-    return { ok: true, message: "Thanks." }; // honeypot filled: silently ignore bots
+    return { ok: true, message: "Merci." }; // honeypot filled: silently ignore bots
   }
 
   const lead = {
@@ -29,10 +29,10 @@ export async function submitLead(_prev: LeadState, form: FormData): Promise<Lead
   };
 
   if (!lead.firstName || !lead.lastName) {
-    return { ok: false, message: "Please enter your first and last name." };
+    return { ok: false, message: "Indiquez votre prénom et votre nom." };
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email)) {
-    return { ok: false, message: "Please enter a valid work email." };
+    return { ok: false, message: "Indiquez un e-mail professionnel valide." };
   }
   if (lead.source && !SOURCES.includes(lead.source as (typeof SOURCES)[number])) {
     lead.source = "other";
@@ -42,8 +42,8 @@ export async function submitLead(_prev: LeadState, form: FormData): Promise<Lead
     await mkdir(path.dirname(LEADS_FILE), { recursive: true });
     await appendFile(LEADS_FILE, JSON.stringify({ ...lead, receivedAt: new Date().toISOString() }) + "\n", "utf8");
   } catch {
-    return { ok: false, message: "Something went wrong on our side. Please try again." };
+    return { ok: false, message: "Un problème est survenu de notre côté. Réessayez." };
   }
 
-  return { ok: true, message: "You're on the list.", firstName: lead.firstName };
+  return { ok: true, message: "Vous êtes sur la liste.", firstName: lead.firstName };
 }

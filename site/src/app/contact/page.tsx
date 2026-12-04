@@ -8,24 +8,24 @@ export const metadata: Metadata = { title: "Contact sales · OpenFactory" };
 const points = [
   {
     icon: Phone,
-    title: "Get a tailored demo.",
-    body: "See how agents read your lines, simulate options and rank breakdowns by what they cost you.",
+    title: "Une démo sur votre usine.",
+    body: "Voyez les agents lire vos lignes, simuler les options et classer les pannes selon ce qu’elles vous coûtent.",
   },
   {
     icon: Bolt,
-    title: "Built to sit on top of your stack.",
-    body: "Designed to plug into the digital twin and supervision (SCADA) you already run, with a human approving every risky action.",
+    title: "Pensé pour votre existant.",
+    body: "Conçu pour se brancher sur votre jumeau numérique et votre supervision (SCADA), avec un humain qui valide chaque action à risque.",
   },
 ];
 
 export default function ContactPage() {
   return (
     <main className="flex min-h-dvh flex-col bg-white">
-      <SiteHeader tone="dark" active="contact" />
+      <SiteHeader page="contact" />
 
       <section className="mx-auto grid w-full max-w-[1200px] flex-1 gap-12 px-6 py-[clamp(2rem,7vh,5rem)] lg:grid-cols-[1fr_1fr] lg:gap-20">
         <div className="flex flex-col">
-          <h1 className="display max-w-[12ch] text-[clamp(2.6rem,5vw,4.4rem)]">Talk to us about your plant</h1>
+          <h1 className="display max-w-[13ch] text-[clamp(2.6rem,5vw,4.4rem)]">Parlons de votre usine</h1>
 
           <ul className="mt-10 space-y-6">
             {points.map(({ icon: Icon, title, body }) => (
@@ -41,7 +41,7 @@ export default function ContactPage() {
           <div className="mt-10 border-t border-line pt-10">
             <p className="display text-[clamp(2rem,3.4vw,2.8rem)]">Be the first to join us.</p>
             <p className="mt-3 max-w-[46ch] text-muted">
-              We&apos;re opening OpenFactory to a small group of pilot plants. Leave your details and we&apos;ll get in touch.
+              Nous ouvrons OpenFactory à quelques usines pilotes. Laissez vos coordonnées, nous revenons vers vous.
             </p>
           </div>
         </div>

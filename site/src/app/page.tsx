@@ -1,37 +1,41 @@
-import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
 import { ProductPreview } from "@/components/product-preview";
-import { ArrowRight } from "@/components/icons";
 
-// One screen, no scroll: header, one-liner, one action, product preview clipped by the fold.
+// One screen, no scroll (team Figma): header, eyebrow, two-line headline, subline, product preview, footer.
 export default function Home() {
   return (
-    <main className="brand-field flex h-dvh flex-col overflow-hidden text-white">
-      <div className="bg-[#07085e] py-2 text-center font-mono text-[0.7rem] tracking-[0.14em] uppercase">
-        Live demo at Claw Hack Shenzhen · Built on OpenClaw
-      </div>
+    <main className="flex h-dvh flex-col overflow-hidden bg-brand text-white">
+      <SiteHeader page="home" />
 
-      <SiteHeader tone="light" />
-
-      <section className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col items-center px-6 pt-[clamp(1.5rem,7vh,5rem)] text-center">
-        <h1 className="display max-w-[16ch] text-[clamp(2.6rem,6.2vw,5.4rem)]">
-          AI agents for the factory floor
-        </h1>
-        <p className="mt-5 max-w-[56ch] text-[clamp(1rem,1.3vw,1.15rem)] text-white/85">
-          OpenFactory connects agents to your plant&apos;s digital twin. They simulate every fix before acting, and call
-          a human only when it matters.
+      <section className="mx-auto flex w-full max-w-[1240px] flex-1 flex-col items-center justify-center px-6 text-center">
+        <p className="font-mono text-[0.72rem] tracking-[0.22em] text-white/85 uppercase">
+          L&apos;usine ouverte à l&apos;intelligence collective
         </p>
-        <Link
-          href="/contact"
-          className="mt-8 flex items-center gap-2 bg-white px-5 py-3 text-[0.95rem] text-ink transition-colors hover:bg-white/90"
-        >
-          Contact sales <ArrowRight />
-        </Link>
+        <h1 className="display mt-6 text-[clamp(2.6rem,6.4vw,5.6rem)] leading-[0.95]">
+          Votre usine, connectée.
+          <br />
+          Vos agents, aux commandes.
+        </h1>
+        <p className="mt-6 max-w-[52ch] text-[clamp(1rem,1.35vw,1.2rem)] leading-relaxed text-white/85">
+          Un jumeau numérique pour simuler. Des agents OpenClaw pour agir.
+          <br className="hidden sm:block" /> Une plateforme open source pour garder la main.
+        </p>
 
-        <div className="mt-[clamp(1.5rem,6vh,4rem)] w-full max-w-[880px] flex-1">
+        <div className="mt-[clamp(1.5rem,5vh,3.5rem)] w-full max-w-[1000px]">
           <ProductPreview />
         </div>
+
+        <p className="mt-6 flex gap-6 font-mono text-[0.66rem] tracking-[0.12em] text-white/80 uppercase">
+          <span>Simuler</span>
+          <span className="text-white/40">/</span>
+          <span>Orchestrer</span>
+          <span className="text-white/40">/</span>
+          <span>Agir</span>
+        </p>
       </section>
+
+      <SiteFooter />
     </main>
   );
 }
