@@ -462,8 +462,10 @@ def make_handler(api: TwinAPI, routes: list | None = None):
                 if m != method:
                     continue
                 try:
-                    role, token = self._authorize(need)
+                    # Corps lu AVANT l'autorisation : répondre 401/403 sans le lire ferait couper la connexion
+                    # (RST) avant que le client ne reçoive la réponse.
                     body = self._read_body() if method == "POST" else {}
+                    role, token = self._authorize(need)
                     ctx = {"query": {k: v[0] for k, v in parse_qs(url.query).items()}, "params": match.groupdict(),
                            "body": body, "role": role, "token": token}
                     result = fn(ctx)
@@ -503,15 +505,17 @@ def make_handler(api: TwinAPI, routes: list | None = None):
             origin = self.headers.get("Origin")
             if origin and origin not in cors and "*" not in cors:
                 return self._error(403, "Origine refusée.")  # protection contre le DNS rebinding
+            length = int(self.headers.get("Content-Length") or 0)
+            if length > MAX_BODY:
+                self.close_connection = True
+                return self._error(413, "Requête trop volumineuse.")
+            raw = self.rfile.read(length) or b"null"  # lu avant l'autorisation (voir _dispatch)
             try:
                 role, token = self._authorize("agent")
             except HttpError as e:
                 return self._error(e.status, str(e))
-            length = int(self.headers.get("Content-Length") or 0)
-            if length > MAX_BODY:
-                return self._error(413, "Requête trop volumineuse.")
             try:
-                message = json.loads(self.rfile.read(length) or b"null")
+                message = json.loads(raw)
             except ValueError:
                 return self._send(400, {"jsonrpc": "2.0", "id": None,
                                         "error": {"code": -32700, "message": "JSON invalide."}})
@@ -530,6 +534,7 @@ def make_handler(api: TwinAPI, routes: list | None = None):
         def _read_body(self) -> dict:
             length = int(self.headers.get("Content-Length") or 0)
             if length > MAX_BODY:
+                self.close_connection = True  # corps non lu : on ferme la connexion après la réponse
                 raise HttpError(413, "Requête trop volumineuse.")
             try:
                 body = json.loads(self.rfile.read(length) or b"{}")

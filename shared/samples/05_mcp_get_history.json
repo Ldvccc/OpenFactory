@@ -18,7 +18,7 @@
       "content": [
         {
           "type": "text",
-          "text": "{\"ok\": true, \"variable\": \"weld.water_flow\", \"unit\": \"L/min\", \"history\": [{\"min\": 6, \"value\": 5.92}, {\"min\": 7, \"value\": 5.64}, {\"min\": 8, \"value\": 5.36}, {\"min\": 9, \"value\": 5.08}, {\"min\": 10, \"value\": 4.8}]}"
+          "text": "{\"ok\": true, \"variable\": \"weld.water_flow\", \"unit\": \"L/min\", \"history\": [{\"min\": 6, \"value\": 5.9}, {\"min\": 7, \"value\": 5.6}, {\"min\": 8, \"value\": 5.4}, {\"min\": 9, \"value\": 5.1}, {\"min\": 10, \"value\": 4.8}]}"
         }
       ],
       "structuredContent": {
@@ -28,19 +28,19 @@
         "history": [
           {
             "min": 6,
-            "value": 5.92
+            "value": 5.9
           },
           {
             "min": 7,
-            "value": 5.64
+            "value": 5.6
           },
           {
             "min": 8,
-            "value": 5.36
+            "value": 5.4
           },
           {
             "min": 9,
-            "value": 5.08
+            "value": 5.1
           },
           {
             "min": 10,

@@ -167,7 +167,7 @@ function renderStation(s) {
   const cards = st.machines.map(m => `<div class="card"><h3>${esc(m.label)}</h3><table>` + m.variables.map(id => {
     const v = vars[id]; if (!v) return '';
     const thr = v.type === 'tor' ? (v.signal ? 'cycle' : 'normal ' + (v.normal ? 1 : 0)) : (v.direction ? `${esc(v.direction)} ${esc(v.warn ?? '')} / ${esc(v.crit ?? '')}` : '');
-    return `<tr title="${esc(id)}"><td>${esc(v.label)}${v.safety ? ' <span class="muted">(sécurité)</span>' : ''}</td><td class="num">${fmt(v)}</td>
+    return `<tr title="${esc(id)}"><td><span class="muted">${esc(v.tag || '')}</span> ${esc(v.label)}${v.safety ? ' <span class="muted">(sécurité)</span>' : ''}</td><td class="num">${fmt(v)}</td>
       <td class="${esc(v.status)}">${spark(id, v)}</td><td class="muted">${thr}</td><td>${v.status === 'normal' ? '' : cls(v.status)}</td></tr>`;
   }).join('') + '</table></div>').join('');
   $('station').innerHTML = head + `<div class="grid">${cards}</div>`;

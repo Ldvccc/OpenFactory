@@ -47,7 +47,8 @@ def noise_term(engine, d: dict, base: float, pct: float | None = None, amp: floa
         amp = abs(base) * (pct or 0) / 100.0
     if not amp:
         return 0.0
-    return amp * rng(engine, d, hold).uniform(-1.0, 1.0)
+    # Bruit de mesure gaussien (écart-type = amp/2), borné à ±amp.
+    return amp * max(-1.0, min(1.0, rng(engine, d, hold).gauss(0.0, 0.5)))
 
 
 def noise_factor(engine, vid: str) -> float:
@@ -204,10 +205,18 @@ def compute_values(engine) -> dict:
         if vid in vals:
             vals[vid] = v
 
+    defs_ = cfg["variable_defs"]
     for vid, v in vals.items():
         if isinstance(v, float):
-            vals[vid] = round(v, 3)
+            step = defs_[vid].get("resolution")
+            vals[vid] = quantize(v, step) if step else round(v, 3)
     return vals
+
+
+def quantize(value: float, step: float) -> float:
+    """Arrondit à la résolution du capteur (ex. 0,1 °C)."""
+    decimals = max(0, -int(f"{step:e}".split("e")[1]))
+    return round(round(value / step) * step, decimals)
 
 
 def _set(vals: dict, defs: dict, vid: str, value) -> None:
@@ -215,7 +224,12 @@ def _set(vals: dict, defs: dict, vid: str, value) -> None:
         vals[vid] = value
 
 
-def status_of(d: dict, v) -> str:
+RANK = {"normal": 0, "unknown": 0, "warning": 1, "critical": 2}
+
+
+def status_of(d: dict, v, prev: str | None = None) -> str:
+    """Statut d'une variable. Bande morte (EEMUA 191 / ISA-18.2) : une variable en alarme n'en sort
+    qu'après être repassée sous le seuil d'au moins deadband_pct % de ce seuil."""
     if d["type"] == "tor":
         if d.get("signal") or d.get("normal") is None:
             return "normal"
@@ -235,6 +249,7 @@ def status_of(d: dict, v) -> str:
             return "warning"
         return "normal"
     inclusive = d.get("inclusive", False)
+    orig_warn, orig_crit = warn, crit
     if direction == "above":
         x, op = v, (operator.ge if inclusive else operator.gt)
     elif direction == "below":
@@ -247,13 +262,25 @@ def status_of(d: dict, v) -> str:
         x, op = abs(v - d["nominal"]), operator.gt
     else:
         return "normal"
-    if crit is not None and op(x, crit):
+    deadband = d.get("deadband_pct") or 0
+
+    def hit(threshold, original, level) -> bool:
+        if threshold is None:
+            return False
+        if op(x, threshold):
+            return True
+        # Bande morte : on reste dans le niveau tant qu'on n'est pas sorti de la bande.
+        return bool(deadband and RANK.get(prev, 0) >= RANK[level]
+                    and x > threshold - abs(original) * deadband / 100.0)
+
+    if hit(crit, orig_crit, "critical"):
         return "critical"
-    if warn is not None and op(x, warn):
+    if hit(warn, orig_warn, "warning"):
         return "warning"
     return "normal"
 
 
-def compute_statuses(cfg: dict, vals: dict) -> dict:
+def compute_statuses(cfg: dict, vals: dict, previous: dict | None = None) -> dict:
     defs = cfg["variable_defs"]
-    return {vid: status_of(defs[vid], v) for vid, v in vals.items()}
+    previous = previous or {}
+    return {vid: status_of(defs[vid], v, previous.get(vid)) for vid, v in vals.items()}

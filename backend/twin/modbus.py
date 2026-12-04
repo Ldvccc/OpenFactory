@@ -46,9 +46,9 @@ def build_map(cfg: dict) -> dict:
         units[i] = {
             "station": sid,
             "coils": [{"address": a, "name": n, "label": lab} for a, (n, lab) in enumerate(coils)],
-            "discrete_inputs": [{"address": a, "variable": d["id"], "label": d["label"]}
+            "discrete_inputs": [{"address": a, "variable": d["id"], "tag": d["tag"], "label": d["label"]}
                                 for a, d in enumerate(x for x in mine if x["type"] == "tor")],
-            "input_registers": [{"address": 2 * a, "variable": d["id"], "label": d["label"], "unit": d.get("unit"),
+            "input_registers": [{"address": 2 * a, "variable": d["id"], "tag": d["tag"], "label": d["label"], "unit": d.get("unit"),
                                  "type": "float32"} for a, d in enumerate(x for x in mine if x["type"] == "analog")],
             "holding_registers": [{"address": 2 * a, "name": n, "label": lab, "unit": u, "type": "float32"}
                                   for a, (n, lab, u) in enumerate(hr)] +

@@ -189,7 +189,7 @@ class Engine:
     def _compute_variables(self) -> None:
         vals = variables_mod.compute_values(self)
         plc_mod.scan(self, vals)
-        statuses = variables_mod.compute_statuses(self.cfg, vals)
+        statuses = variables_mod.compute_statuses(self.cfg, vals, self.state.get("statuses"))
         plc_mod.andon(self, vals, statuses)
         self.state["variables"] = vals
         self.state["statuses"] = statuses

@@ -27,11 +27,11 @@
       "seq": 4,
       "min": 5,
       "type": "early_warning",
-      "text": "Prévision : weld.water_flow (Débit d'eau de refroidissement) atteindrait le seuil d'alerte 5 L/min dans ~3 min (valeur 6.2, pente -0.36/min).",
+      "text": "Prévision : weld.water_flow (Débit d'eau de refroidissement) atteindrait le seuil d'alerte 5 L/min dans ~3 min (valeur 6.2, pente -0.35/min).",
       "notify": true,
       "variable": "weld.water_flow",
       "level": "warning",
-      "eta_min": 3.3,
+      "eta_min": 3.4,
       "at_min": 8,
       "station": "weld"
     },

@@ -127,7 +127,7 @@
       "required": ["id", "station", "machine", "machine_label", "label", "type", "value", "unit", "status",
                    "editable", "safety", "prio"],
       "properties": {
-        "id": {"type": "string"}, "station": {"$ref": "#/$defs/station_id"},
+        "id": {"type": "string"}, "tag": {"type": "string", "description": "Repère d'instrument façon ISA-5.1 (ex. FT-2301)."}, "station": {"$ref": "#/$defs/station_id"},
         "machine": {"type": "string"}, "machine_label": {"type": "string"}, "label": {"type": "string"},
         "type": {"type": "string", "enum": ["analog", "enum", "tor"]},
         "value": {"$ref": "#/$defs/value"}, "unit": {"type": ["string", "null"]},

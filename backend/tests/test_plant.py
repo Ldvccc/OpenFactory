@@ -47,7 +47,7 @@ def test_dynamic_variables_all_move(shift_trace):
     for vid, d in defs.items():
         model = (d.get("model") or {}).get("type")
         if d["type"] == "analog" and model not in (None, "const") and vid not in ("marry.cycle_time",):
-            assert len(set(seen[vid])) > 3, vid
+            assert len(set(seen[vid])) >= 2, vid  # réagit au moins à la production et aux arrêts (résolution capteur)
         if d["type"] == "tor" and d["signal"] and vid.split(".")[1] != "run_cmd":
             assert set(seen[vid]) == {True, False}, vid
 
@@ -56,7 +56,8 @@ def test_counters_stocks_batteries_behave(shift_trace):
     _, seen = shift_trace
     strokes = seen["stamp.stroke_count"]
     assert strokes == sorted(strokes) and strokes[-1] - strokes[0] == pytest.approx(460 * 12, abs=12)
-    assert max(seen["weld.tip_points"]) < 150  # rodage avant le seuil d'alerte
+    tips = seen["weld.tip_points"]
+    assert max(tips) < 220 and 0 in tips  # rodage tous les 200 points, avant le seuil d'alerte
     assert min(seen["trim.seat_stock"]) > 15 and min(seen["marry.engine_stock"]) > 25
     assert min(seen["trim.agv_battery"]) > 30 and {"running", "charging"} <= set(seen["trim.agv_state"])
 
@@ -77,7 +78,7 @@ def test_wear_scenario_shows_heat_on_return_water():
     eng.inject("wear")
     eng.tick(25)
     vals, st = eng.state["variables"], eng.state["statuses"]
-    assert vals["weld.water_out_temp"] > 35 and st["weld.water_out_temp"] == "warning"
+    assert vals["weld.water_out_temp"] > 30 and st["weld.water_out_temp"] == "warning"  # TWI : sortie <= 30 °C
     assert vals["weld.water_in_temp"] == pytest.approx(20, abs=0.5)
     assert vals["weld.andon"] == "orange"
 
@@ -173,3 +174,21 @@ def test_state_from_older_version_is_upgraded():
     up = Engine(old)
     assert up.state["variables"]["weld.plc_state"] == "running"
     assert all("interlock" in st and "safety_stop" not in st for st in up.state["stations"].values())
+
+
+def test_instrument_tags_resolution_and_deadband():
+    cfg = Engine().cfg
+    defs = cfg["variable_defs"]
+    tags = [d["tag"] for d in defs.values()]
+    assert len(tags) == len(set(tags))  # repères ISA-5.1 uniques
+    assert defs["weld.water_flow"]["tag"].startswith("FT-2") and defs["stamp.estop_ok"]["tag"].startswith("HS-1")
+    assert defs["weld.water_flow"]["deadband_pct"] == 5 and defs["weld.tip_temp"]["deadband_pct"] == 1
+
+
+def test_deadband_keeps_alarm_until_value_leaves_the_band():
+    from twin.variables import status_of
+    d = Engine().cfg["variable_defs"]["weld.water_flow"]  # alerte < 5 L/min, bande morte 5 %
+    assert status_of(d, 4.9) == "warning"
+    assert status_of(d, 5.1, prev="warning") == "warning"   # dans la bande (5,0 à 5,25)
+    assert status_of(d, 5.3, prev="warning") == "normal"    # sorti de la bande
+    assert status_of(d, 5.1, prev="normal") == "normal"     # la bande ne joue qu'au retour

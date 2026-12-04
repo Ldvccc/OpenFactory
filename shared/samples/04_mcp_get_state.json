@@ -50,7 +50,7 @@
             "throughput_vph": 60.0,
             "target_rate_vph": 60.0,
             "target_increase_pct": 0.0,
-            "oee_pct": 95.3,
+            "oee_pct": 95.7,
             "vehicles_produced": 10.0,
             "reference_veh": 10.0,
             "delta_veh": 0.0,
@@ -184,6 +184,7 @@
           "variables": [
             {
               "id": "weld.tip_temp",
+              "tag": "TT-2201",
               "station": "weld",
               "machine": "gun",
               "machine_label": "Pinces de soudage",
@@ -202,6 +203,7 @@
             },
             {
               "id": "weld.water_flow",
+              "tag": "FT-2301",
               "station": "weld",
               "machine": "cooling",
               "machine_label": "Circuit d'eau de refroidissement",
@@ -220,6 +222,7 @@
             },
             {
               "id": "weld.flow_ok",
+              "tag": "FS-2305",
               "station": "weld",
               "machine": "cooling",
               "machine_label": "Circuit d'eau de refroidissement",
@@ -291,10 +294,10 @@
               "value": 1.6,
               "threshold": 2,
               "unit": "%",
-              "slope_per_min": 0.16,
-              "eta_min": 2.5,
-              "at_min": 12,
-              "text": "weld.bad_spots (Taux de points non conformes) atteindrait le seuil d'alerte 2 % dans ~2 min (valeur 1.6, pente +0.16/min)."
+              "slope_per_min": 0.1543,
+              "eta_min": 2.6,
+              "at_min": 13,
+              "text": "weld.bad_spots (Taux de points non conformes) atteindrait le seuil d'alerte 2 % dans ~3 min (valeur 1.6, pente +0.15/min)."
             },
             {
               "kind": "trend",
@@ -302,13 +305,13 @@
               "station": "weld",
               "label": "Température d'eau en sortie",
               "level": "warning",
-              "value": 33.381,
-              "threshold": 35,
+              "value": 28.3,
+              "threshold": 30,
               "unit": "°C",
-              "slope_per_min": 0.6144,
-              "eta_min": 2.6,
-              "at_min": 13,
-              "text": "weld.water_out_temp (Température d'eau en sortie) atteindrait le seuil d'alerte 35 °C dans ~3 min (valeur 33.381, pente +0.61/min)."
+              "slope_per_min": 0.3743,
+              "eta_min": 4.5,
+              "at_min": 15,
+              "text": "weld.water_out_temp (Température d'eau en sortie) atteindrait le seuil d'alerte 30 °C dans ~5 min (valeur 28.3, pente +0.37/min)."
             },
             {
               "kind": "trend",
@@ -333,10 +336,10 @@
               "value": 4.8,
               "threshold": 3,
               "unit": "L/min",
-              "slope_per_min": -0.28,
-              "eta_min": 6.4,
-              "at_min": 16,
-              "text": "weld.water_flow (Débit d'eau de refroidissement) atteindrait le seuil critique 3 L/min dans ~6 min (valeur 4.8, pente -0.28/min)."
+              "slope_per_min": -0.2743,
+              "eta_min": 6.6,
+              "at_min": 17,
+              "text": "weld.water_flow (Débit d'eau de refroidissement) atteindrait le seuil critique 3 L/min dans ~7 min (valeur 4.8, pente -0.27/min)."
             }
           ],
           "pending_action": null,
@@ -368,12 +371,12 @@
               "seq": 11,
               "min": 10,
               "type": "early_warning",
-              "text": "Prévision : weld.water_flow (Débit d'eau de refroidissement) atteindrait le seuil critique 3 L/min dans ~6 min (valeur 4.8, pente -0.28/min).",
+              "text": "Prévision : weld.water_flow (Débit d'eau de refroidissement) atteindrait le seuil critique 3 L/min dans ~7 min (valeur 4.8, pente -0.27/min).",
               "notify": false,
               "variable": "weld.water_flow",
               "level": "critical",
-              "eta_min": 6.4,
-              "at_min": 16,
+              "eta_min": 6.6,
+              "at_min": 17,
               "station": "weld"
             }
           ]

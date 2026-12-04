@@ -101,7 +101,7 @@ def build(engine, history: bool = True) -> dict:
     variables_out = []
     for vid, d in cfg["variable_defs"].items():
         item = {
-            "id": vid, "station": d["station"], "machine": d["machine"], "machine_label": d["machine_label"],
+            "id": vid, "tag": d["tag"], "station": d["station"], "machine": d["machine"], "machine_label": d["machine_label"],
             "label": d["label"], "type": d["type"],
             "value": s["variables"].get(vid), "unit": d.get("unit", "-" if d["type"] != "analog" else None),
             "status": s["statuses"].get(vid), "editable": d["editable"], "safety": d["safety"], "prio": d["prio"],
