@@ -48,21 +48,22 @@ class RawResponse:
 class TwinAPI:
     """Opérations exposées par HTTP, toutes sous verrou et persistées comme la CLI."""
 
-    def __init__(self, store: Store, modbus_port: int | None = None):
+    def __init__(self, store: Store, modbus_port: int | None = None, auto_pause: bool = True):
         self.store = store
         self.modbus_port = modbus_port
+        self.auto_pause = auto_pause  # pause automatique seulement si un agent est branché
 
     # ------------------------------------------------------------ accès à l'état
     def read(self) -> Engine:
         with self.store.locked():
-            eng = self.store.load(auto_pause=True)
+            eng = self.store.load(auto_pause=self.auto_pause)
             if not self.store.state_path.exists():
                 self.store.save(eng)
             return eng
 
     def mutate(self, fn):
         with self.store.locked():
-            eng = self.store.load(auto_pause=True)
+            eng = self.store.load(auto_pause=self.auto_pause)
             result = fn(eng)
             self.store.save(eng)
             return eng, result
@@ -273,7 +274,7 @@ class TwinAPI:
 
     def reset(self, ctx) -> dict:
         with self.store.locked():
-            eng = Engine(auto_pause=True)
+            eng = Engine(auto_pause=self.auto_pause)
             eng.require_human(ctx["token"])
             self.store.save(eng)
         return {"minute": 0}
@@ -282,7 +283,7 @@ class TwinAPI:
         """Répétition reproductible : usine neuve, vitesse, panne injectée, horloge en marche."""
         b = ctx["body"]
         with self.store.locked():
-            eng = Engine(auto_pause=True)
+            eng = Engine(auto_pause=self.auto_pause)
             eng.require_human(ctx["token"])
             if b.get("speed") is not None:
                 eng.set_speed(b["speed"])
@@ -293,6 +294,17 @@ class TwinAPI:
             eng.log("demo", f"Démo lancée : {b.get('scenario') or 'sans panne'}, vitesse x{eng.state['speed']:g}.")
             self.store.save(eng)
         return {"minute": eng.minute, "speed": eng.state["speed"], "scenario": sc, "paused": eng.state["paused"]}
+
+    def inject_fault(self, ctx) -> dict:
+        b = ctx["body"]
+        duration = b.get("duration_min")
+        _, rec = self.mutate(lambda e: e.inject_fault(str(b.get("station", "")), b.get("machine") or None,
+                                                      duration if duration not in ("", None) else None, ctx["token"]))
+        return {"fault": rec}
+
+    def repair_fault(self, ctx) -> dict:
+        _, rec = self.mutate(lambda e: e.repair_fault(ctx["params"]["fault_id"], ctx["token"]))
+        return {"fault": rec}
 
     def sensor(self, ctx) -> dict:
         value = ctx["body"].get("value")
@@ -329,6 +341,8 @@ def build_routes(api: TwinAPI) -> list:
         ("POST", "/reset", "human", api.reset),
         ("POST", "/demo", "human", api.demo),
         ("POST", f"/sensors/{v}", "human", api.sensor),
+        ("POST", "/faults", "human", api.inject_fault),
+        ("POST", r"/faults/(?P<fault_id>[A-Za-z0-9_-]+)/repair", "human", api.repair_fault),
     ]
     return [(m, re.compile(f"^{re.escape(API)}{p}$"), role, fn) for m, p, role, fn in table]
 
@@ -566,7 +580,9 @@ def make_handler(api: TwinAPI, routes: list | None = None):
 
 def serve(store: Store, host: str = "127.0.0.1", port: int = 8000, live: bool = False, speed: float = 60.0,
           until: int = 480, waker: Waker | None = None, ready=None, modbus_port: int | None = None) -> None:
-    api = TwinAPI(store, modbus_port)
+    from .runner import auto_pause_enabled
+    auto_pause = auto_pause_enabled(waker)
+    api = TwinAPI(store, modbus_port, auto_pause)
     server = ThreadingHTTPServer((host, port), make_handler(api))
     server.daemon_threads = True
     stop = threading.Event()
@@ -577,10 +593,11 @@ def serve(store: Store, host: str = "127.0.0.1", port: int = 8000, live: bool = 
         mb = make_server(store, host, modbus_port)
         threading.Thread(target=mb.serve_forever, daemon=True).start()
     if live:
-        threading.Thread(target=run_loop, args=(store, speed, until, waker), kwargs={"stop": stop},
-                         daemon=True).start()
+        threading.Thread(target=run_loop, args=(store, speed, until, waker),
+                         kwargs={"stop": stop, "auto_pause": auto_pause}, daemon=True).start()
     print(json.dumps({"ok": True, "message": f"API et page de test sur http://{host}:{server.server_port}/",
-                      "live": live, "speed": speed, "modbus_port": modbus_port}, ensure_ascii=False), flush=True)
+                      "live": live, "speed": speed, "modbus_port": modbus_port, "auto_pause": auto_pause},
+                     ensure_ascii=False), flush=True)
     if ready:
         ready(server)
     try:

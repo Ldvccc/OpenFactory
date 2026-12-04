@@ -124,7 +124,14 @@ def start_intervention(engine, action: dict, source: str | None) -> None:
     kind = action["type"]
     st = engine.state["stations"][action["station"]]
     if kind == "schedule_repair":
-        engine.stop_station(st["id"], action["duration_min"], reason="repair", restore=True)
+        if st["down_reason"] == "breakdown":
+            # Une équipe de réparation intervient sur un poste en panne : la durée de réparation remplace
+            # l'immobilisation restante (panne « jusqu'à réparation » ou casse).
+            st["down_until"] = engine.minute + int(round(action["duration_min"]))
+            st["down_reason"] = "repair"
+            st["restore_on_end"] = True
+        else:
+            engine.stop_station(st["id"], action["duration_min"], reason="repair", restore=True)
         engine.log("intervention_started", f"Réparation de {st['name']} : {action['duration_min']:g} min.",
                    notify=True, station=st["id"], source=source)
     else:

@@ -74,6 +74,7 @@
         {
           "id": "robots",
           "label": "Robots de soudage par points (x4)",
+          "fault": {"effect": "degraded", "capacity_pct": 75, "label": "un robot sur quatre hors service, les trois autres se répartissent ses points"},
           "analog": [
             {"key": "robot_speed", "label": "Vitesse des robots", "unit": "%", "nominal": 100, "editable": true, "model": {"type": "const"}},
             {"key": "motor_current", "label": "Courant moteur du robot", "unit": "A", "nominal": 12, "direction": "above", "warn": 15, "crit": 18, "prio": 2, "model": {"type": "load", "idle": 4, "full": 12, "pct": 3}},

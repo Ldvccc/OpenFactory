@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Card, Chip, EmptyState, PageHeader } from "@/components/ui";
 import { useTwinData } from "@/lib/TwinProvider";
@@ -35,6 +36,9 @@ export default function ConsolePage() {
           {clock?.paused ? (clock.pauseReason === "auto" ? "horloge figée · agent en analyse" : "horloge en pause") : "horloge en marche"}
         </Chip>
         <Chip>t = {state?.t ?? 0} min · ×{clock?.speed ?? 1}</Chip>
+        <Link href="/backend" className="rounded-xl border border-line bg-white px-3.5 py-2 text-sm font-medium hover:border-ink/30">
+          Instrumentation avancée →
+        </Link>
       </PageHeader>
 
       <div className="grid grid-cols-1 gap-4 px-8 xl:grid-cols-[380px_minmax(0,1fr)]">

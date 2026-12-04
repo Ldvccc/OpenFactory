@@ -88,7 +88,10 @@ précipitation, mais propose avant la reprise automatique.
    - **Automate** : `plc_state` et `andon` résument chaque poste. Un verrouillage vient d'un
      signal terrain (pompe, ventilation, lubrification, outil, arrêt d'urgence, porte,
      incendie).
-   - **Flux** : `flow_state` = `starved` ou `blocked` explique un débit bas sans panne.
+   - **Flux et propagation** : `flow_state` = `starved` (famine) ou `blocked` (bloqué) explique un
+     débit bas sans panne locale ; `blocked_by` / `starved_by` nomment le poste arrêté responsable, et
+     `impacts` (dans `twin__get_state`) donne la chaîne d'impact avec ses échéances : qui s'arrêtera,
+     et quand. Agis sur la cause (le poste arrêté), pas sur les postes bloqués ou affamés.
    - Les TOR `signal` (robot en cycle, pince fermée...) battent normalement : ce ne sont pas
      des défauts.
 

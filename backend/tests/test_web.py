@@ -23,6 +23,7 @@ def server(tmp_path, monkeypatch):
     monkeypatch.setenv("TWIN_HOME", str(tmp_path))
     monkeypatch.delenv("TWIN_HUMAN_TOKEN", raising=False)
     monkeypatch.setenv("TWIN_CORS_ORIGINS", "http://localhost:5173")
+    monkeypatch.setenv("TWIN_AUTO_PAUSE", "on")  # comme si un agent était branché
     auth.init_token(HUMAN)
     auth.init_agent_key(AGENT, HUMAN)
     holder, ready = {}, threading.Event()

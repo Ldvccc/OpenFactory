@@ -5,7 +5,7 @@ from __future__ import annotations
 from . import line as line_mod
 from .alarms import EXCLUDED_KEYS
 
-SCHEMA_VERSION = "2.1"
+SCHEMA_VERSION = "2.2"
 
 
 def _r(x, nd=1):
@@ -90,6 +90,9 @@ def build(engine, history: bool = True) -> dict:
             "down_until_min": st["down_until"],
             "buffer_out_veh": _r(s["buffers"][out_buf[sid]]["level"]) if sid in out_buf else None,
             "plc_state": s["variables"].get(f"{sid}.plc_state"),
+            "blocked_by": st.get("blocked_by"),
+            "starved_by": st.get("starved_by"),
+            "fault_id": st.get("fault_id"),
             "andon": s["variables"].get(f"{sid}.andon"),
             "interlock": st.get("interlock"),
             "machines": cfg["machines"][sid],
@@ -128,6 +131,7 @@ def build(engine, history: bool = True) -> dict:
             "paused_at_min": (s.get("pause") or {}).get("at_min"),
             "pause_event": (s.get("pause") or {}).get("event"),
             "auto_resume_in_s": _auto_resume_in(engine),
+            "auto_pause_enabled": bool(engine.auto_pause),
             "on_break": on_break,
             "next_break_at_min": brk["start_min"] if brk else None,
             "next_break_in_min": (0 if on_break else brk["start_min"] - m) if brk else None,
@@ -172,6 +176,8 @@ def build(engine, history: bool = True) -> dict:
         },
         "agent": s["agent"],
         "forecasts": s.get("forecasts", []),
+        "faults": s.get("faults", [])[-20:],
+        "impacts": s.get("impacts", []),
         "pending_action": _action_view(pending) if pending else None,
         "actions": [_action_view(a) for a in s["actions"][-20:]],
         "chat": s["chat"],

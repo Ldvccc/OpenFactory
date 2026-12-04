@@ -36,7 +36,7 @@ export interface LiveStationState {
   status: StationStatus;
   rawStatus: string; // état de l'automate du poste (marche, famine, casse, verrouillage…)
   sourceStation: string | null; // identifiant du poste côté jumeau, null en mode démo
-  queue: number | null; // niveau du tampon de sortie, null pour le contrôle qualité
+  queue: number | null; // file d'entrée du poste (tampon venant du poste amont), null pour le premier poste
   bufferMax: number | null;
   throughputVph: number; // débit réel du poste (mesuré par le jumeau)
   andon?: string; // couleur de la colonne lumineuse (green, orange, red, blue)
@@ -44,6 +44,36 @@ export interface LiveStationState {
   loadPct?: number;
   machines?: LiveMachine[];
   interlock?: { kind: string; labels: string[] } | null;
+  blockedBy?: string | null; // poste arrêté en aval qui bloque celui-ci
+  starvedBy?: string | null; // poste arrêté en amont qui l'affame
+  faultId?: string | null; // panne injectée en cours sur ce poste
+}
+
+export interface TwinFault {
+  id: string;
+  station: string;
+  station_name: string;
+  machine: string | null;
+  machine_label: string;
+  effect: "stop" | "degraded";
+  capacity_pct: number | null;
+  detail?: string | null;
+  started_at_min: number;
+  until_min: number | null;
+  status: "active" | "repaired";
+  repaired_at_min: number | null;
+}
+
+export interface TwinImpact {
+  station: string;
+  effect: "blocked" | "starved" | "limited";
+  cause_station: string;
+  eta_min: number;
+  at_min: number;
+  already: boolean;
+  buffer_veh?: number;
+  buffer_max?: number;
+  text: string;
 }
 
 export interface LiveKpis {
@@ -133,10 +163,14 @@ export interface LiveTwinState {
   variables?: Record<string, LiveVariable>;
   forecasts?: { variable: string; station: string; level: string; eta_min: number; at_min: number; text: string }[];
   scenario?: { id: string | null; active: boolean; label?: string | null };
+  faults?: TwinFault[];
+  impacts?: TwinImpact[];
 }
 
-export const TWIN_URL = (process.env.NEXT_PUBLIC_TWIN_URL ?? "http://127.0.0.1:8080").replace(/\/$/, "");
-const API = `${TWIN_URL}/api/v1`;
+// Par défaut, même origine : Next.js relaie /api/v1 vers le jumeau (next.config.ts), un seul lien.
+// NEXT_PUBLIC_TWIN_URL permet encore de viser directement un jumeau (ex. http://127.0.0.1:8080).
+export const TWIN_URL = (process.env.NEXT_PUBLIC_TWIN_URL ?? "").replace(/\/$/, "");
+export const API = `${TWIN_URL}/api/v1`;
 const STATION_IDS = new Set(STATIONS.map((s) => s.id));
 
 /** Poste concerné par un incident (`details.station` renvoyé par le jumeau). */
@@ -203,6 +237,8 @@ function stationStatus(st: Raw): StationStatus {
   if (st.status === "critical") return st.reason === "breakdown" ? "down" : "critical";
   if (st.status === "stopped") return "down"; // arrêt (réparation, maintenance, arrêt demandé)
   if (st.status === "warning") return "warning";
+  // Poste sain mais arrêté par la ligne : bloqué par l'aval ou en famine à cause de l'amont.
+  if (st.blocked_by || st.starved_by) return "warning";
   return "ok";
 }
 
@@ -302,19 +338,24 @@ function toState(raw: Raw): LiveTwinState {
 
   const stations: Record<string, LiveStationState> = {};
   for (const st of raw.stations ?? []) {
-    const out = buffers.find((b) => b.from === st.id);
+    // Convention du front (lib/flow.ts) : `queue` = file d'ENTRÉE du poste, c'est-à-dire le tampon
+    // venant du poste amont. Le tampon de sortie du poste i se lit sur la file d'entrée du poste i+1.
+    const inBuf = buffers.find((b) => b.to === st.id);
     stations[st.id] = {
       status: stationStatus(st),
       rawStatus: st.plc_state ?? st.status,
       sourceStation: st.id,
-      queue: st.buffer_out_veh ?? null,
-      bufferMax: out?.max_veh ?? null,
+      queue: inBuf ? inBuf.level_veh : null,
+      bufferMax: inBuf ? inBuf.max_veh : null,
       throughputVph: st.throughput_vph ?? 0,
       andon: st.andon,
       healthPct: st.health_pct,
       loadPct: st.load_pct,
       machines: st.machines,
       interlock: st.interlock ?? null,
+      blockedBy: st.blocked_by ?? null,
+      starvedBy: st.starved_by ?? null,
+      faultId: st.fault_id ?? null,
     };
   }
 
@@ -361,6 +402,8 @@ function toState(raw: Raw): LiveTwinState {
     variables: vars,
     forecasts: raw.forecasts ?? [],
     scenario: raw.scenario,
+    faults: raw.faults ?? [],
+    impacts: raw.impacts ?? [],
   };
 }
 
@@ -437,6 +480,40 @@ export async function fetchEvents(since: number): Promise<TwinEvent[] | null> {
 
 // ------------------------------------------------------------------ décision humaine
 const TOKEN_KEY = "openfactory.humanToken";
+
+/** Jeton humain mémorisé pour la session (partagé entre le synoptique et la page backend). */
+export function storedHumanToken(): string {
+  try {
+    return typeof window === "undefined" ? "" : window.sessionStorage.getItem(TOKEN_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function storeHumanToken(token: string): void {
+  try {
+    if (token) window.sessionStorage.setItem(TOKEN_KEY, token);
+    else window.sessionStorage.removeItem(TOKEN_KEY);
+  } catch {
+    /* stockage indisponible */
+  }
+}
+
+/** Appel à l'API du jumeau. Lève une erreur avec le message français renvoyé par le moteur. */
+export async function twinApi<T = Record<string, unknown>>(path: string, body?: unknown, token?: string): Promise<T> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await fetch(`${API}${path}`, {
+    method: body === undefined ? "GET" : "POST",
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+    cache: "no-store",
+    signal: AbortSignal.timeout(60000),
+  });
+  const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
+  if (!res.ok || data.ok === false) throw new Error(data.error ?? `HTTP ${res.status}`);
+  return data as T;
+}
 
 /** Jeton humain de l'astreinte : demandé une fois, gardé pour la session du navigateur, jamais dans le code. */
 export function humanToken(forceAsk = false): string | null {
