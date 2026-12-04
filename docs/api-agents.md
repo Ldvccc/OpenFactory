@@ -16,11 +16,11 @@ ou un agent peut redémarrer : il relit l'état et reprend.
 | --- | --- | --- | --- |
 | `GET /badges` | Agent chef | — | `[{id, name, role, station}]` ; `role` ∈ `maintenance`, `logistique`, `qualite`, `production` |
 | `POST /tasks` | Agent chef | `{incident_id, badge, priority, instruction, decision_id?, details?}` | La tâche créée, `status: "sent"` |
-| `GET /tasks?status=` | Badge, front, agent | — | Liste des tâches, la plus récente en dernier |
-| `POST /tasks/{id}/ack` | Badge | `{by?}` | `status: "ack"` (consigne reçue / lue à voix haute) |
+| `GET /tasks?status=&badge=` | Badge, front, agent | — | Liste des tâches (filtres facultatifs `status`, `badge`), la plus récente en dernier |
+| `POST /tasks/{id}/ack` | Badge | `{by?, details?}` | `status: "ack"`. Avec `details.reason` (choix du technicien), réveille le chef (`CHOIX TECHNICIEN`) pour réordonner |
 | `POST /tasks/{id}/progress` | Badge (bouton) | `{by?}` | `status: "en_cours"` (intervention en cours) |
-| `POST /tasks/{id}/done` | Badge (bouton) | `{by?, note?}` | `status: "done"` ; déclenche le webhook `task_done` |
-| `POST /tasks/{id}/refuse` | Badge (bouton) | `{by?, note?}` | `status: "refused"` ; réveille le chef (`TACHE PAS FAITE`, escalade) |
+| `POST /tasks/{id}/done` | Badge (bouton) | `{by?, note?, details?}` | `status: "done"` ; `details` fusionné (p. ex. `cause_confirmee`) ; déclenche `task_done` |
+| `POST /tasks/{id}/refuse` | Badge (bouton) | `{by?, note?, details?}` | `status: "refused"` ; réveille le chef (`TACHE PAS FAITE`, escalade) |
 
 - `priority` : 1 (urgent) à 3. L'agent la calcule à partir du coût simulé de l'inaction.
 - `instruction` : 140 caractères maximum, en français parlé (elle est lue par la synthèse vocale du badge).

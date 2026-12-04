@@ -1,9 +1,9 @@
 # of-maintenance : l'agent Maintenance (Antoine)
 
 L'ordre des dépannages. `of-machines` qualifie l'état de chaque poste ; `of-maintenance` **priorise
-les interventions**, affecte un technicien, propose une **cause probable** et émet la **file de
-consignes** aux badges via le service ops. Il fait du **classement et de l'affectation** : il ne
-tranche ni la cadence ni la validation humaine (c'est `of-chief`).
+les interventions**, affecte un technicien, propose une **cause probable** et **rend la file de
+consignes à `of-chief`**. Il fait du **classement et de l'affectation**, en **lecture seule** : c'est
+`of-chief` (seul écrivain) qui crée les tâches dans le service ops et tranche cadence et validation.
 
 ## Rôle
 
@@ -14,8 +14,8 @@ tranche ni la cadence ni la validation humaine (c'est `of-chief`).
 - **Affecter** un technicien par intervention dans la limite des techniciens disponibles, proposer
   un **mode dégradé** au `of-chief` quand le délai est trop court.
 - **Proposer une cause probable** (variables qui bougent ensemble), à confirmer par le technicien.
-- **Émettre la file** : `POST {{OPS_URL}}/tasks`, une consigne par rang, `instruction` ≤ 140 (la
-  phrase lue à voix haute) et les champs riches dans `details`.
+- **Rendre la file** à `of-chief` : un bloc JSON `file_consignes` (une entrée par rang, `instruction`
+  ≤ 140 et champs riches dans `details`), que `of-chief` poste sur le service ops.
 
 Procédure complète : skill [`priorisation-maintenance`](../../skills/priorisation-maintenance/SKILL.md).
 
@@ -40,16 +40,14 @@ Correspondance anciens noms → stations v1 : `P1_EMBOUTISSAGE→stamp`, `P2_FER
 
 ## Le canal badge : le service ops (pas de `badge_state.json`)
 
-Les consignes passent par le service ops (`agents/ops/server.py`, port 8001 — contrat
-`docs/api-agents.md §1`), lu par les badges (`hardware/`) et par la webapp technicien
-(`mobile-app/`) :
-
-- `GET {{OPS_URL}}/badges` : badges connus (`B-MAINT-1` = maintenance, etc.) ;
-- `POST {{OPS_URL}}/tasks` `{incident_id, badge, priority 1-3, instruction ≤140, details}` : une
-  consigne par rang.
+Les consignes vivent dans le service ops (`agents/ops/server.py`, port 8001 — contrat
+`docs/api-agents.md §1`), lu par les badges (`hardware/`) et la webapp technicien (`mobile-app/`).
+`of-maintenance` **lit** seulement (`GET {{OPS_URL}}/tasks?badge=B-MAINT-1`, `GET /badges`) et rend
+sa file ; c'est **`of-chief`** qui **écrit** (`POST {{OPS_URL}}/tasks`), avec un contrôle anti-doublon
+par `incident_id`.
 
 Niveaux : urgence `U` → `priority` (U3→1, U2→2, U≤1→3). Les champs `criticite`, `cause_probable`,
-`score`, `echeance`, `variables`, `texte_vocal` vont dans `details`.
+`score`, `echeance`, `variables` vont dans `details` ; la phrase lue à voix haute dans `instruction`.
 
 ## Installer sur un OpenClaw
 
@@ -72,8 +70,9 @@ uv run --env-file agents/ops/.env agents/ops/server.py   # service ops sur :8001
 # Panne de démo : POST http://localhost:8080/api/v1/demo {"scenario":"wear","speed":30}
 ```
 
-Interroge l'agent (« Priorise les dépannages »). Il doit lire le jumeau live (`weld`), calculer le
-score, et **créer les tâches** : `curl -s http://127.0.0.1:8001/tasks?status=sent`.
+Interroge `of-chief` (« Priorise les dépannages »). Il délègue à `of-maintenance`, qui lit le jumeau
+live (`weld`), calcule le score et **rend sa file** ; `of-chief` **crée les tâches** (anti-doublon) :
+vérifie avec `curl -s "http://127.0.0.1:8001/tasks?badge=B-MAINT-1"`.
 
 ## Ce qu'il ne fait pas
 

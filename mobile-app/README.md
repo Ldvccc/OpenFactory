@@ -39,9 +39,12 @@ navigateur (localStorage) ; il change à chaque démarrage sauf si vous fixez `P
   (`sent`/`ack`/`en_cours`) par priorité puis ancienneté : la 1re est la consigne, les suivantes la
   file d'attente. Les champs riches (criticité, cause probable, échéance…) viennent du champ
   `details` de la tâche.
-- **EN COURS** → `POST /tasks/{id}/progress` · **FAIT** → `POST /tasks/{id}/done` ·
-  **PAS FAIT** → `POST /tasks/{id}/refuse` (réveille `of-chief` pour escalade). Chaque action est
-  aussi tracée dans `journal.jsonl` (export CSV).
+- **EN COURS** (n°1) → `POST /tasks/{id}/progress` · **FAIT** → `POST /tasks/{id}/done` (la cause
+  confirmée part dans `details`) · **PAS FAIT** → `POST /tasks/{id}/refuse` (réveille `of-chief`).
+- **Choix du technicien** : glisser vers une autre carte puis **EN COURS** = `POST /tasks/{id}/ack`
+  avec `details.reason` → réveille `of-chief`, qui réévalue l'ordre (aucune route de réordonnancement
+  n'est nécessaire ; la webapp trie par priorité, puis `details.score`, puis date).
+- Chaque action est aussi tracée dans `journal.jsonl` (export CSV).
 
 ## Docker
 
@@ -51,7 +54,5 @@ locale (ni fichier d'état, ni binaire `openclaw`).
 
 ## Hors v1
 
-- Le **chat** technicien↔CEO (texte/voix) n'est pas branché en v1 : la boucle est consigne → statut.
-- Le **réordonnancement** de la file par le technicien (« prendre une panne avant la n°1 ») est
-  désactivé : l'ordre vient de la priorité calculée par `of-maintenance`. Le service ops n'expose pas
-  (encore) de route de réordonnancement.
+- Le **chat** technicien↔CEO (texte/voix) n'est pas branché en v1 : la boucle est consigne → statut
+  (+ choix du technicien).

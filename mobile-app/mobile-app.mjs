@@ -146,10 +146,11 @@ function taskToCard(t, rang) {
 async function deriveState() {
   const all = await opsGet('/tasks');
   const mine = (Array.isArray(all) ? all : []).filter((t) => t && t.badge === CONFIG.BADGE_ID);
-  // Actives (à traiter / en cours) triées par priorité puis ancienneté : la 1re est la consigne.
+  // Actives (à traiter / en cours) triées : priorité, puis score décroissant, puis ancienneté.
+  const score = (t) => (t.details && Number(t.details.score)) || 0;
   const active = mine
     .filter((t) => ACTIVE_OPS.has(t.status))
-    .sort((a, b) => (a.priority - b.priority) || (numId(a.id) - numId(b.id)));
+    .sort((a, b) => (a.priority - b.priority) || (score(b) - score(a)) || (numId(a.id) - numId(b.id)));
   const cards = active.map((t, i) => taskToCard(t, i + 1));
   const badge = await getBadge();
   return {
@@ -165,14 +166,30 @@ function numId(id) {
 }
 
 // Change le statut d'une tâche via ops, puis trace l'action dans le journal local.
-async function postStatus({ taskId, statut, by, note }) {
+async function postStatus({ taskId, statut, by, note, details }) {
   const route = STATUT_ROUTE[statut];
   if (!route) throw new Error('invalid_statut');
-  const task = await opsPost(`/tasks/${taskId}/${route}`, { by, note });
+  const task = await opsPost(`/tasks/${taskId}/${route}`, { by, note, details });
   const entry = {
     consigne_id: taskId,
     statut,
     commentaire: note || '',
+    source: 'telephone',
+    horodatage: new Date().toISOString(),
+    technicien: by || CONFIG.BADGE_ID,
+  };
+  await appendFile(CONFIG.JOURNAL_FILE, JSON.stringify(entry) + '\n', 'utf8');
+  return { entry, task };
+}
+
+// Choix du technicien : prendre une tâche en priorité = ack avec une raison (réveille of-chief).
+// Aucune route de réordonnancement : of-chief réévalue l'ordre à la réception.
+async function postChoix({ taskId, reason, by }) {
+  const task = await opsPost(`/tasks/${taskId}/ack`, { by, details: { reason: reason || '' } });
+  const entry = {
+    type: 'choix_technicien',
+    consigne_choisie: taskId,
+    raison: reason || '',
     source: 'telephone',
     horodatage: new Date().toISOString(),
     technicien: by || CONFIG.BADGE_ID,
@@ -298,19 +315,41 @@ async function handleApi(req, res, url) {
     if (!VALID_STATUTS.has(statut)) return json(res, 400, { error: 'invalid_statut' });
     const taskId = typeof body.consigne_id === 'string' ? body.consigne_id.slice(0, 64).trim() : '';
     if (!taskId) return json(res, 400, { error: 'consigne_id_requis' });
-    let commentaire = typeof body.commentaire === 'string' ? body.commentaire.slice(0, 2000).trim() : '';
+    const commentaire = typeof body.commentaire === 'string' ? body.commentaire.slice(0, 2000).trim() : '';
     // La note est facultative pour FAIT, obligatoire pour PAS FAIT.
     if (statut === 'pas_fait' && !commentaire) return json(res, 400, { error: 'commentaire_requis' });
-    // FAIT : la cause confirmée (panneau cause) enrichit la note transmise au chef via ops.
+    // FAIT : la cause confirmée (panneau cause) part dans details, fusionnée dans la tâche par ops.
+    let details = null;
     if (statut === 'fait') {
-      const cause = typeof body.cause_confirmee === 'string' ? body.cause_confirmee.slice(0, 2000).trim() : '';
-      if (cause) commentaire = commentaire ? (commentaire + ' — cause : ' + cause) : ('cause : ' + cause);
+      const confirmee = typeof body.cause_confirmee === 'string' ? body.cause_confirmee.slice(0, 2000).trim() : '';
+      if (confirmee) details = { cause_confirmee: confirmee, cause_validee: body.cause_validee === true };
     }
 
     let result;
-    try { result = await postStatus({ taskId, statut, by: CONFIG.BADGE_ID, note: commentaire }); }
+    try { result = await postStatus({ taskId, statut, by: CONFIG.BADGE_ID, note: commentaire, details }); }
     catch (e) {
       // 4xx côté ops = tâche inconnue ou transition refusée ; 5xx / réseau = ops injoignable.
+      if (String(e.message || '').startsWith('ops_http_4')) return json(res, 409, { error: 'task_conflict' });
+      return json(res, 502, { error: 'ops_unreachable' });
+    }
+    return json(res, 200, { ok: true, entry: result.entry });
+  }
+
+  // Choix du technicien : prendre une tâche de la file en priorité (ack + raison → réveille of-chief).
+  if (req.method === 'POST' && url.pathname === '/api/choix') {
+    let body;
+    try { body = JSON.parse(await readBody(req) || '{}'); }
+    catch (e) {
+      if (e.message === 'too_large') return json(res, 413, { error: 'too_large' });
+      return json(res, 400, { error: 'bad_json' });
+    }
+    const taskId = typeof body.consigne_id === 'string' ? body.consigne_id.slice(0, 64).trim() : '';
+    if (!taskId) return json(res, 400, { error: 'consigne_id_requis' });
+    const reason = typeof body.raison === 'string' ? body.raison.slice(0, 2000).trim() : '';
+
+    let result;
+    try { result = await postChoix({ taskId, reason, by: CONFIG.BADGE_ID }); }
+    catch (e) {
       if (String(e.message || '').startsWith('ops_http_4')) return json(res, 409, { error: 'task_conflict' });
       return json(res, 502, { error: 'ops_unreachable' });
     }
@@ -883,13 +922,19 @@ const PAGE_HTML = `<!doctype html>
       fait.disabled = pasfait.disabled = encours.disabled = true;
       $("faitNote").textContent = ""; return;
     }
-    // Chaque consigne se traite directement : EN COURS tant qu'elle n'est pas prise,
-    // puis FAIT ; PAS FAIT toujours possible.
-    var enCours = c.statut === "en_cours";
-    encours.disabled = enCours;
-    fait.disabled = !enCours;
-    pasfait.disabled = false;
-    $("faitNote").textContent = enCours ? "" : "Passe d'abord EN COURS";
+    if (activeIndex === 0){
+      // Carte n°1 (en cours de traitement) : FAIT grisé tant que pas EN COURS.
+      fait.disabled = isATraiter(c.statut);
+      pasfait.disabled = false;
+      encours.disabled = false;
+      $("faitNote").textContent = isATraiter(c.statut) ? "Passe d'abord EN COURS" : "";
+    } else {
+      // Autre panne : seul EN COURS (pour la prendre avant la n°1) est actif.
+      fait.disabled = true;
+      pasfait.disabled = true;
+      encours.disabled = false;
+      $("faitNote").textContent = "EN COURS pour prendre cette panne avant la n°1";
+    }
   }
 
   function renderState(d){
@@ -1102,6 +1147,8 @@ const PAGE_HTML = `<!doctype html>
       var st = btn.getAttribute("data-st");
       var c = activeCard();
       if (!c) return;
+      // EN COURS sur une carte qui n'est pas la n°1 → on prend cette panne en priorité (choix).
+      if (st === "en_cours" && activeIndex > 0){ openChoixPanel(c); return; }
       var comment = $("comment").value.trim();
       if (st === "pas_fait" && !comment){ toast("Commentaire obligatoire pour PAS FAIT", "err"); $("comment").focus(); return; }
       // FAIT avec cause probable → panneau de confirmation (2 clics).
