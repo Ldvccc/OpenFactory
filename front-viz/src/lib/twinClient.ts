@@ -135,7 +135,7 @@ export interface LiveTwinState {
   scenario?: { id: string | null; active: boolean; label?: string | null };
 }
 
-const TWIN_URL = (process.env.NEXT_PUBLIC_TWIN_URL ?? "http://127.0.0.1:8080").replace(/\/$/, "");
+export const TWIN_URL = (process.env.NEXT_PUBLIC_TWIN_URL ?? "http://127.0.0.1:8080").replace(/\/$/, "");
 const API = `${TWIN_URL}/api/v1`;
 const STATION_IDS = new Set(STATIONS.map((s) => s.id));
 
@@ -439,7 +439,7 @@ export async function fetchEvents(since: number): Promise<TwinEvent[] | null> {
 const TOKEN_KEY = "openfactory.humanToken";
 
 /** Jeton humain de l'astreinte : demandé une fois, gardé pour la session du navigateur, jamais dans le code. */
-function humanToken(forceAsk = false): string | null {
+export function humanToken(forceAsk = false): string | null {
   if (typeof window === "undefined") return null;
   let token: string | null = null;
   try {
@@ -448,7 +448,7 @@ function humanToken(forceAsk = false): string | null {
     token = null;
   }
   if (!token) {
-    token = window.prompt("Jeton humain (astreinte) pour valider ou refuser :")?.trim() || null;
+    token = window.prompt("Jeton humain (astreinte) :")?.trim() || null;
     if (token) {
       try {
         window.sessionStorage.setItem(TOKEN_KEY, token);

@@ -5,7 +5,7 @@ import { TwinEvent } from "@/lib/twinClient";
 import { DECISION_STATUS_LABEL, formatEuro, INCIDENT_LABEL } from "@/lib/status";
 
 export const AGENT_STYLE: Record<string, { label: string; dot: string; bubble: string }> = {
-  openclaw: { label: "Agent OpenClaw", dot: "bg-blue-600", bubble: "border-blue-200 bg-blue-50" },
+  openclaw: { label: "Agent OpenClaw", dot: "bg-lime-500", bubble: "border-lime-200 bg-lime-50/60" },
   astreinte: { label: "Astreinte", dot: "bg-slate-700", bubble: "border-slate-300 bg-white" },
   superviseur: { label: "Superviseur", dot: "bg-indigo-500", bubble: "border-indigo-200 bg-indigo-50" },
   maintenance: { label: "Maintenance", dot: "bg-orange-500", bubble: "border-orange-200 bg-orange-50" },

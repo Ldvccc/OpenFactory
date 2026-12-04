@@ -1,17 +1,17 @@
 @import "tailwindcss";
 @import "@fontsource-variable/newsreader";
 
-/* OpenFactory design tokens. Inspired by Exa: one saturated blue, serif display,
-   sans UI, square corners, quiet greys. */
+/* OpenFactory design tokens, shared with the web app (front-viz): ink, warm paper and one acid
+   accent, serif display, sans UI, square corners. The team dropped the saturated blue. */
 @theme {
-  --color-brand: #1c1de6;
-  --color-brand-deep: #1012bd;
-  --color-brand-soft: #8f8ff2;
-  --color-ink: #0c0c10;
-  --color-muted: #6b6b76;
-  --color-line: #e6e6ea;
+  --color-brand: #17150f;
+  --color-brand-deep: #000000;
+  --color-brand-soft: #c4f03b;
+  --color-ink: #17150f;
+  --color-muted: #77726a;
+  --color-line: #e6e2d9;
   --color-field: #f4f4f5;
-  --color-paper: #f7f8fb;
+  --color-paper: #f5f3ee;
   --color-amber: #b45309;
   --color-amber-soft: #fdf3e7;
 

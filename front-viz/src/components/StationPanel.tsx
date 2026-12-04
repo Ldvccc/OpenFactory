@@ -32,7 +32,7 @@ interface Props {
 type Source = "jumeau" | "calculé" | "référentiel" | "démo";
 const SOURCE_STYLE: Record<Source, string> = {
   jumeau: "bg-green-100 text-green-800",
-  calculé: "bg-blue-100 text-blue-800",
+  calculé: "bg-acid/25 text-ink",
   référentiel: "bg-slate-100 text-slate-600",
   démo: "bg-amber-100 text-amber-800",
 };
@@ -84,7 +84,7 @@ export default function StationPanel({ stationId, state, events = [], actions = 
               <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-800">Goulot</span>
             )}
             {station.isHeadline && (
-              <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-blue-800">
+              <span className="rounded bg-acid/25 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-ink">
                 Scénario phare
               </span>
             )}

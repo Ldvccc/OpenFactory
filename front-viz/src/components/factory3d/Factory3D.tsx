@@ -24,7 +24,7 @@ const SCENE_MIN_X = stationX(0) - 3.2; // dérouleur de bobines
 const SCENE_MAX_X = stationX(STATIONS.length - 1) + HALF + EXIT_LENGTH;
 const SCENE_CENTER_X = (SCENE_MIN_X + SCENE_MAX_X) / 2;
 const SCENE_HALF_WIDTH = (SCENE_MAX_X - SCENE_MIN_X) / 2 + 0.5;
-const SELECT = "#2563eb";
+const SELECT = "#c4f03b";
 const LABEL_HEIGHT = 5.2;
 const ZOOM_LABEL_DISTANCE = 17; // en deçà, les noms des machines s'affichent
 
@@ -170,7 +170,7 @@ export default function Factory3D({ state, selectedId, onSelect, resetKey, onCon
                 onClick={() => onSelect(s.id)}
                 style={{ visibility: "hidden" }}
                 className={`pointer-events-auto absolute left-0 top-0 whitespace-nowrap rounded-md border bg-white/95 px-2 py-1 text-left shadow-sm ${
-                  selected ? "z-10 border-blue-600 ring-2 ring-blue-300" : "border-slate-200 hover:border-slate-400"
+                  selected ? "z-10 border-ink ring-2 ring-ink/30" : "border-slate-200 hover:border-slate-400"
                 }`}
               >
                 <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-900">

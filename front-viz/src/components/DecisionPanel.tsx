@@ -141,8 +141,8 @@ export function DecisionCard({ decision, actions, compact }: { decision: TwinDec
       </div>
 
       {decision.rationale && (
-        <blockquote className="border-l-2 border-blue-300 bg-blue-50/60 px-3 py-1.5 text-xs text-slate-700">
-          <span className="font-semibold text-blue-800">Justification de l&apos;agent : </span>
+        <blockquote className="border-l-2 border-ink/30 bg-acid/10 px-3 py-1.5 text-xs text-slate-700">
+          <span className="font-semibold text-ink">Justification de l&apos;agent : </span>
           {decision.rationale}
         </blockquote>
       )}
@@ -196,13 +196,13 @@ function OptionCard({
   return (
     <div
       className={`relative rounded-lg border p-2.5 text-xs ${
-        recommended ? "border-blue-500 bg-blue-50 ring-1 ring-blue-300" : "border-slate-200 bg-slate-50"
+        recommended ? "border-ink bg-acid/10 ring-1 ring-ink/30" : "border-slate-200 bg-slate-50"
       }`}
     >
       <div className="flex items-center justify-between gap-1">
         <span className="text-base font-bold text-slate-900">Option {letter}</span>
         {recommended && (
-          <span className="rounded bg-blue-600 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-white">Recommandée</span>
+          <span className="rounded bg-ink px-1.5 py-0.5 text-[9px] font-semibold uppercase text-white">Recommandée</span>
         )}
       </div>
       <p className="mt-1 text-slate-700 leading-snug">{def?.label ?? action}</p>
