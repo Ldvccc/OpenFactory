@@ -64,6 +64,11 @@ message qui commence par un mot-clé lisible par l'agent :
 
 Variable côté jumeau : `OPENCLAW_AGENT_ID=of-chief`.
 
+**Clé anti-doublon (`Idempotency-Key`) : obligatoire et unique par démo.** OpenClaw ignore pendant
+5 minutes un webhook dont la clé et le message ont déjà été vus. Comme les ids repartent à `inc-1`
+après `/reset`, la clé `twin-inc-1` fait disparaître la 2e alerte (bug mesuré au banc d'essai : agent
+jamais réveillé, score 0). Format recommandé : `twin-<id de run renouvelé à chaque /reset>-<incident>`.
+
 ## 5. Optionnel : simuler plusieurs actions à la fois
 
 Constat sur le jumeau actuel : avec une panne robot + une rupture de pare-brise, réparer l'une OU l'autre
