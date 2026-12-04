@@ -26,7 +26,8 @@ import {
 import { AnimationLoop, useTick } from "./animation";
 import { StationMachines } from "./machines";
 import { beltSlots, CONVEYOR_STAGE, Conveyor, ExitLane, STAGE_LABEL, visibleCapacity } from "./flow";
-import { FactoryEnvironment, StationDecor } from "./environment";
+import { BACK_WALL_Z, FactoryEnvironment, FRONT_COLS_Z, StationDecor } from "./environment";
+import { ExteriorSite } from "./exterior";
 
 const SPACING = 12;
 const HALF = 3.9; // demi-longueur occupée par un poste le long de la ligne
@@ -51,6 +52,8 @@ interface Props {
   onSelectMachine: (stationId: string, machineId: string) => void;
   resetKey: number; // incrémenté pour forcer le retour à la vue d'ensemble
   onContextLost: () => void;
+  scene: "exterior" | "interior"; // vue extérieure (entrée de l'app) ou intérieur de l'usine
+  onEnter: () => void; // clic sur le bâtiment en vue extérieure
 }
 
 interface StationAlert {
@@ -83,8 +86,20 @@ interface Anchor {
   focus: THREE.Vector3; // point servant à décider si la caméra est « proche »
 }
 
-export default function Factory3D({ state, selectedId, selectedMachine, onSelect, onSelectMachine, resetKey, onContextLost }: Props) {
+export default function Factory3D({
+  state,
+  selectedId,
+  selectedMachine,
+  onSelect,
+  onSelectMachine,
+  resetKey,
+  onContextLost,
+  scene,
+  onEnter,
+}: Props) {
   const anchors = useRef(new Map<string, Anchor>());
+  const interiorRef = useRef<THREE.Group>(null);
+  const exterior = scene === "exterior";
   const [hovered, setHovered] = useState<string | null>(null);
   // Qualité adaptative : sur une machine qui peine, ombres coupées et résolution réduite.
   const [lowQuality, setLowQuality] = useState(false);
@@ -128,7 +143,8 @@ export default function Factory3D({ state, selectedId, selectedMachine, onSelect
       >
         <PerformanceMonitor onDecline={() => setLowQuality(true)} flipflops={1} />
         <color attach="background" args={["#e8ecf1"]} />
-        <fog attach="fog" args={["#e8ecf1", 90, 190]} />
+        {/* Brouillard repoussé en vue extérieure (caméra plus lointaine). */}
+        <fog key={scene} attach="fog" args={exterior ? ["#e8ecf1", 220, 420] : ["#e8ecf1", 90, 190]} />
         <hemisphereLight args={["#ffffff", "#aab3bf", 0.95]} />
         <directionalLight
           position={[SCENE_CENTER_X - 20, 40, 25]}
@@ -148,37 +164,48 @@ export default function Factory3D({ state, selectedId, selectedMachine, onSelect
         <directionalLight position={[SCENE_CENTER_X + 30, 18, -20]} intensity={0.35} />
 
         <AnimationLoop>
-          <FactoryEnvironment stations={decor} minX={SCENE_MIN_X} maxX={SCENE_MAX_X} stationHalf={HALF} />
+          <ExteriorSite
+            exterior={exterior}
+            minX={SCENE_MIN_X}
+            maxX={SCENE_MAX_X}
+            minZ={BACK_WALL_Z}
+            maxZ={FRONT_COLS_Z}
+            interiorRef={interiorRef}
+            onEnter={onEnter}
+          />
+          <group ref={interiorRef}>
+            <FactoryEnvironment stations={decor} minX={SCENE_MIN_X} maxX={SCENE_MAX_X} stationHalf={HALF} />
 
-          {STATIONS.map((s, i) => (
-            <Station
-              key={s.id}
-              def={s}
-              x={stationX(i)}
-              visual={visuals[i]}
-              andon={decor[i].andon}
-              state={state}
-              alert={alerts[i]}
-              selected={selectedId === s.id}
-              selectedMachine={selectedId === s.id ? selectedMachine : null}
-              onSelect={onSelect}
-              onSelectMachine={onSelectMachine}
-              onHoverMachine={setHovered}
-            />
-          ))}
+            {STATIONS.map((s, i) => (
+              <Station
+                key={s.id}
+                def={s}
+                x={stationX(i)}
+                visual={visuals[i]}
+                andon={decor[i].andon}
+                state={state}
+                alert={alerts[i]}
+                selected={selectedId === s.id}
+                selectedMachine={selectedId === s.id ? selectedMachine : null}
+                onSelect={onSelect}
+                onSelectMachine={onSelectMachine}
+                onHoverMachine={setHovered}
+              />
+            ))}
 
-          {flows.map((f) => (
-            <Conveyor
-              key={f.index}
-              fromX={stationX(f.index) + HALF}
-              toX={stationX(f.index + 1) - HALF}
-              speed={f.speed}
-              count={f.count}
-              stage={CONVEYOR_STAGE[f.index]}
-            />
-          ))}
+            {flows.map((f) => (
+              <Conveyor
+                key={f.index}
+                fromX={stationX(f.index) + HALF}
+                toX={stationX(f.index + 1) - HALF}
+                speed={f.speed}
+                count={f.count}
+                stage={CONVEYOR_STAGE[f.index]}
+              />
+            ))}
 
-          <ExitLane fromX={stationX(STATIONS.length - 1) + HALF} length={EXIT_LENGTH} carsOk={state?.kpis.carsOk ?? null} />
+            <ExitLane fromX={stationX(STATIONS.length - 1) + HALF} length={EXIT_LENGTH} carsOk={state?.kpis.carsOk ?? null} />
+          </group>
         </AnimationLoop>
 
         <ShadowSetup />
@@ -186,16 +213,13 @@ export default function Factory3D({ state, selectedId, selectedMachine, onSelect
           makeDefault
           enableDamping
           dampingFactor={0.1}
-          minDistance={4}
-          maxDistance={130}
-          maxPolarAngle={Math.PI / 2.15}
         />
-        <CameraRig selectedId={selectedId} selectedMachine={selectedMachine} resetKey={resetKey} />
+        <CameraRig selectedId={selectedId} selectedMachine={selectedMachine} resetKey={resetKey} scene={scene} />
         <LabelProjector anchors={anchors} />
       </Canvas>
 
       {/* ------------------------------------------------ étiquettes DOM */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+      <div className={`pointer-events-none absolute inset-0 overflow-hidden ${exterior ? "hidden" : ""}`}>
         {STATIONS.map((s, i) => {
           const x = stationX(i);
           const visual = visuals[i];
@@ -308,7 +332,7 @@ export default function Factory3D({ state, selectedId, selectedMachine, onSelect
         })}
       </div>
 
-      <p className="pointer-events-none absolute bottom-3 right-3 hidden max-w-[300px] border border-slate-200 bg-white/90 px-2.5 py-1.5 text-[10px] leading-snug text-slate-600 shadow-sm md:block">
+      <p className={`pointer-events-none absolute bottom-3 right-3 hidden max-w-[300px] border border-slate-200 bg-white/90 px-2.5 py-1.5 text-[10px] leading-snug text-slate-600 shadow-sm ${exterior ? "" : "md:block"}`}>
         <b className="text-slate-800">Représentation des flux</b> : le nombre de pièces suit les files de <code>/state</code> (max{" "}
         {visibleCapacity(SPACING - 2 * HALF)} dessinées, {beltSlots(SPACING - 2 * HALF)} sur le tapis) ; ce n&apos;est pas un suivi
         individuel des véhicules.
@@ -383,16 +407,70 @@ function ShadowSetup() {
 
 // ------------------------------------------------------------------ caméra
 
-type ControlsLike = { target: THREE.Vector3; update: () => void };
+type ControlsLike = {
+  target: THREE.Vector3;
+  update: () => void;
+  minDistance: number;
+  maxDistance: number;
+  maxPolarAngle: number;
+  enablePan: boolean;
+};
 
-function CameraRig({ selectedId, selectedMachine, resetKey }: { selectedId: string | null; selectedMachine: string | null; resetKey: number }) {
+type Limits = { min: number; max: number; polar: number; pan: boolean };
+const INTERIOR_LIMITS: Limits = { min: 4, max: 130, polar: Math.PI / 2.15, pan: true };
+
+function CameraRig({
+  selectedId,
+  selectedMachine,
+  resetKey,
+  scene,
+}: {
+  selectedId: string | null;
+  selectedMachine: string | null;
+  resetKey: number;
+  scene: "exterior" | "interior";
+}) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const controls = useThree((s) => s.controls) as unknown as ControlsLike | null;
   const aspect = useThree((s) => s.size.width / Math.max(1, s.size.height));
-  const anim = useRef<{ fromPos: THREE.Vector3; toPos: THREE.Vector3; fromTarget: THREE.Vector3; toTarget: THREE.Vector3; t: number } | null>(null);
+  const anim = useRef<{
+    fromPos: THREE.Vector3;
+    toPos: THREE.Vector3;
+    fromTarget: THREE.Vector3;
+    toTarget: THREE.Vector3;
+    t: number;
+    duration: number;
+    limits: Limits;
+  } | null>(null);
+  const lastScene = useRef(scene);
+  // Les contrôles sont modifiés dans la boucle de rendu via une ref (bornes de distance, d'angle).
+  const ctl = useRef<ControlsLike | null>(null);
+  useEffect(() => {
+    ctl.current = controls;
+  }, [controls]);
 
   useEffect(() => {
     if (!controls) return;
+    const sceneChanged = lastScene.current !== scene;
+    lastScene.current = scene;
+    if (scene === "exterior") {
+      // Vue isométrique du site : tout le bâtiment, les quais et le parking dans le cadre.
+      const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
+      const fit = (SCENE_HALF_WIDTH + 16) / (Math.tan(halfFov) * Math.max(aspect, 0.6));
+      const dist = Math.max(fit, 80) * 1.08;
+      const target = new THREE.Vector3(SCENE_CENTER_X, 3, 6);
+      const dir = new THREE.Vector3(0.42, 0.62, 0.66).normalize();
+      anim.current = {
+        fromPos: camera.position.clone(),
+        toPos: target.clone().addScaledVector(dir, dist),
+        fromTarget: controls.target.clone(),
+        toTarget: target,
+        t: 0,
+        duration: sceneChanged ? 0.9 : 1.1,
+        limits: { min: dist * 0.65, max: dist * 1.35, polar: 1.2, pan: false },
+      };
+      return;
+    }
     const idx = STATIONS.findIndex((s) => s.id === selectedId);
     const spec = idx >= 0 && selectedMachine ? machineSpec(STATIONS[idx].id, selectedMachine) : undefined;
     let toPos: THREE.Vector3;
@@ -414,21 +492,40 @@ function CameraRig({ selectedId, selectedMachine, resetKey }: { selectedId: stri
       toTarget = new THREE.Vector3(SCENE_CENTER_X, 0.5, 1.5);
       toPos = new THREE.Vector3(SCENE_CENTER_X, dist * 0.78, dist * 0.62 + 1.5);
     }
-    anim.current = { fromPos: camera.position.clone(), toPos, fromTarget: controls.target.clone(), toTarget, t: 0 };
-  }, [selectedId, selectedMachine, resetKey, aspect, camera, controls]);
+    anim.current = {
+      fromPos: camera.position.clone(),
+      toPos,
+      fromTarget: controls.target.clone(),
+      toTarget,
+      t: 0,
+      duration: sceneChanged ? 0.9 : 1.1,
+      limits: INTERIOR_LIMITS,
+    };
+  }, [selectedId, selectedMachine, resetKey, aspect, camera, controls, scene]);
 
   useFrame((_, dt) => {
     const a = anim.current;
-    if (!a || !controls) return;
-    a.t = Math.min(1, a.t + dt / 1.1);
+    const c = ctl.current;
+    if (!a || !c) return;
+    if (a.t === 0) relax(c);
+    a.t = Math.min(1, a.t + dt / a.duration);
     const k = a.t < 0.5 ? 4 * a.t * a.t * a.t : 1 - Math.pow(-2 * a.t + 2, 3) / 2; // ease-in-out
     camera.position.lerpVectors(a.fromPos, a.toPos, k);
-    controls.target.lerpVectors(a.fromTarget, a.toTarget, k);
-    controls.update();
-    if (a.t >= 1) anim.current = null;
+    c.target.lerpVectors(a.fromTarget, a.toTarget, k);
+    c.update();
+    if (a.t >= 1) {
+      // Limites de la scène d'arrivée appliquées une fois la caméra posée (pas de saut en route).
+      Object.assign(c, { minDistance: a.limits.min, maxDistance: a.limits.max, maxPolarAngle: a.limits.polar, enablePan: a.limits.pan });
+      anim.current = null;
+    }
   });
 
   return null;
+}
+
+/** Limites relâchées pendant une transition, pour que les bornes ne fassent pas sauter la caméra. */
+function relax(controls: ControlsLike) {
+  Object.assign(controls, { minDistance: 1, maxDistance: 500, maxPolarAngle: Math.PI / 2.05 });
 }
 
 // ------------------------------------------------------------------ postes

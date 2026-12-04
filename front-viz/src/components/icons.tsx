@@ -120,3 +120,8 @@ export const IconBuilding = ({ className }: P) => (
     <path d="M9 21v-6h6v6" />
   </svg>
 );
+export const IconArrowRight = ({ className }: P) => (
+  <svg {...base(className)}>
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </svg>
+);

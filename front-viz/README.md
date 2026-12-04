@@ -41,6 +41,15 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 - Interfaces backend manquantes (identité des agents, état de connexion des badges…) : `docs/BACKEND_NEEDS.md`.
 - Qualité 3D adaptative : ombres coupées et résolution réduite si la machine peine (drei `PerformanceMonitor`).
 
+## Palier 4 — vue extérieure (écran d'entrée)
+
+- L'app s'ouvre sur la **vue extérieure** du site (bâtiment, quais et camions, parking, route, panneau,
+  arbres) : orbite douce, zoom borné, pas de translation. `?scene=interior` entre directement dans l'usine.
+- Clic sur le bâtiment ou bouton « Entrer dans l'usine » : transition caméra (~0,9 s, easing doux) pendant
+  que murs, toit et abords s'estompent. « Vue extérieure » en tête du fil d'Ariane pour revenir.
+- Surimpression : production, statut général et alarmes actives, repris des données déjà affichées.
+- En repli 2D, la vue extérieure n'existe pas : le synoptique reste affiché.
+
 ## Getting Started
 
 First, run the development server:

@@ -12,7 +12,8 @@ import AgentCenter from "@/components/AgentCenter";
 import HardwareCard from "@/components/HardwareCard";
 import StatusLegend from "@/components/StatusLegend";
 import ViewErrorBoundary, { webglAvailable } from "@/components/factory3d/ViewErrorBoundary";
-import { IconChevronDown, IconChevronRight, IconExpand, IconFactory } from "@/components/icons";
+import { IconBuilding, IconChevronDown, IconChevronRight, IconExpand, IconFactory } from "@/components/icons";
+import ExteriorOverlay from "@/components/ExteriorOverlay";
 import { useTwin } from "@/lib/useTwin";
 import { useOps } from "@/lib/useOps";
 import { STATIONS } from "@/lib/stations";
@@ -25,15 +26,19 @@ const Factory3D = dynamic(() => import("@/components/factory3d/Factory3D"), {
 });
 
 type View = "3d" | "2d";
+type Scene = "exterior" | "interior";
 const VIEW_KEY = "front-viz.view";
 const CENTER_KEY = "front-viz.supervision-open";
 
 // Vue initiale : ?view=2d|3d > préférence mémorisée > 3D si WebGL disponible.
 // Lue une seule fois dans le navigateur (null au rendu serveur).
-let initialViewCache: { view: View; notice: string | null; centerOpen: boolean } | null = null;
+let initialViewCache: { view: View; notice: string | null; centerOpen: boolean; scene: Scene } | null = null;
 function readInitialView() {
   if (!initialViewCache) {
-    const fromUrl = new URLSearchParams(window.location.search).get("view");
+    const params = new URLSearchParams(window.location.search);
+    const fromUrl = params.get("view");
+    // L'app s'ouvre sur la vue extérieure ; ?scene=interior entre directement dans l'usine.
+    const scene: Scene = params.get("scene") === "interior" ? "interior" : "exterior";
     let pref: string | null = null;
     let center: string | null = null;
     try {
@@ -44,8 +49,8 @@ function readInitialView() {
     const centerOpen = center !== "0";
     initialViewCache =
       wanted === "3d" && !webglAvailable()
-        ? { view: "2d", notice: "WebGL indisponible sur cette machine : affichage de la vue 2D.", centerOpen }
-        : { view: wanted, notice: null, centerOpen };
+        ? { view: "2d", notice: "WebGL indisponible sur cette machine : affichage de la vue 2D.", centerOpen, scene }
+        : { view: wanted, notice: null, centerOpen, scene };
   }
   return initialViewCache;
 }
@@ -62,10 +67,14 @@ export default function Home() {
   const [chosenView, setView] = useState<View | null>(null);
   const [chosenNotice, setNotice] = useState<string | null | undefined>(undefined);
   const [chosenCenterOpen, setCenterOpen] = useState<boolean | null>(null);
+  const [chosenScene, setScene] = useState<Scene | null>(null);
   const [resetKey, setResetKey] = useState(0);
   const view = chosenView ?? initial?.view ?? null;
   const notice = chosenNotice === undefined ? (initial?.notice ?? null) : chosenNotice;
   const centerOpen = chosenCenterOpen ?? initial?.centerOpen ?? true;
+  const scene: Scene = chosenScene ?? initial?.scene ?? "exterior";
+  // La vue extérieure n'existe qu'en 3D : le repli 2D affiche toujours le synoptique.
+  const exterior = view === "3d" && scene === "exterior";
 
   const chooseView = useCallback((v: View) => {
     setView(v);
@@ -89,8 +98,23 @@ export default function Home() {
   }, []);
 
   // Navigation usine → poste → machine.
-  const selectStation = useCallback((id: string | null) => setNav({ station: id, machine: null }), []);
-  const selectMachine = useCallback((station: string, machine: string) => setNav({ station, machine }), []);
+  // Choisir un poste ou une machine (décision, agents, 2D…) fait entrer dans l'usine.
+  const selectStation = useCallback((id: string | null) => {
+    setNav({ station: id, machine: null });
+    if (id) setScene("interior");
+  }, []);
+  const selectMachine = useCallback((station: string, machine: string) => {
+    setNav({ station, machine });
+    setScene("interior");
+  }, []);
+  const enterFactory = useCallback(() => {
+    setNav({ station: null, machine: null });
+    setScene("interior");
+  }, []);
+  const goExterior = useCallback(() => {
+    setNav({ station: null, machine: null });
+    setScene("exterior");
+  }, []);
   const overview = useCallback(() => {
     selectStation(null);
     setResetKey((k) => k + 1);
@@ -198,6 +222,8 @@ export default function Home() {
                 onSelectMachine={selectMachine}
                 resetKey={resetKey}
                 onContextLost={() => fallbackTo2d("contexte WebGL perdu")}
+                scene={scene}
+                onEnter={enterFactory}
               />
             </ViewErrorBoundary>
           )}
@@ -210,9 +236,27 @@ export default function Home() {
           {/* Fil d'Ariane : usine › poste › machine */}
           <div className="pointer-events-none absolute left-3 top-3 z-30 flex flex-col items-start gap-2">
             <nav className="pointer-events-auto flex items-center gap-1 border border-slate-200 bg-white/95 px-2 py-1 text-xs shadow-sm" aria-label="Fil d'Ariane">
-              <button type="button" onClick={overview} className={`flex items-center gap-1 ${station ? "text-[#1c1de6] hover:underline" : "font-semibold text-slate-900"}`}>
-                <IconFactory className="size-3.5" /> Usine
+              <button
+                type="button"
+                onClick={goExterior}
+                disabled={view !== "3d"}
+                title={view === "3d" ? "Revenir à la vue extérieure du site" : "Vue extérieure disponible en 3D uniquement"}
+                className={`flex items-center gap-1 disabled:cursor-not-allowed disabled:text-slate-300 ${exterior ? "font-semibold text-slate-900" : "text-[#1c1de6] hover:underline"}`}
+              >
+                <IconBuilding className="size-3.5" /> Vue extérieure
               </button>
+              {!exterior && (
+                <>
+                  <IconChevronRight className="size-3 text-slate-400" />
+                  <button
+                    type="button"
+                    onClick={overview}
+                    className={`flex items-center gap-1 ${station ? "text-[#1c1de6] hover:underline" : "font-semibold text-slate-900"}`}
+                  >
+                    <IconFactory className="size-3.5" /> Usine
+                  </button>
+                </>
+              )}
               {station && (
                 <>
                   <IconChevronRight className="size-3 text-slate-400" />
@@ -249,9 +293,13 @@ export default function Home() {
             )}
           </div>
 
-          <div className="absolute bottom-3 left-3 z-30">
-            <StatusLegend />
-          </div>
+          {exterior ? (
+            <ExteriorOverlay state={state} onEnter={enterFactory} />
+          ) : (
+            <div className="absolute bottom-3 left-3 z-30">
+              <StatusLegend />
+            </div>
+          )}
 
           {selected && (
             <aside className="panel-in absolute bottom-3 right-3 top-3 z-40 w-[min(410px,calc(100%-1.5rem))] overflow-y-auto border border-slate-200 bg-white/97 p-4 shadow-xl backdrop-blur">

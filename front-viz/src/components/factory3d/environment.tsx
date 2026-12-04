@@ -27,8 +27,8 @@ interface Props {
 const ZONE_DEPTH = 3.6; // demi-profondeur d'une zone de poste
 const FRONT_AISLE_Z = 5;
 const AGV_LANE_Z = 7;
-const BACK_WALL_Z = -9;
-const FRONT_COLS_Z = 9.4; // limite avant du bâtiment (sol, murs latéraux)
+export const BACK_WALL_Z = -9;
+export const FRONT_COLS_Z = 9.4; // limite avant du bâtiment (sol, murs latéraux)
 const ROOF_Y = 9;
 
 export function FactoryEnvironment({ stations, minX, maxX, stationHalf }: Props) {
