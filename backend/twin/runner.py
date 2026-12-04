@@ -1,0 +1,114 @@
+"""Exécuteur temps réel : fait avancer l'horloge et réveille l'agent sur les événements notables."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+
+from .store import Store
+
+UNSAFE_CMD_CHARS = re.compile(r'[&|<>^%"`]')
+
+
+def wake_message(minute: int, events: list[dict]) -> str:
+    lines = "; ".join(e["text"] for e in events)
+    return (f"[Jumeau numérique] Minute {minute} : {lines} "
+            "Lis l'état avec `python -m twin status` et suis la procédure du skill factory-twin.")
+
+
+def wake_command(command: str, message: str) -> None:
+    """Réveille l'agent par une commande locale. Le jeton humain n'est jamais transmis."""
+    args = shlex.split(command)
+    exe = shutil.which(args[0]) or args[0]
+    if os.name == "nt" and exe.lower().endswith((".cmd", ".bat")):
+        message = UNSAFE_CMD_CHARS.sub(" ", message.replace("%", " pct"))
+    if any("{message}" in a for a in args):
+        args = [a.replace("{message}", message) for a in args]
+    else:
+        args.append(message)
+    env = {k: v for k, v in os.environ.items() if not k.startswith("TWIN_HUMAN_TOKEN")}
+    subprocess.Popen([exe] + args[1:], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def wake_webhook(url: str, token: str | None, message: str) -> None:
+    """Réveille l'agent via le webhook OpenClaw POST /hooks/wake (en arrière-plan)."""
+    def send():
+        body = json.dumps({"text": message, "mode": "now"}).encode("utf-8")
+        req = urllib.request.Request(url, data=body, method="POST", headers={"Content-Type": "application/json"})
+        if token:
+            req.add_header("Authorization", f"Bearer {token}")
+        try:
+            urllib.request.urlopen(req, timeout=10).close()
+        except Exception as e:  # le réveil ne doit jamais arrêter la simulation
+            print(json.dumps({"type": "wake_error", "error": str(e)}, ensure_ascii=False), file=sys.stderr, flush=True)
+
+    threading.Thread(target=send, daemon=True).start()
+
+
+class Waker:
+    def __init__(self, command: str | None = None, url: str | None = None, token: str | None = None):
+        self.command = command or os.environ.get("TWIN_WAKE_CMD")
+        self.url = url or os.environ.get("TWIN_WAKE_URL")
+        self.token = token or os.environ.get("TWIN_WAKE_TOKEN")
+
+    @property
+    def enabled(self) -> bool:
+        return bool(self.command or self.url)
+
+    def __call__(self, minute: int, events: list[dict]) -> bool:
+        notify = [e for e in events if e.get("notify")]
+        if not notify or not self.enabled:
+            return False
+        msg = wake_message(minute, notify)
+        if self.command:
+            wake_command(self.command, msg)
+        if self.url:
+            wake_webhook(self.url, self.token, msg)
+        return True
+
+
+def run_loop(store: Store, speed: float, until: int, waker: Waker | None = None, max_steps: int | None = None,
+             stop: threading.Event | None = None, emit=None) -> dict:
+    """Une minute simulée toutes les 60/speed secondes, sauf horloge en pause.
+
+    Sans `stop` (mode CLI), la boucle s'arrête à `until`. Avec `stop` (mode serveur), elle
+    attend : un reset relance la production.
+    """
+    interval = 60.0 / speed
+    steps = wakes = 0
+    minute = None
+    while not (stop and stop.is_set()):
+        events: list[dict] = []
+        with store.locked():
+            eng = store.load()
+            minute = eng.minute
+            if minute >= until and stop is None:
+                break
+            if minute < until and not eng.state["paused"]:
+                eng.state["speed"] = speed
+                events = eng.tick(1)
+                minute = eng.minute
+                store.save(eng)
+            elif not store.state_path.exists():
+                store.save(eng)
+        if emit:
+            for e in events:
+                emit(e)
+        if waker and waker(minute, events):
+            wakes += 1
+        steps += 1
+        if max_steps and steps >= max_steps:
+            break
+        if stop:
+            stop.wait(interval)
+        else:
+            time.sleep(interval)
+    return {"stopped_at_min": minute, "steps": steps, "agent_wakeups": wakes}
