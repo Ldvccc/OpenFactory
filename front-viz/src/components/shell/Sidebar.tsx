@@ -4,14 +4,17 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useTwinData } from "@/lib/TwinProvider";
-import { NAV_SECTIONS } from "./nav";
+import { useT } from "@/lib/i18n";
+import { signOut, useMe } from "@/lib/useMe";
+import { ACCOUNT_NAV, NAV, type NavItem } from "./nav";
 import { LogoMark, PixelIcon } from "./Pixel";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3002";
 const COLLAPSE_KEY = "of.sidebar.collapsed";
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const t = useT();
+  const me = useMe();
   const { state, raw } = useTwinData();
   const live = state?.source === "live";
   const unacked: number = raw?.alarm_counts?.unacknowledged ?? 0;
@@ -45,45 +48,25 @@ export default function Sidebar() {
       </div>
 
       <nav className={`flex-1 overflow-y-auto py-4 ${collapsed ? "px-2" : "px-3"}`}>
-        {NAV_SECTIONS.map((section) => (
-          <div key={section.title} className="mb-5">
-            {collapsed ? <div className="mx-2 mb-2 border-t border-line" /> : <p className="eyebrow px-2.5 pb-2 !text-[10px]">{section.title}</p>}
-            {section.items.map((n) => {
-              const active = !n.external && !n.href.includes("#") && pathname.startsWith(n.href);
-              const cls = `group relative flex items-center gap-3 py-2 text-[13.5px] transition-colors ${collapsed ? "justify-center px-0" : "px-2.5"} ${
+        {NAV.flatMap((top) => [top, ...(top.children ?? []).filter((c) => c.href !== top.href).map((c) => ({ ...c, child: true }))]).map((n: NavItem & { child?: boolean }) => {
+              const active = !n.external && !n.href.includes("#") && (pathname === n.href || pathname.startsWith(`${n.href}/`));
+              const cls = `group relative flex items-center gap-3 py-2 transition-colors ${n.child ? "text-[12.5px]" : "mt-1 text-[13.5px]"} ${collapsed ? "justify-center px-0" : n.child ? "pl-9 pr-2.5" : "px-2.5"} ${
                 active ? "bg-white text-ink" : "text-ink-soft hover:bg-white/60 hover:text-ink"
               }`;
-              const inner = (
-                <>
+              const label = t(n.label);
+              if (collapsed && n.child) return null;
+              return (
+                <Link key={`${n.href}-${label}`} href={n.href} aria-current={active ? "page" : undefined} className={cls} title={collapsed ? label : undefined}>
                   {active && <span className="absolute inset-y-1 left-0 w-0.5 bg-acid" />}
-                  <PixelIcon name={n.icon} size={14} className={active ? "text-acid" : "text-muted group-hover:text-ink"} />
-                  {!collapsed && <span className="flex-1">{n.label}</span>}
+                  {!n.child && <PixelIcon name={n.icon} size={14} className={active ? "text-acid" : "text-muted group-hover:text-ink"} />}
+                  {!collapsed && <span className="flex-1">{label}</span>}
                   {n.href === "/alarms" && unacked > 0 && (
-                    <span
-                      className={`px-1.5 font-mono text-[10px] font-semibold text-white ${collapsed ? "absolute right-0.5 top-0.5" : ""} ${criticalActive > 0 ? "animate-pulse bg-red-600" : "bg-amber-500"}`}
-                      title={`${unacked} unacknowledged alarm${unacked > 1 ? "s" : ""}`}
-                    >
-                      {unacked}
-                    </span>
+                    <span className={`px-1.5 font-mono text-[10px] font-semibold text-white ${collapsed ? "absolute right-0.5 top-0.5" : ""} ${criticalActive > 0 ? "animate-pulse bg-red-600" : "bg-amber-500"}`}>{unacked}</span>
                   )}
-                  {n.href === "/agents" && openAlerts > 0 && !collapsed && (
-                    <span className="bg-ember px-1.5 font-mono text-[10px] font-semibold text-white">{openAlerts}</span>
-                  )}
-                  {n.external && !collapsed && <span className="font-mono text-[10px] text-muted">↗</span>}
-                </>
-              );
-              return n.external ? (
-                <a key={n.href} href={n.href} target="_blank" rel="noreferrer" className={cls} title={collapsed ? n.label : undefined}>
-                  {inner}
-                </a>
-              ) : (
-                <Link key={n.href} href={n.href} aria-current={active ? "page" : undefined} className={cls} title={collapsed ? n.label : undefined}>
-                  {inner}
+                  {n.href === "/agents" && openAlerts > 0 && !collapsed && <span className="bg-ember px-1.5 font-mono text-[10px] font-semibold text-white">{openAlerts}</span>}
                 </Link>
               );
             })}
-          </div>
-        ))}
       </nav>
 
       <button
@@ -105,17 +88,31 @@ export default function Sidebar() {
           <SystemLine label="OpenClaw agents" ok={live} detail={live ? "MCP" : "offline"} />
         </ul>
       </div>
+      <div className="border-t border-line px-3 py-2">
+        {ACCOUNT_NAV.map((n) =>
+          n.external ? (
+            <a key={n.href} href={n.href} target="_blank" rel="noreferrer" className="flex items-center gap-3 px-2.5 py-1.5 text-[12.5px] text-ink-soft hover:text-ink">
+              <PixelIcon name={n.icon} size={12} className="text-muted" />
+              <span className="flex-1">{t(n.label)}</span>
+              <span className="font-mono text-[10px] text-muted">↗</span>
+            </a>
+          ) : (
+            <Link key={n.href} href={n.href} className="flex items-center gap-3 px-2.5 py-1.5 text-[12.5px] text-ink-soft hover:text-ink">
+              <PixelIcon name={n.icon} size={12} className="text-muted" />
+              {t(n.label)}
+            </Link>
+          ),
+        )}
+      </div>
       <div className="flex items-center gap-3 border-t border-line px-5 py-3.5">
-        <span className="grid size-7 place-items-center border border-line bg-white text-acid">
-          <PixelIcon name="agents" size={13} />
-        </span>
+        <span className="grid size-7 place-items-center border border-line bg-white font-mono text-[10px] text-acid">{me?.user?.initials ?? "··"}</span>
         <div className="min-w-0 flex-1 leading-tight">
-          <p className="truncate text-[12.5px] font-medium">Demo workspace</p>
-          <p className="font-mono text-[10px] text-muted">Claw Hack · Shenzhen</p>
+          <p className="truncate text-[12.5px] font-medium">{me?.user?.name ?? "Guest"}</p>
+          <p className="truncate font-mono text-[10px] text-muted">{me?.user?.email ?? `${me?.org.name ?? "BID"} · ${me?.org.site ?? ""}`}</p>
         </div>
-        <a href={SITE_URL} title="Back to the website" className="p-1 text-muted hover:text-ink">
+        <button type="button" onClick={signOut} title={t({ en: "Sign out", fr: "Se déconnecter", zh: "退出登录" })} className="p-1 text-muted hover:text-ink">
           <PixelIcon name="exit" size={13} />
-        </a>
+        </button>
       </div>
       </>
       )}

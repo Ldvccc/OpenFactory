@@ -173,7 +173,7 @@ export default function DashboardPage() {
             </div>
           )}
         </Card>
-        <Card title="Agent activity" action={<Link href="/copilot" className="font-mono text-[11px] text-muted hover:text-ink">Ask the copilot →</Link>}>
+        <Card title="Agent activity" action={<Link href="/chat" className="font-mono text-[11px] text-muted hover:text-ink">Ask the copilot →</Link>}>
           {agentEvents.length === 0 ? (
             <EmptyState>The agents are waiting for the next twin event.</EmptyState>
           ) : (

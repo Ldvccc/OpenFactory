@@ -6,10 +6,13 @@ import { useTwinData } from "@/lib/TwinProvider";
 import { ALL_NAV } from "./nav";
 import { PixelIcon } from "./Pixel";
 import ThemeToggle from "./ThemeToggle";
+import LangSwitch from "./LangSwitch";
+import { useT } from "@/lib/i18n";
 
 export default function TopBar() {
   const pathname = usePathname();
   const router = useRouter();
+  const t = useT();
   const { state } = useTwinData();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -27,7 +30,7 @@ export default function TopBar() {
   }, []);
 
   const q = query.trim().toLowerCase();
-  const results = q ? ALL_NAV.filter((n) => `${n.label} ${n.hint}`.toLowerCase().includes(q)) : [];
+  const results = q ? ALL_NAV.filter((n) => `${n.label.en} ${n.label.fr} ${n.label.zh} ${n.hint}`.toLowerCase().includes(q)) : [];
   const current = ALL_NAV.find((n) => !n.external && pathname.startsWith(n.href.split("#")[0]));
   const c = state?.clock;
   const status = c?.onBreak ? "shift break" : c?.paused ? (c.pauseReason === "auto" ? "agent analysing" : "paused") : "running";
@@ -43,8 +46,8 @@ export default function TopBar() {
   return (
     <header className="flex h-14 shrink-0 items-center gap-4 border-b border-line bg-canvas px-6">
       <p className="text-[13px] text-muted">
-        OpenFactory <span className="px-1 text-line">/</span>
-        <span className="text-ink">{current?.label ?? "Web app"}</span>
+        BID <span className="px-1 text-line">/</span>
+        <span className="text-ink">{current ? t(current.label) : "Web app"}</span>
       </p>
 
       <div className="relative ml-auto w-full max-w-sm">
@@ -80,7 +83,7 @@ export default function TopBar() {
                   className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-[13px] hover:bg-white"
                 >
                   <PixelIcon name={r.icon} size={12} className="text-muted" />
-                  {r.label}
+                  {t(r.label)}
                 </button>
               </li>
             ))}
@@ -94,6 +97,7 @@ export default function TopBar() {
           T+{String(state.t).padStart(3, "0")} min · ×{c?.speed ?? 1} · {status}
         </p>
       )}
+      <LangSwitch />
       <ThemeToggle />
     </header>
   );
