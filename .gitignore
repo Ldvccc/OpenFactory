@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+backend/.twin/
+*.tmp
+
+# Export vivant réécrit par le moteur (voir shared/factory_state.example.json)
+shared/factory_state.json

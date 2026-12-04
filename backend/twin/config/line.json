@@ -1,0 +1,38 @@
+{
+  "_comment": "Hypothèses de démo. Capacités en véhicules/heure, durées en minutes simulées.",
+  "base_rate_vph": 60,
+  "overcapacity_factor": 1.2,
+  "target_increase_bounds_pct": [0, 20],
+  "shift_duration_min": 480,
+  "default_break": {"start_min": 230, "duration_min": 20},
+  "vehicle_value_eur": 3000,
+  "seed": 42,
+  "history_length": 60,
+  "event_log_length": 200,
+  "breakdown_downtime_min": 90,
+  "stations": [
+    {"id": "stamp", "name": "Emboutissage", "capacity_vph": 75, "last_maintenance_h": 36},
+    {"id": "weld", "name": "Ferrage", "capacity_vph": 66, "last_maintenance_h": 36},
+    {"id": "paint", "name": "Peinture", "capacity_vph": 63, "last_maintenance_h": 36},
+    {"id": "trim", "name": "Habillage", "capacity_vph": 62, "last_maintenance_h": 36},
+    {"id": "marry", "name": "Mariage châssis-moteur", "capacity_vph": 60, "last_maintenance_h": 36},
+    {"id": "qc", "name": "Contrôle qualité", "capacity_vph": 66, "last_maintenance_h": 36}
+  ],
+  "buffers": [
+    {"id": "stamp_weld", "from": "stamp", "to": "weld", "initial_veh": 80, "max_veh": 120},
+    {"id": "weld_paint", "from": "weld", "to": "paint", "initial_veh": 12, "max_veh": 30},
+    {"id": "paint_trim", "from": "paint", "to": "trim", "initial_veh": 15, "max_veh": 40},
+    {"id": "trim_marry", "from": "trim", "to": "marry", "initial_veh": 2, "max_veh": 8},
+    {"id": "marry_qc", "from": "marry", "to": "qc", "initial_veh": 1, "max_veh": 5}
+  ],
+  "escalation": {
+    "delay_min": 10,
+    "roles": ["Astreinte maintenance", "Responsable de production", "Directeur d'usine"]
+  },
+  "context": {
+    "technicians_available": 1,
+    "technician_eta_min": 10,
+    "spare_parts": {"cooling_hose_kit": 2},
+    "on_call": {"role": "Astreinte maintenance", "channel": "telephone", "response_delay_min": 5}
+  }
+}
