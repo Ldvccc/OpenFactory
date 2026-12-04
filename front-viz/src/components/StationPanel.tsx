@@ -363,7 +363,7 @@ function LiveMachines({
                   e.preventDefault();
                   onOpenMachine(m.id);
                 }}
-                className="float-right font-mono text-[10px] uppercase text-[#c4f03b] hover:underline"
+                className="float-right font-mono text-[10px] uppercase text-[#1c1de6] hover:underline"
               >
                 Fiche →
               </button>

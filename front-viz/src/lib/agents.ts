@@ -13,7 +13,7 @@ export type Actor = "twin" | "A" | "B" | "C" | "human" | "hardware" | "system";
 export const ACTORS: Record<Actor, { name: string; short: string; role: string; color: string }> = {
   A: { name: "Agent A · Market Intelligence", short: "A · Marché", role: "Prix des matières, fournisseurs (of-market)", color: "#0f766e" },
   B: { name: "Agent B · Machine Health", short: "B · Machines", role: "KPI machines, anomalies, diagnostic (of-machine)", color: "#c2410c" },
-  C: { name: "Agent C · Supervisor", short: "C · Superviseur", role: "Décide, priorise, alerte le hardware (of-chief)", color: "#c4f03b" },
+  C: { name: "Agent C · Supervisor", short: "C · Superviseur", role: "Décide, priorise, alerte le hardware (of-chief)", color: "#1c1de6" },
   twin: { name: "Jumeau (simulateur)", short: "Jumeau", role: "Détection, calculs, exécution", color: "#475569" },
   human: { name: "Humain (astreinte)", short: "Humain", role: "Valide ou refuse", color: "#0c0c10" },
   hardware: { name: "Hardware (badges, andon)", short: "Hardware", role: "Consignes terrain", color: "#7c3aed" },

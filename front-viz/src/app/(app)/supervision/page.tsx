@@ -136,13 +136,13 @@ export default function SupervisionPage() {
   const spec = selected && selectedMachine ? machineSpec(selected, selectedMachine) : undefined;
 
   return (
-    <div className="flex min-h-full flex-col bg-canvas text-ink lg:h-full">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-white px-4 py-2">
+    <div className="flex min-h-full flex-col bg-[#f4f5f8] text-[#0c0c10] lg:h-full">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e6e6ea] bg-white px-4 py-2">
         <div className="flex flex-wrap items-center gap-3">
           <div>
-            <h1 className="flex items-center gap-2 text-base font-semibold leading-tight text-[#c4f03b]">
+            <h1 className="flex items-center gap-2 text-base font-semibold leading-tight text-[#1c1de6]">
               OpenFactory
-              <span className="border border-[#c4f03b]/30 px-1.5 py-0.5 font-mono text-[10px] font-normal uppercase tracking-wider">
+              <span className="border border-[#1c1de6]/30 px-1.5 py-0.5 font-mono text-[10px] font-normal uppercase tracking-wider">
                 Open source
               </span>
             </h1>
@@ -242,7 +242,7 @@ export default function SupervisionPage() {
                 onClick={goExterior}
                 disabled={view !== "3d"}
                 title={view === "3d" ? "Revenir à la vue extérieure du site" : "Vue extérieure disponible en 3D uniquement"}
-                className={`flex items-center gap-1 disabled:cursor-not-allowed disabled:text-slate-300 ${exterior ? "font-semibold text-slate-900" : "text-[#c4f03b] hover:underline"}`}
+                className={`flex items-center gap-1 disabled:cursor-not-allowed disabled:text-slate-300 ${exterior ? "font-semibold text-slate-900" : "text-[#1c1de6] hover:underline"}`}
               >
                 <IconBuilding className="size-3.5" /> Vue extérieure
               </button>
@@ -252,7 +252,7 @@ export default function SupervisionPage() {
                   <button
                     type="button"
                     onClick={overview}
-                    className={`flex items-center gap-1 ${station ? "text-[#c4f03b] hover:underline" : "font-semibold text-slate-900"}`}
+                    className={`flex items-center gap-1 ${station ? "text-[#1c1de6] hover:underline" : "font-semibold text-slate-900"}`}
                   >
                     <IconFactory className="size-3.5" /> Usine
                   </button>
@@ -264,7 +264,7 @@ export default function SupervisionPage() {
                   <button
                     type="button"
                     onClick={() => selectStation(station.id)}
-                    className={spec ? "text-[#c4f03b] hover:underline" : "font-semibold text-slate-900"}
+                    className={spec ? "text-[#1c1de6] hover:underline" : "font-semibold text-slate-900"}
                   >
                     {station.order}. {station.name}
                   </button>
@@ -333,7 +333,7 @@ export default function SupervisionPage() {
             <DecisionPanel state={state} actions={actions} onFocusStation={selectStation} />
           </div>
 
-          <section className={`flex flex-col border border-slate-200 bg-paper ${centerOpen ? "max-h-[32%] min-h-0 shrink" : "shrink-0"}`}>
+          <section className={`flex flex-col border border-slate-200 bg-[#f7f8fb] ${centerOpen ? "max-h-[32%] min-h-0 shrink" : "shrink-0"}`}>
             <button type="button" onClick={toggleCenter} className="flex items-center justify-between px-3 py-2 text-left" aria-expanded={centerOpen}>
               <span>
                 <span className="block text-sm font-semibold text-slate-900">Centre de supervision</span>

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTwinData } from "@/lib/TwinProvider";
 import { ALL_NAV } from "./nav";
 import { PixelIcon } from "./Pixel";
+import ThemeToggle from "./ThemeToggle";
 
 export default function TopBar() {
   const pathname = usePathname();
@@ -93,6 +94,7 @@ export default function TopBar() {
           T+{String(state.t).padStart(3, "0")} min · ×{c?.speed ?? 1} · {status}
         </p>
       )}
+      <ThemeToggle />
     </header>
   );
 }

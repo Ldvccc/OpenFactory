@@ -35,15 +35,15 @@ export function LineChart({ series, xs, height = 260, yMin, yMax, unit = "", emp
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ height }} preserveAspectRatio="none" role="img">
       {ticks.map((v) => (
         <g key={v}>
-          <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="#23252b" strokeWidth={1} vectorEffect="non-scaling-stroke" />
-          <text x={pad.l - 8} y={y(v) + 3} textAnchor="end" fontSize={10} fill="#7c8089" fontFamily="var(--font-mono)">
+          <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="var(--color-line)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+          <text x={pad.l - 8} y={y(v) + 3} textAnchor="end" fontSize={10} fill="var(--color-muted)" fontFamily="var(--font-mono)">
             {fmt(v)}
             {unit}
           </text>
         </g>
       ))}
       {xticks.map((i) => (
-        <text key={i} x={x(i)} y={H - 6} textAnchor="middle" fontSize={10} fill="#7c8089" fontFamily="var(--font-mono)">
+        <text key={i} x={x(i)} y={H - 6} textAnchor="middle" fontSize={10} fill="var(--color-muted)" fontFamily="var(--font-mono)">
           t{xs[i]}
         </text>
       ))}
@@ -76,7 +76,7 @@ export function Legend({ items }: { items: { label: string; color: string; dashe
 }
 
 /** Horizontal bar with an optional benchmark tick. */
-export function Meter({ label, value, max = 100, unit = "%", bench, benchLabel, tone = "#c4f03b" }: {
+export function Meter({ label, value, max = 100, unit = "%", bench, benchLabel, tone = "var(--color-acid)" }: {
   label: string;
   value: number | null;
   max?: number;

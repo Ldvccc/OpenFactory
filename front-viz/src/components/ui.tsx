@@ -60,7 +60,7 @@ export function Button({ children, onClick, tone = "light", disabled, title }: {
 }) {
   const styles = {
     light: "border border-line bg-white text-ink hover:border-ink/40",
-    ink: "bg-acid text-canvas hover:bg-acid/85",
+    ink: "bg-acid text-on-acid hover:bg-acid/85",
     danger: "border border-red-300 bg-white text-red-700 hover:bg-red-50",
   }[tone];
   return (

@@ -81,28 +81,28 @@ export default function DashboardPage() {
           {mode === "cadence" && (
             <>
               <LineChart emptyText={emptyText} xs={xs} yMin={0} yMax={Math.max(80, ...samples.map((s) => s.vph))} series={[
-                { label: "Cadence réelle", values: samples.map((s) => s.vph), color: "#eceae4", area: true },
-                { label: "Cible", values: samples.map(() => k.target_rate_vph ?? 60), color: "#7c8089", dashed: true },
+                { label: "Cadence réelle", values: samples.map((s) => s.vph), color: "var(--color-ink)", area: true },
+                { label: "Cible", values: samples.map(() => k.target_rate_vph ?? 60), color: "var(--color-muted)", dashed: true },
               ]} />
-              <Legend items={[{ label: "cadence réelle (véh/h)", color: "#eceae4" }, { label: "cible", color: "#7c8089", dashed: true }]} />
+              <Legend items={[{ label: "cadence réelle (véh/h)", color: "var(--color-ink)" }, { label: "cible", color: "var(--color-muted)", dashed: true }]} />
             </>
           )}
           {mode === "production" && (
             <>
               <LineChart emptyText={emptyText} xs={xs} yMin={0} series={[
-                { label: "Produit", values: samples.map((s) => s.produced), color: "#c4f03b", area: true },
-                { label: "Référence", values: samples.map((s) => s.reference), color: "#7c8089", dashed: true },
+                { label: "Produit", values: samples.map((s) => s.produced), color: "var(--color-acid)", area: true },
+                { label: "Référence", values: samples.map((s) => s.reference), color: "var(--color-muted)", dashed: true },
               ]} />
-              <Legend items={[{ label: "véhicules produits", color: "#c4f03b" }, { label: "référence du plan", color: "#7c8089", dashed: true }]} />
+              <Legend items={[{ label: "véhicules produits", color: "var(--color-acid)" }, { label: "référence du plan", color: "var(--color-muted)", dashed: true }]} />
             </>
           )}
           {mode === "trs" && (
             <>
               <LineChart emptyText={emptyText} xs={xs} yMin={40} yMax={100} unit="%" series={[
-                { label: "TRS", values: samples.map((s) => s.oee), color: "#c4f03b", area: true },
-                { label: "World class", values: samples.map(() => WORLD_CLASS_OEE), color: "#7c8089", dashed: true },
+                { label: "TRS", values: samples.map((s) => s.oee), color: "var(--color-acid)", area: true },
+                { label: "World class", values: samples.map(() => WORLD_CLASS_OEE), color: "var(--color-muted)", dashed: true },
               ]} />
-              <Legend items={[{ label: "TRS du jumeau", color: "#c4f03b" }, { label: `world class ${WORLD_CLASS_OEE} %`, color: "#7c8089", dashed: true }]} />
+              <Legend items={[{ label: "TRS du jumeau", color: "var(--color-acid)" }, { label: `world class ${WORLD_CLASS_OEE} %`, color: "var(--color-muted)", dashed: true }]} />
             </>
           )}
         </Card>
@@ -158,7 +158,7 @@ export default function DashboardPage() {
               <p className="line-clamp-3 text-[13px] text-ink-soft">{pending.rationale}</p>
               <div className="flex items-center justify-between gap-3">
                 <Chip tone={pending.risk === "low" ? "ok" : "warn"}>risque {RISK_LABEL[pending.risk] ?? pending.risk}</Chip>
-                <Link href="/supervision" className="shrink-0 whitespace-nowrap bg-acid px-3.5 py-2 text-[13px] font-medium text-canvas hover:bg-acid/85">
+                <Link href="/supervision" className="shrink-0 whitespace-nowrap bg-acid px-3.5 py-2 text-[13px] font-medium text-on-acid hover:bg-acid/85">
                   Examiner et valider
                 </Link>
               </div>
@@ -240,7 +240,7 @@ function StationRow({ s }: { s: Record<string, unknown> }) {
       <td className="px-5 py-2.5">
         <span className="flex items-center gap-2 font-mono tabular-nums">
           <span className="h-1.5 w-14 bg-slate-200">
-            <span className="block h-full" style={{ width: `${health ?? 0}%`, background: (health ?? 100) < 60 ? "#ff6b5f" : "#c4f03b" }} />
+            <span className="block h-full" style={{ width: `${health ?? 0}%`, background: (health ?? 100) < 60 ? "#e5484d" : "var(--color-acid)" }} />
           </span>
           {pct(s.health_pct)}
         </span>
