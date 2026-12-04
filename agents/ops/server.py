@@ -53,7 +53,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS tasks (
   id INTEGER PRIMARY KEY AUTOINCREMENT, incident_id TEXT, badge TEXT, priority INTEGER,
   instruction TEXT, decision_id TEXT, status TEXT, ack_by TEXT, done_by TEXT, note TEXT,
-  created_at TEXT, updated_at TEXT);
+  details TEXT, created_at TEXT, updated_at TEXT);
 CREATE TABLE IF NOT EXISTS market_prices (
   id INTEGER PRIMARY KEY AUTOINCREMENT, material TEXT, value REAL, unit TEXT, currency TEXT,
   trend TEXT, source_url TEXT, published TEXT, note TEXT, created_at TEXT);
@@ -83,6 +83,10 @@ def init_db() -> None:
     with closing(db()) as conn, conn:
         conn.execute("PRAGMA journal_mode=WAL")
         conn.executescript(SCHEMA)
+        # Idempotent migration: add tasks.details to databases created before it existed.
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(tasks)")}
+        if "details" not in cols:
+            conn.execute("ALTER TABLE tasks ADD COLUMN details TEXT")
 
 
 def rows(sql: str, params: tuple = ()) -> list[dict]:
@@ -103,7 +107,15 @@ def log_event(type_: str, **data: Any) -> None:
 
 
 def task_out(r: dict) -> dict:
-    return {**r, "id": f"task-{r['id']}"}
+    out = {**r, "id": f"task-{r['id']}"}
+    # details is stored as a JSON string: return it parsed (None if absent/invalid).
+    raw = out.get("details")
+    if raw:
+        try:
+            out["details"] = json.loads(raw)
+        except (TypeError, ValueError):
+            out["details"] = None
+    return out
 
 
 def get_task(task_id: str) -> dict:
@@ -124,6 +136,9 @@ class TaskIn(BaseModel):
     priority: int = Field(2, ge=1, le=3)
     instruction: str = Field(max_length=140)
     decision_id: str | None = None
+    # Rich context shown on the badge / technician webapp: criticite, cause_probable,
+    # score, echeance, variables, etc. (of-maintenance fills it). Spoken line stays in `instruction`.
+    details: dict | None = None
 
 
 class TaskUpdate(BaseModel):
@@ -253,13 +268,14 @@ async def create_task(body: TaskIn):
         raise HTTPException(400, f"badge inconnu : {body.badge}. Lis GET /badges.")
     num = write(
         "INSERT INTO tasks (incident_id, badge, priority, instruction, decision_id, status, "
-        "created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'sent', ?, ?)",
+        "details, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'sent', ?, ?, ?)",
         (
             body.incident_id,
             body.badge,
             body.priority,
             body.instruction,
             body.decision_id,
+            json.dumps(body.details, ensure_ascii=False) if body.details else None,
             now(),
             now(),
         ),
@@ -310,6 +326,43 @@ async def done_task(task_id: str, body: TaskUpdate | None = None):
         f"TACHE TERMINEE. Tâche {task_id} (incident {task['incident_id']}) terminée par {by}. "
         f"Note : {note or 'aucune'}. Mets à jour la mémoire, lance la revue, puis traite la panne suivante.",
         key=f"done-{task_id}",
+    )
+    return task_out(get_task(task_id))
+
+
+@app.post("/tasks/{task_id}/progress")
+async def progress_task(task_id: str, body: TaskUpdate | None = None):
+    """Technician started the job (EN COURS). Only from a pending status."""
+    task = get_task(task_id)
+    if task["status"] in ("sent", "ack"):
+        by = (body.by if body else None) or task["badge"]
+        write(
+            "UPDATE tasks SET status='en_cours', ack_by=?, updated_at=? WHERE id=?",
+            (by, now(), task["id"]),
+        )
+        log_event("task_progress", task=task_id, by=by)
+        await mirror("badge", f"{task['badge']} : tâche {task_id} en cours.")
+    return task_out(get_task(task_id))
+
+
+@app.post("/tasks/{task_id}/refuse")
+async def refuse_task(task_id: str, body: TaskUpdate | None = None):
+    """Technician could not do it (PAS FAIT). Wakes the chief so it escalates."""
+    task = get_task(task_id)
+    if task["status"] == "refused":
+        return task_out(task)  # idempotent: a double press must not wake the agent twice
+    by = (body.by if body else None) or task["badge"]
+    note = (body.note if body else None) or ""
+    write(
+        "UPDATE tasks SET status='refused', done_by=?, note=?, updated_at=? WHERE id=?",
+        (by, note, now(), task["id"]),
+    )
+    log_event("task_refused", task=task_id, by=by)
+    await mirror("badge", f"{task['badge']} : tâche {task_id} PAS FAIT. {note}".strip())
+    await wake_chief(
+        f"TACHE PAS FAITE. Tâche {task_id} (incident {task['incident_id']}) non réalisée par {by}. "
+        f"Note : {note or 'aucune'}. Escalade : propose une autre option (technicien, pièce, cadence).",
+        key=f"refused-{task_id}",
     )
     return task_out(get_task(task_id))
 
