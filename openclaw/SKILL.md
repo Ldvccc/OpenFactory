@@ -68,6 +68,18 @@ réparation planifiée) contre « ne rien faire ». Propose seulement si la simu
 un gain. Les horizons (`eta_min`, `at_min`) sont des calculs du moteur : cite-les tels
 quels, sans les arrondir à ta façon ni en inventer.
 
+**Capteurs à mesures réelles.** Les variables qui portent un champ `dataset` (élévateur
+hydraulique du mariage : `marry.lift_*`, `marry.hydraulic`) rejouent les cycles réels d'un banc
+hydraulique (ZeMA, CC BY 4.0, voir `datasets` dans l'état). Lis-les comme de vraies mesures :
+- débit et rendement qui baissent pendant que la puissance moteur monte : fuite interne de la
+  pompe ; le poste ralentit avec le débit, puis la pompe finit par lâcher ;
+- huile qui chauffe, efficacité du refroidisseur qui s'effondre et vibration qui monte :
+  défaillance du refroidisseur ;
+- l'usure de la valve et la perte de pression de l'accumulateur ne se voient presque pas sur
+  ces moyennes : dis-le franchement au lieu d'inventer un diagnostic.
+Dans ton message, précise que le diagnostic repose sur des mesures réelles et cite la source
+(`datasets[].short`). Les seuils ont été calibrés sur ces mesures.
+
 ## Quand tu es réveillé
 
 Le message commence par `[Jumeau numérique] Minute N : ...` (pré-alerte, alarme, casse,

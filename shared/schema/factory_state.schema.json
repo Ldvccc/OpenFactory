@@ -11,16 +11,30 @@
     "faults": {"type": "array", "description": "Pannes injectées sur un poste ou une machine (ajout v2.2).", "items": {"type": "object",
       "required": ["id", "station", "machine_label", "effect", "started_at_min", "status"],
       "properties": {"id": {"type": "string"}, "station": {"$ref": "#/$defs/station_id"}, "machine": {"type": ["string", "null"]},
-                     "machine_label": {"type": "string"}, "effect": {"type": "string", "enum": ["stop", "degraded"]},
+                     "machine_label": {"type": "string"}, "effect": {"type": "string", "enum": ["stop", "degraded", "data"], "description": "stop = poste arrêté ; degraded = cadence limitée ; data = dégradation réelle rejouée sur les capteurs."},
                      "capacity_pct": {"type": ["number", "null"]}, "started_at_min": {"type": "integer"},
                      "until_min": {"type": ["integer", "null"]}, "status": {"type": "string", "enum": ["active", "repaired"]},
-                     "repaired_at_min": {"type": ["integer", "null"]}}}},
+                     "repaired_at_min": {"type": ["integer", "null"]},
+                     "mode": {"type": ["string", "null"], "description": "Séquence de dégradation réelle rejouée (effet data), ex. pump_leakage."},
+                     "mode_label": {"type": ["string", "null"]}, "dataset": {"type": ["string", "null"]},
+                     "dataset_short": {"type": ["string", "null"]},
+                     "cycles": {"type": ["integer", "null"], "description": "Cycles réels de la séquence (1 cycle = 1 min simulée)."}}}},
     "impacts": {"type": "array", "description": "Chaîne d'impact calculée par le moteur : postes bloqués / en famine / limités, et quand (ajout v2.2).", "items": {"type": "object",
       "required": ["station", "effect", "cause_station", "eta_min", "at_min", "already", "text"],
       "properties": {"station": {"$ref": "#/$defs/station_id"}, "effect": {"type": "string", "enum": ["blocked", "starved", "limited"]},
                      "cause_station": {"$ref": "#/$defs/station_id"}, "eta_min": {"type": "number", "minimum": 0},
                      "at_min": {"type": "integer"}, "already": {"type": "boolean"}, "buffer_veh": {"type": "number"},
                      "buffer_max": {"type": "number"}, "text": {"type": "string"}}}},
+    "datasets": {"type": "array", "description": "Jeux de mesures réelles rejoués sur des capteurs, avec licence et attribution (ajout v2.2).", "items": {"type": "object",
+      "required": ["id", "label", "license", "citation", "url", "station", "machine", "variables", "available", "sequences"],
+      "properties": {"id": {"type": "string"}, "label": {"type": "string"}, "short": {"type": "string"}, "license": {"type": "string"},
+                     "citation": {"type": "string"}, "url": {"type": "string"}, "note": {"type": "string"},
+                     "station": {"$ref": "#/$defs/station_id"}, "machine": {"type": "string"},
+                     "variables": {"type": "object", "additionalProperties": {"type": "string"}, "description": "id de variable -> colonne du jeu réel."},
+                     "available": {"type": "boolean", "description": "Faux si l'extrait n'est pas installé : les capteurs restent au nominal."},
+                     "current_sequence": {"type": ["string", "null"]}, "position": {"type": ["integer", "null"]},
+                     "sequences": {"type": "object", "additionalProperties": {"type": "object", "properties": {"label": {"type": "string"},
+                                   "cycles": {"type": "integer"}, "signature": {"type": ["string", "null"]}}}}}}},
     "forecasts": {"type": "array", "items": {"$ref": "#/$defs/forecast"}, "description": "Prévisions du moteur : tendances projetées jusqu'au seuil, casse prévue par surcadence (ajout v2.1)."},
     "clock": {"$ref": "#/$defs/clock"},
     "scenario": {"$ref": "#/$defs/scenario"},
@@ -131,7 +145,9 @@
           "labels": {"type": "array", "items": {"type": "string"}}}},
         "machines": {"type": "array", "items": {"type": "object", "required": ["id", "label", "variables"],
           "properties": {"id": {"type": "string"}, "label": {"type": "string"},
-                         "variables": {"type": "array", "items": {"type": "string"}}}}}
+                         "variables": {"type": "array", "items": {"type": "string"}},
+                         "equipment": {"type": ["object", "null"], "description": "Équipement de référence : modèle réel, caractéristiques (specs), sources ; data = jeu de mesures réelles."},
+                         "fault": {"type": ["object", "null"], "description": "Panne injectable : effet (stop, degraded, data) et modes réels disponibles."}}}}
       }
     },
     "buffer": {
@@ -156,7 +172,8 @@
         "values": {"type": "object", "additionalProperties": {"type": "string"}},
         "normal": {"type": ["boolean", "null"]},
         "severity": {"type": ["string", "null"], "enum": ["warning", "critical", null]},
-        "signal": {"type": "boolean", "description": "TOR de cycle : bat pendant la production, jamais d'alarme."}
+        "signal": {"type": "boolean", "description": "TOR de cycle : bat pendant la production, jamais d'alarme."},
+        "dataset": {"type": ["string", "null"], "description": "Jeu de mesures réelles qui alimente ce capteur (voir datasets)."}
       }
     },
     "alarm": {

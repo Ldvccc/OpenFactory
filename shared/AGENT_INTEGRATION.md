@@ -102,6 +102,11 @@ Ce que ça donne :
   qui laisse le temps de proposer une maintenance à la pause de la minute 230 ; il casse
   effectivement à 260 sans action.
 
+- **panne « données réelles » sur l'élévateur du mariage** (`POST /faults` avec
+  `machine: "lift"`, `mode: "pump_leakage"`) : les capteurs rejouent la vraie fuite enregistrée
+  sur le banc ZeMA ; alerte vers 11 min, pré-alerte du seuil critique dès 12 min, critique vers 22 min, casse
+  en fin de séquence (34 cycles réels) puis propagation amont/aval.
+
 Réglages dans `backend/twin/config/line.json` : `forecast` (horizons, fenêtre, seuils de
 bruit) et `watch.digest_every_min` (0 pour désactiver).
 

@@ -24,12 +24,38 @@ export interface LiveVariable {
   values?: Record<string, string>;
   signal?: boolean;
   safety?: boolean;
+  dataset?: string | null; // signal réel rejoué (jeu de données public)
+}
+
+export interface EquipmentRef {
+  reference: string;
+  specs: { label: string; value: string; unit: string }[];
+  sources: { label: string; url: string }[];
+  data?: string;
+}
+
+export interface TwinDataset {
+  id: string;
+  label: string;
+  short: string;
+  license: string;
+  citation: string;
+  url: string;
+  note: string;
+  station: string;
+  machine: string;
+  available: boolean;
+  current_sequence: string;
+  position: number;
+  sequences: Record<string, { label: string; cycles: number; signature?: string | null }>;
 }
 
 export interface LiveMachine {
   id: string;
   label: string;
   variables: string[];
+  equipment?: EquipmentRef;
+  fault?: { effect: string; label?: string; capacity_pct?: number; default_mode?: string; modes?: Record<string, string> };
 }
 
 export interface LiveStationState {
@@ -55,7 +81,9 @@ export interface TwinFault {
   station_name: string;
   machine: string | null;
   machine_label: string;
-  effect: "stop" | "degraded";
+  effect: "stop" | "degraded" | "data";
+  mode_label?: string;
+  dataset_short?: string;
   capacity_pct: number | null;
   detail?: string | null;
   started_at_min: number;
@@ -165,6 +193,7 @@ export interface LiveTwinState {
   scenario?: { id: string | null; active: boolean; label?: string | null };
   faults?: TwinFault[];
   impacts?: TwinImpact[];
+  datasets?: TwinDataset[];
 }
 
 // Par défaut, même origine : Next.js relaie /api/v1 vers le jumeau (next.config.ts), un seul lien.
@@ -404,6 +433,7 @@ function toState(raw: Raw): LiveTwinState {
     scenario: raw.scenario,
     faults: raw.faults ?? [],
     impacts: raw.impacts ?? [],
+    datasets: raw.datasets ?? [],
   };
 }
 

@@ -1,0 +1,179 @@
+{
+  "_comment": "Équipements de référence par machine : modèles réels du marché et caractéristiques constructeur publiques, utilisés pour calibrer le jumeau. 'data' signale une machine dont certains capteurs rejouent des mesures réelles (voir datasets.json). Les marques sont citées comme références de calibration, pas comme le parc d'une usine précise.",
+  "stamp": {
+    "coil": {
+      "reference": "Ligne de déroulage et redressage de bobines",
+      "specs": [
+        {"label": "Diamètre extérieur de bobine", "value": "jusqu'à 2 000", "unit": "mm"},
+        {"label": "Mandrin", "value": "610", "unit": "mm"}
+      ],
+      "sources": []
+    },
+    "press": {
+      "reference": "Presse de transfert Schuler MSP-2000 / ligne tandem servo AIDA",
+      "specs": [
+        {"label": "Cadence réelle (portes acier DC04 0,8 mm, VW Wolfsburg)", "value": "18", "unit": "coups/min"},
+        {"label": "Presses de carrosserie AIDA MCX", "value": "315 à 1 250", "unit": "t, 15 à 40 coups/min"},
+        {"label": "Presse de tête de ligne tandem servo AIDA", "value": "23 000", "unit": "kN à 18 coups/min"},
+        {"label": "Lignes tandem automatisées / servo", "value": "12-15 / 18-20", "unit": "coups/min"}
+      ],
+      "sources": [
+        {"label": "AIDA : lignes tandem servo", "url": "https://www.aida-global.com/servo-presses/servo-tandem-lines/"},
+        {"label": "The Fabricator : lignes de presses", "url": "https://www.thefabricator.com/thefabricator/article/bending/press-to-press-automated-systems-dissected-for-metal-stampers"}
+      ]
+    },
+    "die": {
+      "reference": "Outils d'emboutissage de panneaux de carrosserie",
+      "specs": [],
+      "sources": []
+    }
+  },
+  "weld": {
+    "robots": {
+      "reference": "4 robots de soudage par points ABB IRB 6700",
+      "specs": [
+        {"label": "Charge utile", "value": "150 à 300", "unit": "kg"},
+        {"label": "Portée", "value": "2,6 à 3,2", "unit": "m"},
+        {"label": "Répétabilité de position", "value": "0,04 à 0,06", "unit": "mm"},
+        {"label": "Rythme mesuré (cellule 4 robots, étude Strathclyde)", "value": "209 points en 532", "unit": "s"}
+      ],
+      "sources": [
+        {"label": "ABB IRB 6700 : fiche technique", "url": "https://library.e.abb.com/public/a2698bc8d34a36a048257d4000330712/IRB_6700_EN.pdf"}
+      ]
+    },
+    "gun": {
+      "reference": "Pinces de soudage servo-électriques ABB",
+      "specs": [
+        {"label": "Mise en effort (servo / pneumatique)", "value": "0,16 / 0,6", "unit": "s"},
+        {"label": "Courant de soudage (acier automobile)", "value": "5 à 16", "unit": "kA"},
+        {"label": "Effort aux électrodes", "value": "2,45 × épaisseur", "unit": "kN/mm"},
+        {"label": "Rodage d'électrode (exemple)", "value": "200", "unit": "points"}
+      ],
+      "sources": [
+        {"label": "Nippon Steel : soudage par points", "url": "https://www.nipponsteel.com/en/tech/report/nsc/pdf/n9508.pdf"},
+        {"label": "Brevet : rodage tous les 200 points", "url": "https://patents.justia.com/patent/20080237303"}
+      ]
+    },
+    "cooling": {
+      "reference": "Circuit d'eau de refroidissement des électrodes",
+      "specs": [
+        {"label": "Débit recommandé (tôle nue / revêtue)", "value": "4 / 6 et plus", "unit": "L/min"},
+        {"label": "Débit par électrode", "value": "1 à 4", "unit": "L/min"},
+        {"label": "Eau en entrée / en sortie", "value": "≤ 20 / ≤ 30", "unit": "°C"}
+      ],
+      "sources": [
+        {"label": "TWI : usure et refroidissement des électrodes", "url": "https://www.twi-global.com/technical-knowledge/faqs/faq-how-can-i-minimise-electrode-wear-in-resistance-spot-welding"}
+      ]
+    }
+  },
+  "paint": {
+    "ecoat": {
+      "reference": "Bain de cataphorèse (type BASF CathoGuard)",
+      "specs": [
+        {"label": "Température du bain", "value": "28 à 36", "unit": "°C"},
+        {"label": "Tension d'application", "value": "120 à 400", "unit": "V"},
+        {"label": "Conductivité (préférée)", "value": "900 à 1 800", "unit": "µS/cm"}
+      ],
+      "sources": [
+        {"label": "Fiche BASF CathoGuard", "url": "https://promo.basf.com/campaign/tasa/fichas-tecnicas/Ficha%20T%c3%a9cnica%20-%20CathoGuard%c2%ae%20580%20e%20800%20RE%20.pdf"}
+      ]
+    },
+    "booth": {
+      "reference": "Cabines hydrobase avec bols rotatifs Dürr EcoBell",
+      "specs": [
+        {"label": "Vitesse des bols (usuelle)", "value": "30 000 à 70 000 (≈ 50 000)", "unit": "tr/min"},
+        {"label": "Distance de pulvérisation", "value": "150 à 300", "unit": "mm"},
+        {"label": "Débit de peinture", "value": "jusqu'à 700", "unit": "ml/min"},
+        {"label": "Flux d'air descendant", "value": "≈ 0,5", "unit": "m/s"},
+        {"label": "Température cabine hydrobase", "value": "21 à 24", "unit": "°C"}
+      ],
+      "sources": [
+        {"label": "Dürr EcoBell3 : fiche technique", "url": "https://www.durr.com/fileadmin/durr.com/01_Products/02_Paint_Shop_Application_Technology/06_Paint_Application/01_EcoBell_Rotary_Atomizer/duerr-datasheet-ecobell3-en.pdf"}
+      ]
+    },
+    "oven": {
+      "reference": "Four de cuisson laque et vernis à convection",
+      "specs": [
+        {"label": "Cuisson laque / vernis", "value": "≈ 140 (285 °F) pendant 20", "unit": "°C / min"},
+        {"label": "Cuisson cataphorèse", "value": "≈ 170 (340 °F) pendant 20", "unit": "°C / min"}
+      ],
+      "sources": [
+        {"label": "Brevet : four à convection automobile", "url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/8535054"}
+      ]
+    }
+  },
+  "trim": {
+    "assembly": {"reference": "Postes d'assemblage manuels avec pick-to-light", "specs": [], "sources": []},
+    "seats": {"reference": "Approvisionnement des sièges en flux synchrone (JIS)", "specs": [], "sources": [
+      {"label": "Umbrex : flux synchrone (JIS)", "url": "https://umbrex.com/resources/umbrex-explainers/automotive-mobility-explainers/jis-sequencing/"}
+    ]},
+    "agv": {
+      "reference": "AMR tracteur ABB Flexley Tug T702",
+      "specs": [
+        {"label": "Charge utile", "value": "2 000", "unit": "kg"},
+        {"label": "Capacité de traction", "value": "1 600", "unit": "N"},
+        {"label": "Batterie", "value": "Li-ion 48 V / 40", "unit": "Ah"},
+        {"label": "Vitesse", "value": "0,01 à 1,5", "unit": "m/s"},
+        {"label": "Précision de positionnement", "value": "± 10", "unit": "mm"}
+      ],
+      "sources": [
+        {"label": "ABB AMR T702 : fiche technique", "url": "https://new.abb.com/docs/librariesprovider89/default-document-library/abb_datasheet_amr-t702.pdf"}
+      ]
+    }
+  },
+  "marry": {
+    "carriers": {"reference": "AGV porteurs de caisses et de groupes motopropulseurs", "specs": [], "sources": []},
+    "lift": {
+      "reference": "Élévateur hydraulique de mariage, capteurs calibrés sur le banc hydraulique ZeMA (université de la Sarre)",
+      "data": "zema_hydraulic",
+      "specs": [
+        {"label": "Pression de service mesurée (PS1, moyenne de cycle)", "value": "≈ 161", "unit": "bar"},
+        {"label": "Débit de pompe mesuré (FS1)", "value": "≈ 6,7", "unit": "L/min"},
+        {"label": "Puissance moteur de pompe mesurée (EPS1)", "value": "≈ 2,5", "unit": "kW"},
+        {"label": "Huile en régime sain (TS1)", "value": "≈ 36", "unit": "°C"},
+        {"label": "Cycle de charge enregistré", "value": "60", "unit": "s"},
+        {"label": "Acquisition d'origine", "value": "pressions et puissance 100 Hz, débits 10 Hz, températures et vibration 1 Hz", "unit": null},
+        {"label": "Campagne réelle", "value": "2 205 cycles, états de composants connus", "unit": null}
+      ],
+      "sources": [
+        {"label": "UCI : Condition monitoring of hydraulic systems", "url": "https://archive.ics.uci.edu/dataset/447/condition+monitoring+of+hydraulic+systems"},
+        {"label": "Zenodo 1323611 (données brutes, CC BY 4.0)", "url": "https://zenodo.org/records/1323611"},
+        {"label": "Helwig et al., I2MTC 2015", "url": "https://doi.org/10.1109/I2MTC.2015.7151267"}
+      ]
+    },
+    "screwdrivers": {
+      "reference": "Visseuses électriques Atlas Copco Tensor (contrôle couple + angle)",
+      "specs": [
+        {"label": "Plage de couple (gamme STR)", "value": "1 à 200", "unit": "Nm"},
+        {"label": "Fixations châssis / berceau moteur", "value": "115 à 300", "unit": "Nm"},
+        {"label": "Précision des visseuses DC", "value": "± 2 à 20", "unit": "% selon le modèle"}
+      ],
+      "sources": [
+        {"label": "Atlas Copco Tensor STR31 / STR61", "url": "https://www.atlascopco.com/content/dam/atlas-copco/local-countries/united-states/documents/itba/Introducing%20Tensor%20STR31%20and%20STR61.pdf"},
+        {"label": "Atlas Copco : couple et angle", "url": "https://www.atlascopco.com/en-us/itba/expert-hub/articles/torque-and-angle"}
+      ]
+    },
+    "engines": {"reference": "Approvisionnement des groupes motopropulseurs", "specs": [], "sources": []}
+  },
+  "qc": {
+    "geometry": {
+      "reference": "Mesure optique en ligne jeu et affleurement (type ZEISS AIMax / Hexagon CALIPRI)",
+      "specs": [{"label": "Tolérance typique jeu et affleurement", "value": "± 0,5 (± 0,6 à 0,8 selon zone)", "unit": "mm"}],
+      "sources": [
+        {"label": "ZEISS AIMax twin UV", "url": "https://asset-downloads.zeiss.com/catalogs/download/iqs/7053386c-f0ff-428a-9516-d88ee7960f2c/ZEISS_AIMax_twin_UV_Product_Information_EN.pdf.pdf"},
+        {"label": "Hexagon CALIPRI CB20", "url": "https://hexagon.com/products/calipri-cb20"}
+      ]
+    },
+    "rollers": {
+      "reference": "Banc à rouleaux de fin de ligne (type Burke Porter / ROFA)",
+      "specs": [
+        {"label": "Test de freinage basse vitesse", "value": "≤ 10", "unit": "km/h"},
+        {"label": "Banc dynamique", "value": "jusqu'à 200", "unit": "km/h"},
+        {"label": "Charge par essieu / effort de freinage mesuré", "value": "3 000 / 6 000", "unit": "kg / N"}
+      ],
+      "sources": []
+    },
+    "leak": {"reference": "Cabine de test d'étanchéité par aspersion", "specs": [], "sources": []},
+    "rework": {"reference": "Zone de retouches", "specs": [], "sources": []}
+  }
+}

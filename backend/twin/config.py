@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 CONFIG_DIR = Path(__file__).parent / "config"
-CONFIG_FILES = ("line", "variables", "scenarios", "actions", "plc")
+CONFIG_FILES = ("line", "variables", "scenarios", "actions", "plc", "equipment", "datasets")
 
 
 def load_config(config_dir: str | Path | None = None) -> dict:
@@ -47,6 +47,14 @@ def build_variable_defs(cfg: dict) -> dict:
         cfg["machines"][sid] = []
         for mi, m in enumerate(machines, start=1):
             entry = {"id": m["id"], "label": m["label"], "variables": []}
+            equipment = cfg.get("equipment", {}).get(sid, {}).get(m["id"])
+            if equipment:
+                entry["equipment"] = equipment  # équipement de référence (fiche constructeur, sources)
+            if m.get("fault"):
+                entry["fault"] = dict(m["fault"])
+                ds = cfg.get("datasets", {}).get(m["fault"].get("dataset", ""))
+                if ds:
+                    entry["fault"]["modes"] = {k: v["label"] for k, v in ds["sequences"].items() if k != "healthy"}
             cfg["machines"][sid].append(entry)
             for vtype in ("analog", "enum", "tor"):
                 for item in m.get(vtype, []):
@@ -54,6 +62,9 @@ def build_variable_defs(cfg: dict) -> dict:
                     d["index"] = len(defs)
                     # Repère d'instrument façon ISA-5.1 : lettres de fonction - zone, machine, rang.
                     d["tag"] = f"{d.get('isa') or _isa_letters(d)}-{area}{mi}{len(entry['variables']) + 1:02d}"
+                    for ds_id, ds in cfg.get("datasets", {}).items():
+                        if not ds_id.startswith("_") and d["id"] in ds.get("variables", {}):
+                            d["dataset"] = ds_id  # signal réel rejoué
                     if vtype == "analog":
                         d.setdefault("deadband_pct", deadbands.get(d.get("unit"), deadbands.get("default", 0)))
                         d.setdefault("resolution", resolutions.get(d.get("unit")))

@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import AppNav from "@/components/AppNav";
 import { storedHumanToken, storeHumanToken, twinApi } from "@/lib/twinClient";
+import { EquipmentCard, RealDataBadge } from "@/components/EquipmentCard";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Raw = any;
@@ -105,6 +106,7 @@ export default function BackendPage() {
   const [faultStation, setFaultStation] = useState("weld");
   const [faultMachine, setFaultMachine] = useState("");
   const [faultDuration, setFaultDuration] = useState("");
+  const [faultMode, setFaultMode] = useState("");
   const [busy, setBusy] = useState("");
   const [reason, setReason] = useState("");
   const history = useRef<Record<string, unknown[]>>({});
@@ -199,6 +201,11 @@ export default function BackendPage() {
   );
   const pending = state.pending_action;
   const activeFaults = (state.faults ?? []).filter((f: Raw) => f.status === "active");
+  const dsById: Record<string, Raw> = Object.fromEntries((state.datasets ?? []).map((d: Raw) => [d.id, d]));
+  const faultMachineDef = (state.stations.find((s: Raw) => s.id === faultStation)?.machines ?? []).find((m: Raw) => m.id === faultMachine);
+  const faultModes: Record<string, string> = faultMachineDef?.fault?.modes ?? {};
+  const faultDs = faultMachineDef?.fault?.dataset ? dsById[faultMachineDef.fault.dataset] : null;
+  const faultSeq = faultDs?.sequences?.[faultMode || Object.keys(faultModes)[0]];
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-100 text-slate-900">
@@ -241,21 +248,31 @@ export default function BackendPage() {
                   <option key={s.id} value={s.id}>{s.name}</option>
                 ))}
               </select>
-              <select value={faultMachine} onChange={(e) => setFaultMachine(e.target.value)} className="rounded-md border border-slate-300 px-2 py-1">
+              <select value={faultMachine} onChange={(e) => { setFaultMachine(e.target.value); setFaultMode(""); }} className="rounded-md border border-slate-300 px-2 py-1">
                 <option value="">Poste entier</option>
                 {(state.stations.find((s: Raw) => s.id === faultStation)?.machines ?? [])
                   .filter((m: Raw) => m.id !== "plc")
                   .map((m: Raw) => (
-                    <option key={m.id} value={m.id}>{m.label}</option>
+                    <option key={m.id} value={m.id}>
+                      {m.label}
+                      {m.fault?.effect === "data" ? " (données réelles)" : m.fault?.effect === "degraded" ? " (redondant)" : ""}
+                    </option>
                   ))}
               </select>
+              {Object.keys(faultModes).length > 0 && (
+                <select value={faultMode} onChange={(e) => setFaultMode(e.target.value)} className="rounded-md border border-emerald-400 bg-emerald-50 px-2 py-1">
+                  {Object.entries(faultModes).map(([id, label]) => (
+                    <option key={id} value={id}>{label}</option>
+                  ))}
+                </select>
+              )}
               <select value={faultDuration} onChange={(e) => setFaultDuration(e.target.value)} className="rounded-md border border-slate-300 px-2 py-1">
                 <option value="">jusqu&apos;à réparation</option>
                 {[15, 30, 60, 90].map((d) => (
                   <option key={d} value={d}>{d} min</option>
                 ))}
               </select>
-              <Btn tone="danger" onClick={() => act("Panne", "/faults", { station: faultStation, machine: faultMachine || null, duration_min: faultDuration ? Number(faultDuration) : null })}>
+              <Btn tone="danger" onClick={() => act("Panne", "/faults", { station: faultStation, machine: faultMachine || null, duration_min: faultDuration ? Number(faultDuration) : null, mode: (faultMode || Object.keys(faultModes)[0]) ?? null })}>
                 Injecter la panne
               </Btn>
             </div>
@@ -263,12 +280,18 @@ export default function BackendPage() {
               Un poste arrêté bloque l&apos;amont quand son tampon est plein et affame l&apos;aval quand les stocks sont épuisés.
               Une machine redondante (ex. 1 robot sur 4) ne fait que ralentir le poste.
             </p>
+            {faultSeq && (
+              <p className="mt-1 rounded-md bg-emerald-50 px-2 py-1 text-[11px] text-emerald-900">
+                Dégradation réelle enregistrée ({faultDs.short}) : {faultSeq.cycles} cycles réels de 60 s, puis casse.
+                {faultSeq.signature ? <> Signature attendue : <b>{faultSeq.signature}</b>.</> : null}
+              </p>
+            )}
             {activeFaults.length > 0 && (
               <ul className="mt-2 space-y-1 text-xs">
                 {activeFaults.map((f: Raw) => (
                   <li key={f.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-red-50 px-2 py-1 text-red-800">
                     <b>{f.id}</b> {f.station_name} · {f.machine_label} ·{" "}
-                    {f.effect === "degraded" ? `cadence ${f.capacity_pct} %` : "poste arrêté"} · depuis t = {f.started_at_min}
+                    {f.effect === "degraded" ? `cadence ${f.capacity_pct} %` : f.effect === "data" ? `${f.mode_label} (mesures réelles ${f.dataset_short})` : "poste arrêté"} · depuis t = {f.started_at_min}
                     {f.until_min != null ? ` · fin t = ${f.until_min}` : ""}
                     <Btn onClick={() => act("Réparation", `/faults/${f.id}/repair`, {})}>Réparer maintenant</Btn>
                   </li>
@@ -346,6 +369,7 @@ export default function BackendPage() {
               {st.machines.map((m: Raw) => (
                 <div key={m.id} className="rounded-lg border border-slate-200 bg-slate-50 p-2">
                   <h3 className="mb-1 text-xs font-semibold text-slate-800">{m.label}</h3>
+                  <EquipmentCard equipment={m.equipment} dataset={m.equipment?.data ? dsById[m.equipment.data] : null} />
                   <table className="w-full text-[11px]">
                     <tbody>
                       {m.variables.map((id: string) => {
@@ -359,7 +383,9 @@ export default function BackendPage() {
                         return (
                           <tr key={id} className="border-t border-slate-200" title={id}>
                             <td className="py-0.5 pr-1 tabular-nums text-slate-400">{v.tag}</td>
-                            <td className="py-0.5 text-slate-700">{v.label}</td>
+                            <td className="py-0.5 text-slate-700">
+                              {v.label} {v.dataset && dsById[v.dataset]?.available && <RealDataBadge dataset={dsById[v.dataset]} small />}
+                            </td>
                             <td className={`py-0.5 text-right tabular-nums ${STATUS_CLASS[v.status] ?? ""}`}>
                               {value} <span className="text-slate-400">{v.type === "analog" && v.unit !== "-" ? v.unit : ""}</span>
                             </td>
@@ -456,6 +482,30 @@ export default function BackendPage() {
                   ))}
                 </tbody>
               </table>
+            )}
+          </Card>
+
+          <Card title="Données réelles rejouées">
+            {(state.datasets ?? []).length === 0 ? (
+              <p className="text-xs text-slate-500">Aucun jeu de données configuré.</p>
+            ) : (
+              state.datasets.map((d: Raw) => (
+                <div key={d.id} className="space-y-1 text-xs">
+                  <p>
+                    <b>{d.label}</b> · {d.license}{" "}
+                    {d.available ? <span className="text-emerald-700">· installé</span> : <span className="text-red-600">· extrait non installé</span>}
+                  </p>
+                  <p className="text-slate-500">{d.note}</p>
+                  <p className="text-slate-600">
+                    Séquence en cours : <b>{d.sequences[d.current_sequence]?.label ?? d.current_sequence}</b> · cycle {d.position}
+                    {d.current_sequence !== "healthy" && d.sequences[d.current_sequence] ? ` / ${d.sequences[d.current_sequence].cycles}` : ""}
+                  </p>
+                  <p className="text-[10px] text-slate-400">
+                    {d.citation} ·{" "}
+                    <a href={d.url} target="_blank" rel="noreferrer" className="underline">source</a>
+                  </p>
+                </div>
+              ))
             )}
           </Card>
 

@@ -101,7 +101,7 @@ Raccourcis de temps : `"now"`, `"next_break"`, `"until_next_break"`.
 | `POST /scenarios/{wear\|overload}/inject` | `{}` ou `{"x": 10}` | injecte une panne |
 | `POST /demo` | `{"scenario": "wear"\|"overload"\|null, "x": 10, "speed": 30}` | usine neuve, vitesse, panne, horloge en marche (répétition reproductible) |
 | `POST /reset` | `{}` | usine neuve |
-| `POST /faults` | `{"station": "weld", "machine": "gun" \| null, "duration_min": 30 \| null}` | panne sur un poste ou une machine (`null` = jusqu'à réparation) ; une machine redondante (robots de soudage) ralentit le poste au lieu de l'arrêter |
+| `POST /faults` | `{"station": "weld", "machine": "gun" \| null, "duration_min": 30 \| null, "mode": "pump_leakage" \| null}` | panne sur un poste ou une machine (`null` = jusqu'à réparation) ; une machine redondante (robots de soudage) ralentit le poste ; une machine à **données réelles** (élévateur du mariage) rejoue une vraie dégradation (`mode` : `pump_leakage`, `valve`, `accumulator`, `cooler`) |
 | `POST /faults/{id}/repair` | `{}` | répare la panne maintenant : le poste redémarre |
 | `POST /sensors/{variable}` | `{"value": true\|false}` | force un signal terrain TOR (`weld.pump_on`, `weld.estop_ok`...) ; l'automate applique ses verrouillages |
 | `POST /tick` | `{"minutes": 1..480}` | avance le temps à la main |

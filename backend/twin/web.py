@@ -299,7 +299,8 @@ class TwinAPI:
         b = ctx["body"]
         duration = b.get("duration_min")
         _, rec = self.mutate(lambda e: e.inject_fault(str(b.get("station", "")), b.get("machine") or None,
-                                                      duration if duration not in ("", None) else None, ctx["token"]))
+                                                      duration if duration not in ("", None) else None, ctx["token"],
+                                                      b.get("mode") or None))
         return {"fault": rec}
 
     def repair_fault(self, ctx) -> dict:

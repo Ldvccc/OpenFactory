@@ -1,0 +1,33 @@
+{
+  "_comment": "Mesures réelles rejouées sur les capteurs d'une machine. Une ligne du fichier = un cycle réel. Les séquences filtrent les cycles par état réel des composants (fichier profile du jeu de données).",
+  "zema_hydraulic": {
+    "label": "Banc hydraulique ZeMA, université de la Sarre (UCI Machine Learning Repository)",
+    "short": "ZeMA / UCI",
+    "license": "CC BY 4.0",
+    "citation": "N. Helwig, E. Pignanelli, A. Schütze, « Condition Monitoring of a Complex Hydraulic System Using Multivariate Statistics », I2MTC 2015 ; UCI, DOI 10.24432/C5CW21",
+    "url": "https://archive.ics.uci.edu/dataset/447/condition+monitoring+of+hydraulic+systems",
+    "note": "Signaux réels d'une centrale hydraulique d'essai (cycles de charge de 60 s) rejoués sur l'élévateur du mariage : 1 cycle réel = 1 minute simulée. Les niveaux de dégradation ont été réglés sur le banc d'essai ; leur enchaînement (~35 à 50 min jusqu'à la casse) est accéléré pour la démonstration. Le ralentissement du poste suit le débit réel de la pompe (vitesse du vérin proportionnelle au débit). Les seuils d'alarme sont calibrés sur ces mesures. Équipement comparable, pas l'élévateur d'une usine automobile précise.",
+    "file": "zema_hydraulic_cycles.csv",
+    "station": "marry",
+    "machine": "lift",
+    "machine_label": "Élévateur hydraulique",
+    "variables": {
+      "marry.hydraulic": "PS1_mean",
+      "marry.lift_pump_power": "EPS1_mean",
+      "marry.lift_flow": "FS1_mean",
+      "marry.lift_pump_eff": "SE_mean",
+      "marry.lift_oil_temp": "TS1_mean",
+      "marry.lift_cooling_eff": "CE_mean",
+      "marry.lift_vibration": "VS1_mean"
+    },
+    "sequences": {
+      "healthy": {"label": "Fonctionnement nominal", "where": {"cooler": 100, "valve": 100, "leakage": 0, "accumulator": 130}},
+      "pump_leakage": {"label": "Fuite interne de la pompe", "where": {"cooler": 100, "valve": 100, "accumulator": 130}, "order_by": "leakage", "max_cycles_per_level": 12, "signature": "débit et rendement en baisse, puissance moteur en hausse"},
+      "cooler": {"label": "Défaillance du refroidisseur", "where": {"valve": 100, "leakage": 0, "accumulator": 130}, "order_by": "cooler", "descending": true, "max_cycles_per_level": 12, "signature": "huile qui chauffe, refroidissement effondré, vibration en hausse"},
+      "valve": {"label": "Usure de la valve de commande", "where": {"cooler": 100, "leakage": 0, "accumulator": 130}, "order_by": "valve", "descending": true, "max_cycles_per_level": 12, "signature": "signature faible sur les moyennes (dynamique de commutation)"},
+      "accumulator": {"label": "Perte de pression de l'accumulateur", "where": {"cooler": 100, "valve": 100, "leakage": 0}, "order_by": "accumulator", "descending": true, "max_cycles_per_level": 12, "signature": "signature faible sur les moyennes (amortissement des pics)"}
+    },
+    "capacity": {"column": "FS1_mean", "min_factor": 0.3},
+    "breakdown_at_end": true
+  }
+}

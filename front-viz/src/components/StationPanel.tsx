@@ -7,8 +7,10 @@ import {
   LiveMachine,
   LiveTwinState,
   LiveVariable,
+  TwinDataset,
   TwinEvent,
 } from "@/lib/twinClient";
+import { EquipmentCard, RealDataBadge } from "./EquipmentCard";
 import {
   formatEuro,
   INCIDENT_LABEL,
@@ -167,7 +169,7 @@ export default function StationPanel({ stationId, state, events = [], actions = 
 
       <Section title="Équipements">
         {isLive && state?.variables && live?.machines ? (
-          <LiveMachines machines={live.machines} variables={state.variables} />
+          <LiveMachines machines={live.machines} variables={state.variables} datasets={state.datasets ?? []} />
         ) : (
           <EquipmentLive stationId={station.id} state={state} />
         )}
@@ -332,7 +334,16 @@ function formatThreshold(v: LiveVariable): string {
 }
 
 /** Variables réelles du jumeau, regroupées par machine (valeur, repère ISA, seuils, statut). */
-function LiveMachines({ machines, variables }: { machines: LiveMachine[]; variables: Record<string, LiveVariable> }) {
+function LiveMachines({
+  machines,
+  variables,
+  datasets,
+}: {
+  machines: LiveMachine[];
+  variables: Record<string, LiveVariable>;
+  datasets: TwinDataset[];
+}) {
+  const dsById = Object.fromEntries(datasets.map((d) => [d.id, d]));
   return (
     <div className="space-y-2">
       {machines.map((m) => (
@@ -343,6 +354,9 @@ function LiveMachines({ machines, variables }: { machines: LiveMachine[]; variab
               <span className="ml-2 rounded bg-red-100 px-1 text-[10px] text-red-700">anomalie</span>
             )}
           </summary>
+          <div className="mt-1">
+            <EquipmentCard equipment={m.equipment} dataset={m.equipment?.data ? dsById[m.equipment.data] : null} />
+          </div>
           <table className="mt-1 w-full text-[11px]">
             <tbody>
               {m.variables.map((id) => {
@@ -351,7 +365,9 @@ function LiveMachines({ machines, variables }: { machines: LiveMachine[]; variab
                 return (
                   <tr key={id} className="border-t border-slate-200" title={id}>
                     <td className="py-0.5 pr-1 text-slate-400 tabular-nums">{v.tag}</td>
-                    <td className="py-0.5 text-slate-700">{v.label}</td>
+                    <td className="py-0.5 text-slate-700">
+                      {v.label} {v.dataset && dsById[v.dataset]?.available && <RealDataBadge dataset={dsById[v.dataset]} small />}
+                    </td>
                     <td className={`py-0.5 text-right tabular-nums ${VAR_STATUS_CLASS[v.status] ?? "text-slate-900"}`}>
                       {formatValue(v)}
                     </td>

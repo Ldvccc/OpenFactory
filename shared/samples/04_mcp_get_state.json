@@ -51,7 +51,7 @@
             "throughput_vph": 60.0,
             "target_rate_vph": 60.0,
             "target_increase_pct": 0.0,
-            "oee_pct": 95.7,
+            "oee_pct": 96.5,
             "vehicles_produced": 10.0,
             "reference_veh": 10.0,
             "delta_veh": 0.0,
@@ -102,7 +102,23 @@
                     "stamp.uncoiler_speed",
                     "stamp.coil_loaded",
                     "stamp.loop_ok"
-                  ]
+                  ],
+                  "equipment": {
+                    "reference": "Ligne de déroulage et redressage de bobines",
+                    "specs": [
+                      {
+                        "label": "Diamètre extérieur de bobine",
+                        "value": "jusqu'à 2 000",
+                        "unit": "mm"
+                      },
+                      {
+                        "label": "Mandrin",
+                        "value": "610",
+                        "unit": "mm"
+                      }
+                    ],
+                    "sources": []
+                  }
                 },
                 "... autres machines, même format"
               ]
@@ -144,7 +160,43 @@
                     "weld.robots_in_cycle",
                     "weld.spot_count",
                     "weld.cycle_active"
-                  ]
+                  ],
+                  "equipment": {
+                    "reference": "4 robots de soudage par points ABB IRB 6700",
+                    "specs": [
+                      {
+                        "label": "Charge utile",
+                        "value": "150 à 300",
+                        "unit": "kg"
+                      },
+                      {
+                        "label": "Portée",
+                        "value": "2,6 à 3,2",
+                        "unit": "m"
+                      },
+                      {
+                        "label": "Répétabilité de position",
+                        "value": "0,04 à 0,06",
+                        "unit": "mm"
+                      },
+                      {
+                        "label": "Rythme mesuré (cellule 4 robots, étude Strathclyde)",
+                        "value": "209 points en 532",
+                        "unit": "s"
+                      }
+                    ],
+                    "sources": [
+                      {
+                        "label": "ABB IRB 6700 : fiche technique",
+                        "url": "https://library.e.abb.com/public/a2698bc8d34a36a048257d4000330712/IRB_6700_EN.pdf"
+                      }
+                    ]
+                  },
+                  "fault": {
+                    "effect": "degraded",
+                    "capacity_pct": 75,
+                    "label": "un robot sur quatre hors service, les trois autres se répartissent ses points"
+                  }
                 },
                 "... autres machines, même format"
               ]
@@ -195,6 +247,7 @@
               "station": "weld",
               "machine": "gun",
               "machine_label": "Pinces de soudage",
+              "dataset": null,
               "label": "Température de pince",
               "type": "analog",
               "value": 71.0,
@@ -214,6 +267,7 @@
               "station": "weld",
               "machine": "cooling",
               "machine_label": "Circuit d'eau de refroidissement",
+              "dataset": null,
               "label": "Débit d'eau de refroidissement",
               "type": "analog",
               "value": 4.8,
@@ -233,6 +287,7 @@
               "station": "weld",
               "machine": "cooling",
               "machine_label": "Circuit d'eau de refroidissement",
+              "dataset": null,
               "label": "Contrôleur de débit d'eau OK",
               "type": "tor",
               "value": false,
@@ -350,6 +405,58 @@
             }
           ],
           "faults": [],
+          "datasets": [
+            {
+              "id": "zema_hydraulic",
+              "label": "Banc hydraulique ZeMA, université de la Sarre (UCI Machine Learning Repository)",
+              "short": "ZeMA / UCI",
+              "license": "CC BY 4.0",
+              "citation": "N. Helwig, E. Pignanelli, A. Schütze, « Condition Monitoring of a Complex Hydraulic System Using Multivariate Statistics », I2MTC 2015 ; UCI, DOI 10.24432/C5CW21",
+              "url": "https://archive.ics.uci.edu/dataset/447/condition+monitoring+of+hydraulic+systems",
+              "note": "Signaux réels d'une centrale hydraulique d'essai (cycles de charge de 60 s) rejoués sur l'élévateur du mariage : 1 cycle réel = 1 minute simulée. Les niveaux de dégradation ont été réglés sur le banc d'essai ; leur enchaînement (~35 à 50 min jusqu'à la casse) est accéléré pour la démonstration. Le ralentissement du poste suit le débit réel de la pompe (vitesse du vérin proportionnelle au débit). Les seuils d'alarme sont calibrés sur ces mesures. Équipement comparable, pas l'élévateur d'une usine automobile précise.",
+              "station": "marry",
+              "machine": "lift",
+              "variables": {
+                "marry.hydraulic": "PS1_mean",
+                "marry.lift_pump_power": "EPS1_mean",
+                "marry.lift_flow": "FS1_mean",
+                "marry.lift_pump_eff": "SE_mean",
+                "marry.lift_oil_temp": "TS1_mean",
+                "marry.lift_cooling_eff": "CE_mean",
+                "marry.lift_vibration": "VS1_mean"
+              },
+              "available": true,
+              "sequences": {
+                "healthy": {
+                  "label": "Fonctionnement nominal",
+                  "cycles": 21,
+                  "signature": null
+                },
+                "pump_leakage": {
+                  "label": "Fuite interne de la pompe",
+                  "cycles": 34,
+                  "signature": "débit et rendement en baisse, puissance moteur en hausse"
+                },
+                "cooler": {
+                  "label": "Défaillance du refroidisseur",
+                  "cycles": 36,
+                  "signature": "huile qui chauffe, refroidissement effondré, vibration en hausse"
+                },
+                "valve": {
+                  "label": "Usure de la valve de commande",
+                  "cycles": 42,
+                  "signature": "signature faible sur les moyennes (dynamique de commutation)"
+                },
+                "accumulator": {
+                  "label": "Perte de pression de l'accumulateur",
+                  "cycles": 48,
+                  "signature": "signature faible sur les moyennes (amortissement des pics)"
+                }
+              },
+              "current_sequence": "healthy",
+              "position": 10
+            }
+          ],
           "impacts": [],
           "pending_action": null,
           "actions": [],

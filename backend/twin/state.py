@@ -53,6 +53,7 @@ def new_state(cfg: dict) -> dict:
         "guardrails": [],
         "sensor_overrides": {},
         "faults": [],
+        "replay": {},
         "impacts": [],
         "dyn": {},
         "variables": {},
