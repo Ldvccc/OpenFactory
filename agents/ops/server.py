@@ -1,0 +1,438 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["fastapi>=0.110", "uvicorn>=0.29", "httpx>=0.27"]
+# ///
+"""Agents ops service: badges, tasks, market prices, agent memory, run scores.
+
+The twin (Ludo) owns the simulation. This service owns the workflow state of the agents
+(contract: docs/api-agents.md). It persists to SQLite so memory and scores survive restarts
+and demo resets: that is what lets the agents improve from one incident to the next.
+
+Run from the repo root:
+    uv run --env-file agents/ops/.env agents/ops/server.py
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import sqlite3
+import sys
+import uuid
+from contextlib import asynccontextmanager, closing
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any, Literal
+
+import httpx
+import uvicorn
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+
+sys.path.insert(0, str(Path(__file__).parent))
+from rubric import score_incident
+
+HERE = Path(__file__).parent
+PORT = int(os.getenv("OPS_PORT", "8001"))
+DB_PATH = Path(os.getenv("OPS_DB", HERE / ".data" / "ops.sqlite3"))
+TWIN_URL = os.getenv("TWIN_URL", "http://127.0.0.1:8000").rstrip("/")
+HOOK_URL = os.getenv("OPENCLAW_HOOK_URL", "")
+HOOK_TOKEN = os.getenv("OPENCLAW_HOOK_TOKEN", "")
+HOOK_AGENT = os.getenv("OPENCLAW_AGENT_ID", "of-chief")
+# Temporary shim: wake the chief when a human approves in the twin (the twin should do it natively).
+BRIDGE_APPROVALS = os.getenv("BRIDGE_APPROVALS", "1") == "1"
+# Mirror task events into the twin journal so they show on the twin screen.
+MIRROR_TO_TWIN = os.getenv("MIRROR_TO_TWIN", "1") == "1"
+
+BADGES: list[dict] = json.loads((HERE / "badges.json").read_text())
+MEMORY_KINDS = Literal["incident_summary", "lesson", "market_note", "proposal"]
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS tasks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, incident_id TEXT, badge TEXT, priority INTEGER,
+  instruction TEXT, decision_id TEXT, status TEXT, ack_by TEXT, done_by TEXT, note TEXT,
+  created_at TEXT, updated_at TEXT);
+CREATE TABLE IF NOT EXISTS market_prices (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, material TEXT, value REAL, unit TEXT, currency TEXT,
+  trend TEXT, source_url TEXT, published TEXT, note TEXT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS memory (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, agent TEXT, kind TEXT, incident_id TEXT, text TEXT,
+  created_at TEXT);
+CREATE TABLE IF NOT EXISTS scores (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, incident_id TEXT, score INTEGER, data TEXT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT, data TEXT, created_at TEXT);
+"""
+
+
+# ------------------------------------------------------------------ storage
+def now() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def db() -> sqlite3.Connection:
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_db() -> None:
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with closing(db()) as conn, conn:
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.executescript(SCHEMA)
+
+
+def rows(sql: str, params: tuple = ()) -> list[dict]:
+    with closing(db()) as conn:
+        return [dict(r) for r in conn.execute(sql, params)]
+
+
+def write(sql: str, params: tuple = ()) -> int:
+    with closing(db()) as conn, conn:
+        return conn.execute(sql, params).lastrowid
+
+
+def log_event(type_: str, **data: Any) -> None:
+    write(
+        "INSERT INTO events (type, data, created_at) VALUES (?, ?, ?)",
+        (type_, json.dumps(data, ensure_ascii=False), now()),
+    )
+
+
+def task_out(r: dict) -> dict:
+    return {**r, "id": f"task-{r['id']}"}
+
+
+def get_task(task_id: str) -> dict:
+    try:
+        num = int(task_id.removeprefix("task-"))
+    except ValueError:
+        raise HTTPException(404, f"tâche inconnue : {task_id}") from None
+    found = rows("SELECT * FROM tasks WHERE id = ?", (num,))
+    if not found:
+        raise HTTPException(404, f"tâche inconnue : {task_id}")
+    return found[0]
+
+
+# ------------------------------------------------------------------ models
+class TaskIn(BaseModel):
+    incident_id: str
+    badge: str
+    priority: int = Field(2, ge=1, le=3)
+    instruction: str = Field(max_length=140)
+    decision_id: str | None = None
+
+
+class TaskUpdate(BaseModel):
+    by: str | None = None
+    note: str | None = Field(None, max_length=300)
+
+
+class PriceIn(BaseModel):
+    material: str
+    value: float | None = None
+    unit: str | None = None
+    currency: str | None = None
+    trend: Literal["up", "down", "stable", "unknown"] = "unknown"
+    source_url: str
+    published: str | None = None
+    note: str = Field(max_length=300)
+
+
+class MemoryIn(BaseModel):
+    agent: str
+    kind: MEMORY_KINDS
+    incident_id: str | None = None
+    text: str = Field(max_length=600)
+
+
+# ------------------------------------------------------- outbound helpers
+async def wake_chief(message: str, key: str) -> None:
+    """Webhook to OpenClaw. Never raises: the service must keep running."""
+    if not HOOK_URL or not HOOK_TOKEN:
+        log_event(
+            "webhook_skipped", reason="OPENCLAW_HOOK_URL or OPENCLAW_HOOK_TOKEN empty"
+        )
+        return
+    payload = {
+        "message": message,
+        "name": "factory-ops",
+        "agentId": HOOK_AGENT,
+        "deliver": False,
+    }
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            r = await client.post(
+                HOOK_URL,
+                json=payload,
+                headers={
+                    "Authorization": f"Bearer {HOOK_TOKEN}",
+                    "Idempotency-Key": key,
+                },
+            )
+        log_event("webhook_sent", key=key, status=r.status_code)
+    except Exception as e:  # noqa: BLE001
+        log_event("webhook_error", key=key, error=str(e))
+
+
+async def mirror(agent: str, text: str) -> None:
+    """Copy a line into the twin journal (best effort)."""
+    if not MIRROR_TO_TWIN:
+        return
+    try:
+        async with httpx.AsyncClient(timeout=3) as client:
+            await client.post(
+                f"{TWIN_URL}/agents/log",
+                json={"agent": agent, "step": "thinking", "text": text},
+            )
+    except Exception:  # noqa: BLE001, S110 - journal mirroring is best effort
+        pass
+
+
+async def approval_bridge() -> None:
+    """Poll twin events; forward each new decision_approved to the chief agent."""
+    last_id, last_t, first_poll = 0, -1, True
+    run = uuid.uuid4().hex[
+        :6
+    ]  # renewed on twin reset: dec-1 comes back, the webhook key must not
+    async with httpx.AsyncClient(timeout=5) as client:
+        while True:
+            await asyncio.sleep(1)
+            try:
+                t = (await client.get(f"{TWIN_URL}/state")).json()["t"]
+                if t < last_t:  # twin was reset: event ids restart at 1
+                    last_id, run = 0, uuid.uuid4().hex[:6]
+                last_t = t
+                events = (
+                    await client.get(f"{TWIN_URL}/events", params={"since": last_id})
+                ).json()
+            except Exception:  # noqa: BLE001, S112 - twin not started yet
+                continue
+            if first_poll:  # skip history that existed before this service started
+                first_poll = False
+                last_id = max([last_id] + [ev["id"] for ev in events])
+                continue
+            for ev in events:
+                last_id = max(last_id, ev["id"])
+                if ev["type"] == "decision_approved":
+                    dec = ev.get("decision", "?")
+                    await wake_chief(
+                        f"DECISION APPROUVEE. Décision {dec} approuvée par {ev.get('by', 'humain')}. "
+                        f"Relis /state, puis envoie la consigne d'exécution au badge du bon métier.",
+                        key=f"approved-{run}-{dec}",
+                    )
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    init_db()
+    task = asyncio.create_task(approval_bridge()) if BRIDGE_APPROVALS else None
+    yield
+    if task:
+        task.cancel()
+
+
+app = FastAPI(title="OpenFactory agents ops service", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"]
+)
+
+
+# ------------------------------------------------------------------ routes
+@app.get("/badges")
+def get_badges():
+    return BADGES
+
+
+@app.post("/tasks")
+async def create_task(body: TaskIn):
+    if body.badge not in {b["id"] for b in BADGES}:
+        raise HTTPException(400, f"badge inconnu : {body.badge}. Lis GET /badges.")
+    num = write(
+        "INSERT INTO tasks (incident_id, badge, priority, instruction, decision_id, status, "
+        "created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'sent', ?, ?)",
+        (
+            body.incident_id,
+            body.badge,
+            body.priority,
+            body.instruction,
+            body.decision_id,
+            now(),
+            now(),
+        ),
+    )
+    log_event("task_sent", task=f"task-{num}", badge=body.badge, priority=body.priority)
+    await mirror("badge", f"{body.badge} (P{body.priority}) : {body.instruction}")
+    return task_out(get_task(f"task-{num}"))
+
+
+@app.get("/tasks")
+def list_tasks(status: str | None = None):
+    if status:
+        return [
+            task_out(r)
+            for r in rows("SELECT * FROM tasks WHERE status = ? ORDER BY id", (status,))
+        ]
+    return [task_out(r) for r in rows("SELECT * FROM tasks ORDER BY id")]
+
+
+@app.post("/tasks/{task_id}/ack")
+def ack_task(task_id: str, body: TaskUpdate | None = None):
+    task = get_task(task_id)
+    if task["status"] == "sent":
+        write(
+            "UPDATE tasks SET status='ack', ack_by=?, updated_at=? WHERE id=?",
+            ((body.by if body else None) or task["badge"], now(), task["id"]),
+        )
+        log_event("task_ack", task=task_id)
+    return task_out(get_task(task_id))
+
+
+@app.post("/tasks/{task_id}/done")
+async def done_task(task_id: str, body: TaskUpdate | None = None):
+    task = get_task(task_id)
+    if task["status"] == "done":
+        return task_out(
+            task
+        )  # idempotent: a double button press must not wake the agent twice
+    by = (body.by if body else None) or task["badge"]
+    note = (body.note if body else None) or ""
+    write(
+        "UPDATE tasks SET status='done', done_by=?, note=?, updated_at=? WHERE id=?",
+        (by, note, now(), task["id"]),
+    )
+    log_event("task_done", task=task_id, by=by)
+    await mirror("badge", f"{task['badge']} : tâche {task_id} terminée. {note}".strip())
+    await wake_chief(
+        f"TACHE TERMINEE. Tâche {task_id} (incident {task['incident_id']}) terminée par {by}. "
+        f"Note : {note or 'aucune'}. Mets à jour la mémoire, lance la revue, puis traite la panne suivante.",
+        key=f"done-{task_id}",
+    )
+    return task_out(get_task(task_id))
+
+
+@app.post("/market/prices")
+def add_price(body: PriceIn):
+    num = write(
+        "INSERT INTO market_prices (material, value, unit, currency, trend, source_url, published, "
+        "note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            body.material,
+            body.value,
+            body.unit,
+            body.currency,
+            body.trend,
+            body.source_url,
+            body.published,
+            body.note,
+            now(),
+        ),
+    )
+    log_event(
+        "market_price", material=body.material, value=body.value, trend=body.trend
+    )
+    return rows("SELECT * FROM market_prices WHERE id = ?", (num,))[0]
+
+
+@app.get("/market/prices")
+def latest_prices():
+    return rows(
+        "SELECT * FROM market_prices WHERE id IN (SELECT MAX(id) FROM market_prices GROUP BY material) "
+        "ORDER BY material"
+    )
+
+
+@app.post("/memory")
+def write_memory(body: MemoryIn):
+    num = write(
+        "INSERT INTO memory (agent, kind, incident_id, text, created_at) VALUES (?, ?, ?, ?, ?)",
+        (body.agent, body.kind, body.incident_id, body.text, now()),
+    )
+    log_event("memory_written", kind=body.kind, agent=body.agent)
+    return rows("SELECT * FROM memory WHERE id = ?", (num,))[0]
+
+
+@app.get("/memory")
+def read_memory(limit: int = 10, kind: str | None = None):
+    limit = max(1, min(limit, 100))
+    if kind:
+        found = rows(
+            "SELECT * FROM memory WHERE kind = ? ORDER BY id DESC LIMIT ?",
+            (kind, limit),
+        )
+    else:
+        found = rows("SELECT * FROM memory ORDER BY id DESC LIMIT ?", (limit,))
+    return list(reversed(found))
+
+
+@app.get("/eval")
+async def evaluate(incident_id: str, save: bool = False):
+    """Score how the agents handled one incident (agents/ops/rubric.py)."""
+    try:
+        async with httpx.AsyncClient(timeout=5) as client:
+            events = (
+                await client.get(f"{TWIN_URL}/events", params={"since": 0})
+            ).json()
+    except Exception as e:
+        raise HTTPException(502, f"jumeau injoignable : {e}") from e
+    tasks = rows("SELECT incident_id FROM tasks")
+    prices = rows(
+        "SELECT value FROM market_prices WHERE value IS NOT NULL AND source_url != ''"
+    )
+    sourced = {int(p["value"]) for p in prices}
+    result = score_incident(events, tasks, incident_id, sourced)
+    if (
+        save and result["checks"]
+    ):  # never store a score for an incident that no longer exists
+        write(
+            "INSERT INTO scores (incident_id, score, data, created_at) VALUES (?, ?, ?, ?)",
+            (
+                incident_id,
+                result["score"],
+                json.dumps(result, ensure_ascii=False),
+                now(),
+            ),
+        )
+    return result
+
+
+@app.get("/eval/history")
+def eval_history(limit: int = 20):
+    found = rows(
+        "SELECT incident_id, score, created_at FROM scores ORDER BY id DESC LIMIT ?",
+        (limit,),
+    )
+    return list(reversed(found))
+
+
+@app.get("/events")
+def events(since: int = 0):
+    return [
+        {
+            "id": r["id"],
+            "type": r["type"],
+            **json.loads(r["data"]),
+            "created_at": r["created_at"],
+        }
+        for r in rows("SELECT * FROM events WHERE id > ? ORDER BY id", (since,))
+    ]
+
+
+@app.post("/reset")
+def reset(all: bool = False):
+    """Demo reset: clears tasks and events. Memory, prices and scores are kept (learning),
+    unless ?all=true."""
+    tables = ["tasks", "events"] + (
+        ["memory", "market_prices", "scores"] if all else []
+    )
+    with closing(db()) as conn, conn:
+        for t in tables:
+            conn.execute(f"DELETE FROM {t}")
+    return {"ok": True, "cleared": tables}
+
+
+if __name__ == "__main__":
+    uvicorn.run(app, host="127.0.0.1", port=PORT)

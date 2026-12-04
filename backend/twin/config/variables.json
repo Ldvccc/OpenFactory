@@ -1,0 +1,344 @@
+{
+  "_comment": "Variables par poste et par machine (dossier démo v3 + machines). Types : analog | enum | tor. direction : above | below | deviation_pct | deviation_abs | enum | null. TOR de défaut : 'normal' renseigné (alarme si différent). TOR de cycle : 'signal': true (aucune alarme). model : dynamique d'affichage, sans effet sur le flux (noise, load, thermal, counter, stock, battery, pulse, binomial, heat, const).",
+  "common_machine": {
+    "id": "plc",
+    "label": "Automate du poste",
+    "analog": [
+      {"key": "load_pct", "label": "Charge (cadence visée / capacité nominale)", "unit": "%", "nominal": null, "model": {"type": "const"}},
+      {"key": "health_pct", "label": "Santé machine", "unit": "%", "nominal": 100, "direction": "below", "warn": 60, "crit": 20, "inclusive": true, "model": {"type": "const"}},
+      {"key": "scan_ms", "label": "Temps de cycle automate", "unit": "ms", "nominal": 8, "direction": "above", "warn": 20, "crit": 50, "prio": 2, "model": {"type": "noise", "pct": 15}},
+      {"key": "heartbeat", "label": "Battement de vie automate", "unit": "-", "nominal": 0, "prio": 2, "model": {"type": "const"}}
+    ],
+    "enum": [
+      {"key": "plc_state", "label": "État automate", "unit": "-", "nominal": "running", "values": {"running": "marche", "starved": "famine", "blocked": "saturé", "break": "pause", "stopped": "arrêt", "repair": "réparation", "maintenance": "maintenance", "breakdown": "casse", "interlock": "verrouillage", "safety": "sécurité"}},
+      {"key": "andon", "label": "Colonne lumineuse (andon)", "unit": "-", "nominal": "green", "values": {"green": "vert", "orange": "orange", "red": "rouge", "blue": "bleu (pause)"}}
+    ],
+    "tor": [
+      {"key": "estop_ok", "label": "Arrêt d'urgence non déclenché", "normal": true, "severity": "critical", "safety": true},
+      {"key": "guard_closed", "label": "Barrières et portes fermées", "normal": true, "severity": "critical", "safety": true},
+      {"key": "running", "label": "Poste en marche", "normal": true, "severity": "warning"},
+      {"key": "fault", "label": "Défaut automate", "normal": false, "severity": "warning"},
+      {"key": "run_cmd", "label": "Commande de marche (sortie automate)", "signal": true}
+    ]
+  },
+  "stations": {
+    "stamp": {
+      "machines": [
+        {
+          "id": "coil",
+          "label": "Dérouleur de bobines",
+          "analog": [
+            {"key": "coil_stock", "label": "Stock de bobines d'acier", "unit": "h", "nominal": 8, "direction": "below", "warn": 3, "crit": 1, "prio": 2, "model": {"type": "stock", "per_min": 0.0167, "reorder_at": 6.5, "refill": 1.5}},
+            {"key": "coil_diameter", "label": "Diamètre de la bobine en cours", "unit": "mm", "nominal": 1700, "direction": "below", "warn": 750, "crit": 650, "prio": 2, "model": {"type": "counter", "per_vehicle": -9, "reset_at": 780, "reset_to": 1900}},
+            {"key": "uncoiler_speed", "label": "Vitesse de déroulage", "unit": "m/min", "nominal": 45, "prio": 2, "model": {"type": "load", "idle": 0, "full": 45, "pct": 2}}
+          ],
+          "tor": [
+            {"key": "coil_loaded", "label": "Bobine engagée", "normal": true, "severity": "warning", "isa": "ZS"},
+            {"key": "loop_ok", "label": "Boucle de tôle dans la fosse", "signal": true, "model": {"type": "pulse", "p": 0.9}}
+          ]
+        },
+        {
+          "id": "press",
+          "label": "Ligne de presses",
+          "analog": [
+            {"key": "vibration", "label": "Vibration du palier principal", "unit": "mm/s", "nominal": 2.0, "direction": "above", "warn": 4.5, "crit": 7.1, "model": {"type": "load", "idle": 0.5, "full": 2.0, "pct": 6}, "isa": "VT"},
+            {"key": "tonnage", "label": "Force de frappe (presse de tête 2 000 t)", "unit": "t", "nominal": 1600, "direction": "above", "warn": 1800, "crit": 2000, "model": {"type": "noise", "pct": 1.5}, "isa": "WT"},
+            {"key": "strokes", "label": "Cadence de frappe", "unit": "coups/min", "nominal": 12, "direction": "below", "warn": 10, "crit": 7, "editable": true, "model": {"type": "noise", "pct": 2}},
+            {"key": "cushion_bar", "label": "Pression du coussin de presse", "unit": "bar", "nominal": 100, "direction": "below", "warn": 90, "crit": 80, "prio": 2},
+            {"key": "counterbal_bar", "label": "Pression d'équilibrage", "unit": "bar", "nominal": 6, "direction": "below", "warn": 5.4, "crit": 4.8, "prio": 2},
+            {"key": "oil_temp", "label": "Température d'huile", "unit": "°C", "nominal": 48, "direction": "above", "warn": 60, "crit": 70, "prio": 2, "model": {"type": "thermal", "idle": 38, "full": 48, "tau": 25, "pct": 0.5}},
+            {"key": "motor_current", "label": "Courant du moteur principal", "unit": "A", "nominal": 180, "direction": "above", "warn": 230, "crit": 260, "prio": 2, "model": {"type": "load", "idle": 35, "full": 180, "pct": 3}},
+            {"key": "stroke_count", "label": "Compteur de coups", "unit": "coups", "nominal": 152300, "prio": 2, "model": {"type": "counter", "per_vehicle": 12}}
+          ],
+          "tor": [
+            {"key": "lube_ok", "label": "Pression de lubrification OK", "normal": true, "severity": "critical", "isa": "PS"},
+            {"key": "part_present", "label": "Pièce présente sous presse", "normal": true, "severity": "warning", "isa": "ZS"},
+            {"key": "slide_down", "label": "Coulisseau en point mort bas", "signal": true, "model": {"type": "pulse", "p": 0.5}}
+          ]
+        },
+        {
+          "id": "die",
+          "label": "Outils",
+          "analog": [
+            {"key": "die_wear", "label": "Usure de l'outil", "unit": "%", "nominal": 30, "direction": "above", "warn": 75, "crit": 90, "prio": 2, "model": {"type": "counter", "per_vehicle": 0.01}},
+            {"key": "die_temp", "label": "Température de l'outil", "unit": "°C", "nominal": 52, "direction": "above", "warn": 80, "crit": 95, "prio": 2, "model": {"type": "thermal", "idle": 28, "full": 52, "tau": 15, "pct": 1}}
+          ],
+          "tor": [
+            {"key": "die_clamped", "label": "Outil bridé", "normal": true, "severity": "critical", "isa": "ZS"}
+          ]
+        }
+      ]
+    },
+    "weld": {
+      "machines": [
+        {
+          "id": "robots",
+          "label": "Robots de soudage par points (x4)",
+          "analog": [
+            {"key": "robot_speed", "label": "Vitesse des robots", "unit": "%", "nominal": 100, "editable": true, "model": {"type": "const"}},
+            {"key": "motor_current", "label": "Courant moteur du robot", "unit": "A", "nominal": 12, "direction": "above", "warn": 15, "crit": 18, "prio": 2, "model": {"type": "load", "idle": 4, "full": 12, "pct": 3}},
+            {"key": "robots_in_cycle", "label": "Robots en cycle", "unit": "robots", "nominal": 4, "prio": 2, "model": {"type": "binomial", "n": 4, "p": 0.85}},
+            {"key": "spot_count", "label": "Points soudés par les 4 robots (cumul)", "unit": "points", "nominal": 2410000, "prio": 2, "model": {"type": "counter", "per_vehicle": 100}}
+          ],
+          "tor": [
+            {"key": "cycle_active", "label": "Cycle robot en cours", "signal": true, "model": {"type": "pulse", "p": 0.85}}
+          ]
+        },
+        {
+          "id": "gun",
+          "label": "Pinces de soudage",
+          "analog": [
+            {"key": "tip_temp", "label": "Température de pince", "unit": "°C", "nominal": 45, "direction": "above", "warn": 70, "crit": 85, "model": {"type": "thermal", "idle": 30, "full": 45, "tau": 4, "pct": 1}},
+            {"key": "current", "label": "Courant de soudage", "unit": "kA", "nominal": 10.0, "direction": "deviation_pct", "warn": 5, "crit": 10, "model": {"type": "noise", "pct": 0.8}},
+            {"key": "bad_spots", "label": "Taux de points non conformes", "unit": "%", "nominal": 0.5, "direction": "above", "warn": 2, "crit": 4, "model": {"type": "noise", "pct": 12, "hold": 3}},
+            {"key": "force", "label": "Effort aux électrodes", "unit": "kN", "nominal": 3.7, "direction": "deviation_pct", "warn": 8, "crit": 15, "prio": 2},
+            {"key": "tip_points", "label": "Points depuis le dernier rodage d'électrode", "unit": "points", "nominal": 40, "direction": "above", "warn": 220, "crit": 260, "prio": 2, "model": {"type": "counter", "per_vehicle": 25, "reset_at": 200, "reset_to": 0}}
+          ],
+          "tor": [
+            {"key": "clamps_closed", "label": "Brides de maintien fermées", "normal": true, "severity": "warning", "isa": "ZS"},
+            {"key": "gun_closed", "label": "Pince fermée (soudure en cours)", "signal": true, "model": {"type": "pulse", "p": 0.6}}
+          ]
+        },
+        {
+          "id": "cooling",
+          "label": "Circuit d'eau de refroidissement",
+          "analog": [
+            {"key": "water_flow", "label": "Débit d'eau de refroidissement", "unit": "L/min", "nominal": 8.0, "direction": "below", "warn": 5, "crit": 3, "model": {"type": "noise", "pct": 1}},
+            {"key": "water_in_temp", "label": "Température d'eau en entrée", "unit": "°C", "nominal": 20, "direction": "above", "warn": 25, "crit": 30, "prio": 2, "model": {"type": "noise", "pct": 0.6, "hold": 2}},
+            {"key": "water_out_temp", "label": "Température d'eau en sortie", "unit": "°C", "nominal": 25, "direction": "above", "warn": 30, "crit": 35, "prio": 2, "model": {"type": "heat", "in": "weld.water_in_temp", "flow": "weld.water_flow", "k": 40, "idle": 0.3}},
+            {"key": "pump_pressure", "label": "Pression de refoulement pompe", "unit": "bar", "nominal": 4.5, "direction": "below", "warn": 3.5, "crit": 3.0, "prio": 2, "model": {"type": "noise", "pct": 3}}
+          ],
+          "tor": [
+            {"key": "flow_ok", "label": "Contrôleur de débit d'eau OK", "normal": true, "severity": "warning", "isa": "FS"},
+            {"key": "pump_on", "label": "Pompe de refroidissement en marche", "normal": true, "severity": "critical", "editable": true, "isa": "YS"}
+          ]
+        }
+      ]
+    },
+    "paint": {
+      "machines": [
+        {
+          "id": "ecoat",
+          "label": "Bain de cataphorèse",
+          "analog": [
+            {"key": "ecoat_temp", "label": "Température du bain de cataphorèse", "unit": "°C", "nominal": 30, "direction": "deviation_abs", "warn": 2.5, "crit": 4, "prio": 2, "model": {"type": "noise", "pct": 1, "hold": 3}},
+            {"key": "ecoat_ph", "label": "pH du bain de cataphorèse", "unit": "pH", "nominal": 6.2, "direction": "deviation_abs", "warn": 0.3, "crit": 0.5, "prio": 2, "isa": "AT", "resolution": 0.01, "model": {"type": "noise", "pct": 0.8, "hold": 10}},
+            {"key": "bath_conductivity", "label": "Conductivité du bain", "unit": "µS/cm", "nominal": 1400, "direction": "deviation_pct", "warn": 15, "crit": 25, "prio": 2, "model": {"type": "noise", "pct": 1.5, "hold": 5}},
+            {"key": "rectifier_voltage", "label": "Tension du redresseur", "unit": "V", "nominal": 280, "prio": 2, "model": {"type": "load", "idle": 30, "full": 280, "pct": 1.5}, "isa": "ET"},
+            {"key": "ecoat_oven_temp", "label": "Température du four de cataphorèse", "unit": "°C", "nominal": 175, "direction": "deviation_abs", "warn": 5, "crit": 10, "prio": 2, "model": {"type": "noise", "pct": 0.5}}
+          ],
+          "tor": [
+            {"key": "ecoat_circulation", "label": "Circulation du bain", "normal": true, "severity": "warning"}
+          ]
+        },
+        {
+          "id": "booth",
+          "label": "Cabines de peinture",
+          "analog": [
+            {"key": "booth_temp", "label": "Température cabine", "unit": "°C", "nominal": 23, "direction": "above", "warn": 26, "crit": 28, "editable": true, "model": {"type": "noise", "pct": 1.2, "hold": 2}},
+            {"key": "humidity", "label": "Humidité cabine", "unit": "%", "nominal": 65, "direction": "above", "warn": 72, "crit": 78, "editable": true, "model": {"type": "noise", "pct": 1.5, "hold": 2}},
+            {"key": "defect_rate", "label": "Taux de défauts", "unit": "%", "nominal": 2, "direction": "above", "warn": 5, "crit": 8, "model": {"type": "noise", "pct": 10, "hold": 5}},
+            {"key": "hvac_setpoint", "label": "Consigne de ventilation", "unit": "%", "nominal": 70, "editable": true, "model": {"type": "const"}},
+            {"key": "downdraft", "label": "Vitesse d'air descendant", "unit": "m/s", "nominal": 0.45, "direction": "below", "warn": 0.35, "crit": 0.28, "prio": 2, "model": {"type": "noise", "pct": 2}, "isa": "FT"},
+            {"key": "filter_dp", "label": "Encrassement des filtres (perte de charge)", "unit": "Pa", "nominal": 120, "direction": "above", "warn": 220, "crit": 300, "prio": 2, "model": {"type": "counter", "per_vehicle": 0.05}}
+          ],
+          "tor": [
+            {"key": "fan_on", "label": "Ventilation en marche", "normal": true, "severity": "critical", "editable": true, "isa": "YS"},
+            {"key": "fire_alarm", "label": "Détection incendie", "normal": false, "severity": "critical", "safety": true, "isa": "BS"},
+            {"key": "atomizer_on", "label": "Bols de pulvérisation actifs", "signal": true, "model": {"type": "pulse", "p": 0.75}}
+          ]
+        },
+        {
+          "id": "oven",
+          "label": "Four de laque et vernis",
+          "analog": [
+            {"key": "oven_temp", "label": "Température du four de laque et vernis", "unit": "°C", "nominal": 140, "direction": "deviation_abs", "warn": 5, "crit": 10, "prio": 2, "model": {"type": "noise", "pct": 0.6}},
+            {"key": "conveyor_speed", "label": "Vitesse du convoyeur", "unit": "m/min", "nominal": 4.5, "prio": 2, "model": {"type": "load", "idle": 0, "full": 4.5, "pct": 1}}
+          ],
+          "tor": [
+            {"key": "burner_on", "label": "Brûleur en chauffe (régulation)", "signal": true, "model": {"type": "pulse", "p": 0.65, "always": true}}
+          ]
+        }
+      ]
+    },
+    "trim": {
+      "machines": [
+        {
+          "id": "assembly",
+          "label": "Postes d'assemblage (faisceaux, cockpit, vitrage)",
+          "analog": [
+            {"key": "pick_errors", "label": "Erreurs de prélèvement (pick-to-light)", "unit": "/h", "nominal": 1, "direction": "above", "warn": 4, "crit": 8, "prio": 2, "model": {"type": "noise", "pct": 40, "hold": 15}},
+            {"key": "staffing", "label": "Opérateurs présents / prévus", "unit": "%", "nominal": 99, "direction": "below", "warn": 92, "crit": 85, "prio": 2, "model": {"type": "noise", "pct": 1, "hold": 60, "max": 100}},
+            {"key": "screw_count", "label": "Vissages réalisés (cumul)", "unit": "vissages", "nominal": 845000, "prio": 2, "model": {"type": "counter", "per_vehicle": 24}}
+          ],
+          "enum": [
+            {"key": "sequence", "label": "Ordre de passage des véhicules", "unit": "-", "nominal": "plan", "editable": true, "values": {"plan": "plan"}}
+          ],
+          "tor": [
+            {"key": "pick_light_on", "label": "Voyant pick-to-light allumé", "signal": true, "model": {"type": "pulse", "p": 0.55}}
+          ]
+        },
+        {
+          "id": "seats",
+          "label": "Approvisionnement sièges",
+          "analog": [
+            {"key": "seat_stock", "label": "Stock de sièges en bord de ligne", "unit": "min", "nominal": 45, "direction": "below", "warn": 15, "crit": 5, "editable": true, "model": {"type": "stock", "per_min": 1, "reorder_at": 25, "refill": 25}},
+            {"key": "delivery_delay", "label": "Retard de livraison des sièges", "unit": "min", "nominal": 0, "direction": "above", "warn": 10, "crit": 25, "model": {"type": "noise", "abs": 2, "hold": 20, "min": 0}}
+          ]
+        },
+        {
+          "id": "agv",
+          "label": "AGV d'approvisionnement",
+          "analog": [
+            {"key": "agv_battery", "label": "Batterie de l'AGV", "unit": "%", "nominal": 80, "direction": "below", "warn": 30, "crit": 15, "prio": 2, "model": {"type": "battery", "drain": 0.12, "charge": 1.5, "low": 40, "high": 92, "state_var": "trim.agv_state"}},
+            {"key": "agv_trips", "label": "Tournées AGV (cumul)", "unit": "tournées", "nominal": 3120, "prio": 2, "model": {"type": "counter", "per_vehicle": 0.25}}
+          ],
+          "enum": [
+            {"key": "agv_state", "label": "État de l'AGV d'approvisionnement", "unit": "-", "nominal": "running", "direction": "enum", "warn": "slow", "crit": "down", "values": {"running": "en service", "charging": "en charge", "slow": "ralenti", "down": "en panne"}}
+          ],
+          "tor": [
+            {"key": "agv_obstacle", "label": "Obstacle détecté par l'AGV", "normal": false, "severity": "warning", "editable": true, "isa": "ZS"}
+          ]
+        }
+      ]
+    },
+    "marry": {
+      "machines": [
+        {
+          "id": "carriers",
+          "label": "AGV porteurs",
+          "analog": [
+            {"key": "agv_battery", "label": "Batterie des AGV porteurs", "unit": "%", "nominal": 75, "direction": "below", "warn": 30, "crit": 15, "prio": 2, "model": {"type": "battery", "drain": 0.08, "charge": 1.2, "low": 45, "high": 90}}
+          ],
+          "tor": [
+            {"key": "body_in_position", "label": "Caisse en position", "normal": true, "severity": "warning", "isa": "ZS"},
+            {"key": "carrier_moving", "label": "AGV porteur en déplacement", "signal": true, "model": {"type": "pulse", "p": 0.4}}
+          ]
+        },
+        {
+          "id": "lift",
+          "label": "Élévateur",
+          "analog": [
+            {"key": "hydraulic", "label": "Pression hydraulique de l'élévateur", "unit": "bar", "nominal": 160, "direction": "below", "warn": 145, "crit": 130, "prio": 2, "noise_pct": 0.4},
+            {"key": "align_dev", "label": "Écart d'alignement", "unit": "mm", "nominal": 0.3, "direction": "above", "warn": 0.8, "crit": 1.2, "prio": 2, "model": {"type": "noise", "pct": 8}},
+            {"key": "lift_cycles", "label": "Cycles de l'élévateur (cumul)", "unit": "cycles", "nominal": 51200, "prio": 2, "model": {"type": "counter", "per_vehicle": 1}}
+          ],
+          "tor": [
+            {"key": "lift_up", "label": "Élévateur en position haute", "signal": true, "model": {"type": "pulse", "p": 0.45}}
+          ]
+        },
+        {
+          "id": "screwdrivers",
+          "label": "Visseuses",
+          "analog": [
+            {"key": "cycle_time", "label": "Temps de cycle", "unit": "s", "nominal": 60, "direction": "above", "warn": 66, "crit": 75},
+            {"key": "torque_dev", "label": "Écart de couple de serrage", "unit": "%", "nominal": 1, "direction": "above", "warn": 5, "crit": 10, "noise_pct": 4, "resolution": 0.01, "isa": "WIT", "deadband_pct": 8},
+            {"key": "screw_count", "label": "Vissages réalisés (cumul)", "unit": "vissages", "nominal": 409000, "prio": 2, "model": {"type": "counter", "per_vehicle": 8}}
+          ],
+          "tor": [
+            {"key": "torque_ok", "label": "Serrage conforme", "normal": true, "severity": "warning", "isa": "XS"}
+          ]
+        },
+        {
+          "id": "engines",
+          "label": "Approvisionnement groupes motopropulseurs",
+          "analog": [
+            {"key": "engine_stock", "label": "Stock de groupes motopropulseurs", "unit": "min", "nominal": 60, "direction": "below", "warn": 25, "crit": 10, "prio": 2, "model": {"type": "stock", "per_min": 1, "reorder_at": 35, "refill": 30}}
+          ]
+        }
+      ]
+    },
+    "qc": {
+      "machines": [
+        {
+          "id": "geometry",
+          "label": "Contrôle géométrique",
+          "analog": [
+            {"key": "geometry_dev", "label": "Écart jeu et affleurement (max vs consigne)", "unit": "mm", "nominal": 0.25, "direction": "above", "warn": 0.5, "crit": 0.8, "prio": 2, "model": {"type": "noise", "pct": 12, "hold": 5}, "resolution": 0.01}
+          ]
+        },
+        {
+          "id": "rollers",
+          "label": "Banc à rouleaux",
+          "analog": [
+            {"key": "roller_fail", "label": "Échecs au banc à rouleaux", "unit": "%", "nominal": 0.5, "direction": "above", "warn": 1.5, "crit": 3, "prio": 2, "model": {"type": "noise", "pct": 20, "hold": 10}},
+            {"key": "roller_speed", "label": "Vitesse simulée au banc", "unit": "km/h", "nominal": 60, "prio": 2, "model": {"type": "load", "idle": 0, "full": 60, "pct": 15}}
+          ],
+          "tor": [
+            {"key": "roller_running", "label": "Banc à rouleaux en rotation", "signal": true, "model": {"type": "pulse", "p": 0.7}}
+          ]
+        },
+        {
+          "id": "leak",
+          "label": "Test d'étanchéité",
+          "analog": [
+            {"key": "leak_fail", "label": "Échecs au test d'étanchéité", "unit": "%", "nominal": 0.8, "direction": "above", "warn": 2, "crit": 4, "prio": 2, "model": {"type": "noise", "pct": 20, "hold": 10}}
+          ],
+          "tor": [
+            {"key": "leak_test_ok", "label": "Dernier test d'étanchéité conforme", "normal": true, "severity": "warning", "isa": "XS"},
+            {"key": "spray_on", "label": "Rampe d'aspersion active", "signal": true, "model": {"type": "pulse", "p": 0.5}}
+          ]
+        },
+        {
+          "id": "rework",
+          "label": "Retouches",
+          "analog": [
+            {"key": "first_pass", "label": "Taux de conformité au premier passage", "unit": "%", "nominal": 96, "direction": "below", "warn": 92, "crit": 88, "model": {"type": "noise", "pct": 1, "hold": 10}},
+            {"key": "rework_queue", "label": "File de retouches", "unit": "véh", "nominal": 4, "direction": "above", "warn": 10, "crit": 20, "model": {"type": "noise", "abs": 2, "hold": 10, "min": 0, "decimals": 0}}
+          ],
+          "enum": [
+            {"key": "inspection_level", "label": "Niveau de contrôle", "unit": "-", "nominal": "normal", "editable": true, "values": {"normal": "normal", "reinforced": "renforcé"}}
+          ]
+        }
+      ]
+    }
+  },
+  "derived_tor": [
+    {
+      "id": "weld.flow_ok",
+      "source": "weld.water_flow",
+      "op": ">=",
+      "value": 5
+    },
+    {
+      "id": "marry.torque_ok",
+      "source": "marry.torque_dev",
+      "op": "<=",
+      "value": 10
+    }
+  ],
+  "deadband_pct": {
+    "_comment": "Bande morte de retour à la normale (EEMUA 191, repris par ISA-18.2) : % du seuil, par unité.",
+    "L/min": 5,
+    "m/s": 5,
+    "°C": 1,
+    "bar": 2,
+    "Pa": 2,
+    "%": 2,
+    "default": 2
+  },
+  "resolution": {
+    "_comment": "Résolution d'affichage des capteurs par unité (valeur arrondie à ce pas).",
+    "°C": 0.1,
+    "L/min": 0.1,
+    "bar": 0.1,
+    "kA": 0.01,
+    "kN": 0.01,
+    "A": 0.1,
+    "V": 1,
+    "mm/s": 0.01,
+    "m/s": 0.01,
+    "Pa": 1,
+    "t": 1,
+    "µS/cm": 1,
+    "mm": 0.01,
+    "%": 0.1,
+    "s": 0.1,
+    "h": 0.01,
+    "min": 0.1,
+    "m/min": 0.1,
+    "km/h": 0.1,
+    "ms": 0.1,
+    "coups/min": 0.1
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "_comment": "Liste fermée des actions de l'agent. Tout autre type est refusé. Bornes vérifiées par le moteur.",
+  "stop_station": {
+    "label": "Arrêter un poste",
+    "requires_approval": true,
+    "params": {
+      "station": {"type": "station"},
+      "duration_min": {"type": "number", "min": 1, "max": 240}
+    }
+  },
+  "set_capacity": {
+    "label": "Limiter la cadence d'un poste",
+    "requires_approval": true,
+    "params": {
+      "station": {"type": "station"},
+      "capacity_vph": {"type": "number", "min_pct_nominal": 50, "max_pct_nominal": 100},
+      "duration_min": {"type": "number", "min": 1, "max": 480, "optional": true}
+    }
+  },
+  "set_target_increase": {
+    "label": "Changer l'augmentation de cadence",
+    "requires_approval": true,
+    "params": {
+      "pct": {"type": "number", "min": 0, "max": 20}
+    }
+  },
+  "schedule_repair": {
+    "label": "Planifier une réparation",
+    "requires_approval": true,
+    "params": {
+      "station": {"type": "station"},
+      "at_min": {"type": "minute", "optional": true, "default": "now", "max_ahead": 480},
+      "duration_min": {"type": "number", "min": 5, "max": 120}
+    }
+  },
+  "schedule_maintenance": {
+    "label": "Planifier une maintenance préventive",
+    "requires_approval": true,
+    "cost_eur": 5000,
+    "params": {
+      "station": {"type": "station"},
+      "at_min": {"type": "minute", "optional": true, "default": "next_break", "max_ahead": 480},
+      "duration_min": {"type": "number", "min": 5, "max": 60, "optional": true, "default": 15}
+    }
+  },
+  "escalate": {
+    "label": "Escalader au rôle suivant",
+    "requires_approval": false,
+    "params": {
+      "reason": {"type": "text", "optional": true, "max_len": 300}
+    }
+  }
+}

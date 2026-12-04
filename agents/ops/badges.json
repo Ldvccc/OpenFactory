@@ -1,0 +1,6 @@
+[
+  {"id": "B-MAINT-1", "name": "Technicien maintenance", "role": "maintenance", "station": "ferrage"},
+  {"id": "B-LOG-1", "name": "Approvisionneur", "role": "logistique", "station": "magasin"},
+  {"id": "B-QUAL-1", "name": "Technicien qualite", "role": "qualite", "station": "peinture"},
+  {"id": "B-PROD-1", "name": "Chef de ligne", "role": "production", "station": "montage"}
+]
