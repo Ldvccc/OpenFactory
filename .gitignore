@@ -1,3 +1,4 @@
+# Python (backend)
 __pycache__/
 *.pyc
 .pytest_cache/
@@ -6,3 +7,14 @@ backend/.twin/
 
 # Export vivant réécrit par le moteur (voir shared/factory_state.example.json)
 shared/factory_state.json
+
+# Node / Next.js (front-viz)
+node_modules
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Configuration locale (ne pas versionner ; partir de .env.local.example)
+.env.local
+.env*.local

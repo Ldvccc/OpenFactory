@@ -1,0 +1,112 @@
+{
+  "description": "Tampons (buffers) entre postes — détermine la criticité dynamique d'une panne",
+  "version": "3.0",
+  "updated_at": "2026-12-04T06:00:00Z",
+  "note": "Un tampon plein = le poste amont peut continuer à produire malgré une panne aval. Un tampon vide = arrêt immédiat de toute la ligne.",
+
+  "buffers": [
+    {
+      "id": "BUF_1_2",
+      "entre": ["P1_EMBOUTISSAGE", "P2_FERRAGE"],
+      "capacite_max_veh": 120,
+      "niveau_actuel_veh": 80,
+      "niveau_initial_veh": 80,
+      "seuil_alerte_bas_veh": 20,
+      "seuil_critique_bas_veh": 5,
+      "seuil_alerte_haut_veh": 110,
+      "autonomie_min_si_panne_aval": 64,
+      "autonomie_min_si_panne_amont": 73,
+      "note": "Grand tampon — panne au ferrage n'est pas immédiatement critique pour l'emboutissage"
+    },
+    {
+      "id": "BUF_2_3",
+      "entre": ["P2_FERRAGE", "P3_PEINTURE"],
+      "capacite_max_veh": 30,
+      "niveau_actuel_veh": 12,
+      "niveau_initial_veh": 12,
+      "seuil_alerte_bas_veh": 5,
+      "seuil_critique_bas_veh": 2,
+      "seuil_alerte_haut_veh": 28,
+      "autonomie_min_si_panne_aval": 11,
+      "autonomie_min_si_panne_amont": 19,
+      "note": "Tampon moyen — panne peinture donne ~11 min avant que le ferrage doive ralentir"
+    },
+    {
+      "id": "BUF_3_4",
+      "entre": ["P3_PEINTURE", "P4_HABILLAGE"],
+      "capacite_max_veh": 40,
+      "niveau_actuel_veh": 15,
+      "niveau_initial_veh": 15,
+      "seuil_alerte_bas_veh": 5,
+      "seuil_critique_bas_veh": 2,
+      "seuil_alerte_haut_veh": 38,
+      "autonomie_min_si_panne_aval": 14,
+      "autonomie_min_si_panne_amont": 24,
+      "note": "Tampon confortable — peinture longue à redémarrer, ce tampon est stratégique"
+    },
+    {
+      "id": "BUF_4_5",
+      "entre": ["P4_HABILLAGE", "P5_MARIAGE"],
+      "capacite_max_veh": 8,
+      "niveau_actuel_veh": 2,
+      "niveau_initial_veh": 2,
+      "seuil_alerte_bas_veh": 2,
+      "seuil_critique_bas_veh": 1,
+      "seuil_alerte_haut_veh": 7,
+      "autonomie_min_si_panne_aval": 2,
+      "autonomie_min_si_panne_amont": 8,
+      "note": "TAMPON CRITIQUE — quasi vide, panne au mariage bloque l'habillage en < 2 min"
+    },
+    {
+      "id": "BUF_5_6",
+      "entre": ["P5_MARIAGE", "P6_CONTROLE_QUALITE"],
+      "capacite_max_veh": 5,
+      "niveau_actuel_veh": 1,
+      "niveau_initial_veh": 1,
+      "seuil_alerte_bas_veh": 1,
+      "seuil_critique_bas_veh": 0,
+      "seuil_alerte_haut_veh": 4,
+      "autonomie_min_si_panne_aval": 1,
+      "autonomie_min_si_panne_amont": 5,
+      "note": "TAMPON CRITIQUE — mariage est le goulot (60 vph), presque aucune marge"
+    }
+  ],
+
+  "regle_criticite_dynamique": {
+    "description": "La criticité d'une panne dépend du tampon disponible, pas seulement de la position dans la chaîne",
+    "bloquant_immediat": "tampon aval < seuil_critique_bas OU poste = goulot",
+    "bloquant_court_terme": "autonomie_min_si_panne_aval < 15 min",
+    "non_bloquant": "autonomie_min_si_panne_aval >= 15 min",
+    "exemple": "Panne à P2_FERRAGE avec BUF_1_2 à 80 veh = 64 min d'autonomie = NON BLOQUANT immédiat"
+  },
+
+  "stocks_composants": [
+    {
+      "id": "STOCK_BOBINES",
+      "nom": "Stock bobines d'acier",
+      "poste_client": "P1_EMBOUTISSAGE",
+      "variable_associee": "stamp.coil_stock",
+      "niveau_actuel_h": 8,
+      "seuil_alerte_h": 3,
+      "seuil_critique_h": 1
+    },
+    {
+      "id": "STOCK_SIEGES",
+      "nom": "Stock sièges bord de ligne",
+      "poste_client": "P4_HABILLAGE",
+      "variable_associee": "trim.seat_stock",
+      "niveau_actuel_min": 45,
+      "seuil_alerte_min": 15,
+      "seuil_critique_min": 5
+    },
+    {
+      "id": "STOCK_MOTEURS",
+      "nom": "Stock groupes motopropulseurs",
+      "poste_client": "P5_MARIAGE",
+      "variable_associee": "marry.engine_stock",
+      "niveau_actuel_min": 60,
+      "seuil_alerte_min": 25,
+      "seuil_critique_min": 10
+    }
+  ]
+}
