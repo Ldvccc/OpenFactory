@@ -105,26 +105,6 @@
           ],
         },
       },
-      "of-machines": {
-        name: "of-machines",
-        description: "Open Factory : agent Machines (Antoine), état des 6 postes et criticité dynamique",
-        workspace: "{{WS_ROOT}}/of-machines",
-        identity: { name: "Agent Machines", emoji: "🔧", theme: "factuel, chiffré, bref" },
-        model: "anthropic/claude-sonnet-5-5",
-        skills: ["etat-machines", "factory-twin"],
-        subagents: { allowAgents: [] },
-        tools: {
-          exec: { security: "allowlist", ask: "off" },
-          // OpenFactory agents may message each other (sessions_send), and only each other.
-          agentToAgent: { send: ["of-chief", "of-market", "of-critic", "of-coach", "of-machines"] },
-          deny: [
-            "browser", "canvas", "computer", "mobile_ui", "nodes", "gateway", "automations",
-            "github_publish", "openclaw", "plugins", "secrets", "message", "conversations_send",
-            "conversations_turn", "file_fetch", "dir_fetch", "portal", "theme", "tts",
-            "talk_voice", "web_fetch", "web_search", "process", "sessions_spawn",
-          ],
-        },
-      },
     },
   },
 
