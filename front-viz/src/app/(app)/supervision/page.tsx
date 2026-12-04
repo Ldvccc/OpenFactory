@@ -4,13 +4,20 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import FactorySynoptic from "@/components/FactorySynoptic";
 import StationPanel from "@/components/StationPanel";
+import MachinePanel from "@/components/MachinePanel";
 import KpiBar from "@/components/KpiBar";
 import DecisionPanel from "@/components/DecisionPanel";
 import AgentJournal from "@/components/AgentJournal";
+import AgentCenter from "@/components/AgentCenter";
+import HardwareCard from "@/components/HardwareCard";
 import StatusLegend from "@/components/StatusLegend";
 import ViewErrorBoundary, { webglAvailable } from "@/components/factory3d/ViewErrorBoundary";
+import { IconChevronDown, IconChevronRight, IconExpand, IconFactory } from "@/components/icons";
 import { useTwinData } from "@/lib/TwinProvider";
 import ImpactPanel from "@/components/ImpactPanel";
+import { useOps } from "@/lib/useOps";
+import { STATIONS } from "@/lib/stations";
+import { machineLabel, machineSpec } from "@/lib/machines";
 
 // three.js lit `window` : la scène n'est chargée que dans le navigateur.
 const Factory3D = dynamic(() => import("@/components/factory3d/Factory3D"), {
@@ -20,22 +27,26 @@ const Factory3D = dynamic(() => import("@/components/factory3d/Factory3D"), {
 
 type View = "3d" | "2d";
 const VIEW_KEY = "front-viz.view";
+const CENTER_KEY = "front-viz.supervision-open";
 
 // Vue initiale : ?view=2d|3d > préférence mémorisée > 3D si WebGL disponible.
 // Lue une seule fois dans le navigateur (null au rendu serveur).
-let initialViewCache: { view: View; notice: string | null } | null = null;
+let initialViewCache: { view: View; notice: string | null; centerOpen: boolean } | null = null;
 function readInitialView() {
   if (!initialViewCache) {
     const fromUrl = new URLSearchParams(window.location.search).get("view");
     let pref: string | null = null;
+    let center: string | null = null;
     try {
       pref = localStorage.getItem(VIEW_KEY);
+      center = localStorage.getItem(CENTER_KEY);
     } catch {}
     const wanted: View = fromUrl === "2d" || fromUrl === "3d" ? fromUrl : pref === "2d" ? "2d" : "3d";
+    const centerOpen = center !== "0";
     initialViewCache =
       wanted === "3d" && !webglAvailable()
-        ? { view: "2d", notice: "WebGL indisponible sur cette machine : affichage de la vue 2D." }
-        : { view: wanted, notice: null };
+        ? { view: "2d", notice: "WebGL indisponible sur cette machine : affichage de la vue 2D.", centerOpen }
+        : { view: wanted, notice: null, centerOpen };
   }
   return initialViewCache;
 }
@@ -43,13 +54,19 @@ const noSubscribe = () => () => {};
 
 export default function SupervisionPage() {
   const { state, events, actions } = useTwinData();
-  const [selected, setSelected] = useState<string | null>(null);
+  const { ops, opsEvents } = useOps();
+  // Niveau de navigation : usine (rien), poste, ou machine d'un poste.
+  const [nav, setNav] = useState<{ station: string | null; machine: string | null }>({ station: null, machine: null });
+  const selected = nav.station;
+  const selectedMachine = nav.machine;
   const initial = useSyncExternalStore(noSubscribe, readInitialView, () => null);
   const [chosenView, setView] = useState<View | null>(null);
   const [chosenNotice, setNotice] = useState<string | null | undefined>(undefined);
+  const [chosenCenterOpen, setCenterOpen] = useState<boolean | null>(null);
   const [resetKey, setResetKey] = useState(0);
   const view = chosenView ?? initial?.view ?? null;
   const notice = chosenNotice === undefined ? (initial?.notice ?? null) : chosenNotice;
+  const centerOpen = chosenCenterOpen ?? initial?.centerOpen ?? true;
 
   const chooseView = useCallback((v: View) => {
     setView(v);
@@ -59,43 +76,69 @@ export default function SupervisionPage() {
     } catch {}
   }, []);
 
+  const toggleCenter = useCallback(() => {
+    const next = !centerOpen;
+    setCenterOpen(next);
+    try {
+      localStorage.setItem(CENTER_KEY, next ? "1" : "0");
+    } catch {}
+  }, [centerOpen]);
+
   const fallbackTo2d = useCallback((reason: string) => {
     setView("2d");
     setNotice(`Rendu 3D interrompu (${reason}) : repli automatique sur la vue 2D.`);
   }, []);
 
+  // Navigation usine → poste → machine.
+  const selectStation = useCallback((id: string | null) => setNav({ station: id, machine: null }), []);
+  const selectMachine = useCallback((station: string, machine: string) => setNav({ station, machine }), []);
   const overview = useCallback(() => {
-    setSelected(null);
+    selectStation(null);
     setResetKey((k) => k + 1);
-  }, []);
+  }, [selectStation]);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSelected(null);
+    // Échap remonte d'un niveau : machine → poste → usine.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setNav((n) => (n.machine ? { ...n, machine: null } : { station: null, machine: null }));
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   const live = state?.source === "live";
+  const station = STATIONS.find((s) => s.id === selected) ?? null;
+  const spec = selected && selectedMachine ? machineSpec(selected, selectedMachine) : undefined;
 
   return (
-    <div className="flex min-h-full flex-col bg-canvas text-ink lg:h-full">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-4">
-        <div className="flex items-center gap-3">
+    <div className="flex min-h-full flex-col bg-[#f4f5f8] text-[#0c0c10] lg:h-full">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e6e6ea] bg-white px-4 py-2">
+        <div className="flex flex-wrap items-center gap-3">
           <div>
-            <p className="eyebrow">Jumeau numérique · ligne d&apos;assemblage</p>
-            <h1 className="mt-1 text-xl font-semibold tracking-tight">Supervision</h1>
+            <h1 className="flex items-center gap-2 text-base font-semibold leading-tight text-[#1c1de6]">
+              OpenFactory
+              <span className="border border-[#1c1de6]/30 px-1.5 py-0.5 font-mono text-[10px] font-normal uppercase tracking-wider">
+                Open source
+              </span>
+            </h1>
+            <p className="text-[11px] text-slate-500">Supervision · jumeau numérique de la ligne d&apos;assemblage</p>
           </div>
           <span
-            className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${
-              live ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"
+            className={`border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide ${
+              live ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-amber-200 bg-amber-50 text-amber-800"
             }`}
-            title={
-              live
-                ? "Données issues du jumeau (simulation en direct)."
-                : "Aucun jumeau joignable : données générées localement par le front."
-            }
+            title={live ? "Données issues du jumeau (simulation en direct)." : "Aucun jumeau joignable : données générées localement."}
           >
-            {live ? "● Jumeau connecté · simulation en direct" : "● Mode démo · données générées localement"}
+            {live ? "● Jumeau connecté · simulation" : "● Mode démo · données locales"}
+          </span>
+          <span
+            className={`border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide ${
+              ops?.reachable ? "border-indigo-200 bg-indigo-50 text-indigo-800" : "border-slate-200 bg-slate-50 text-slate-500"
+            }`}
+            title="Service ops des agents (marché, badges, tâches), port 8001"
+          >
+            {ops?.reachable ? "● Agents ops connectés" : "○ Agents ops N/A"}
           </span>
           <span className="text-[11px] tabular-nums text-slate-500">
             t = {state?.t ?? 0} min
@@ -105,7 +148,7 @@ export default function SupervisionPage() {
           </span>
           {state?.clock?.paused && state.clock.pauseReason === "auto" && (
             <span
-              className="max-w-md truncate rounded-full bg-acid/25 px-2.5 py-1 text-[11px] font-medium text-acid-deep"
+              className="max-w-md truncate border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-800"
               title={state.clock.pauseEvent ?? undefined}
             >
               ⏸ Horloge figée : l&apos;agent analyse
@@ -115,16 +158,14 @@ export default function SupervisionPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5" role="group" aria-label="Type de vue">
+          <div className="inline-flex border border-slate-200 bg-slate-50 p-0.5" role="group" aria-label="Type de vue">
             {(["3d", "2d"] as const).map((v) => (
               <button
                 key={v}
                 type="button"
                 onClick={() => chooseView(v)}
                 aria-pressed={view === v}
-                className={`rounded-md px-3 py-1 text-xs font-medium ${
-                  view === v ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"
-                }`}
+                className={`px-3 py-1 text-xs font-medium ${view === v ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"}`}
               >
                 {v === "3d" ? "Vue 3D" : "Vue 2D (repli)"}
               </button>
@@ -132,13 +173,12 @@ export default function SupervisionPage() {
           </div>
           <button
             type="button"
-            onClick={() =>
-              document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()
-            }
-            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-600 hover:bg-slate-50"
+            onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())}
+            className="border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50"
             title="Plein écran"
+            aria-label="Plein écran"
           >
-            ⛶
+            <IconExpand />
           </button>
         </div>
       </header>
@@ -147,48 +187,64 @@ export default function SupervisionPage() {
         <KpiBar state={state} />
       </div>
 
-      <main className="grid flex-1 grid-cols-1 gap-3 p-4 pt-3 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]">
-        <div className="relative h-[60vh] min-h-[420px] overflow-hidden rounded-xl border border-slate-200 bg-white lg:h-auto">
+      <main className="grid flex-1 grid-cols-1 gap-3 p-4 pt-3 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_minmax(340px,410px)]">
+        <div className="relative h-[62vh] min-h-[440px] overflow-hidden border border-slate-200 bg-white lg:h-auto">
           {view === "3d" && (
             <ViewErrorBoundary onError={fallbackTo2d}>
               <Factory3D
                 state={state}
                 selectedId={selected}
-                onSelect={setSelected}
+                selectedMachine={selectedMachine}
+                onSelect={selectStation}
+                onSelectMachine={selectMachine}
                 resetKey={resetKey}
                 onContextLost={() => fallbackTo2d("contexte WebGL perdu")}
               />
             </ViewErrorBoundary>
           )}
           {view === "2d" && (
-            <div className={`h-full overflow-auto px-4 pb-4 ${notice || selected ? "pt-16" : "pt-4"}`}>
-              <FactorySynoptic state={state} selectedId={selected} onSelect={setSelected} />
+            <div className={`h-full overflow-auto px-4 pb-4 ${notice || selected ? "pt-16" : "pt-12"}`}>
+              <FactorySynoptic state={state} selectedId={selected} onSelect={selectStation} />
             </div>
           )}
 
+          {/* Fil d'Ariane : usine › poste › machine */}
           <div className="pointer-events-none absolute left-3 top-3 z-30 flex flex-col items-start gap-2">
-            <div className="pointer-events-auto flex gap-2">
-              {selected && (
-                <button
-                  type="button"
-                  onClick={overview}
-                  className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white shadow hover:bg-slate-700"
-                >
-                  ← Vue d&apos;ensemble
-                </button>
+            <nav className="pointer-events-auto flex items-center gap-1 border border-slate-200 bg-white/95 px-2 py-1 text-xs shadow-sm" aria-label="Fil d'Ariane">
+              <button type="button" onClick={overview} className={`flex items-center gap-1 ${station ? "text-[#1c1de6] hover:underline" : "font-semibold text-slate-900"}`}>
+                <IconFactory className="size-3.5" /> Usine
+              </button>
+              {station && (
+                <>
+                  <IconChevronRight className="size-3 text-slate-400" />
+                  <button
+                    type="button"
+                    onClick={() => selectStation(station.id)}
+                    className={spec ? "text-[#1c1de6] hover:underline" : "font-semibold text-slate-900"}
+                  >
+                    {station.order}. {station.name}
+                  </button>
+                </>
+              )}
+              {spec && (
+                <>
+                  <IconChevronRight className="size-3 text-slate-400" />
+                  <span className="max-w-[220px] truncate font-semibold text-slate-900">{machineLabel(state, spec)}</span>
+                </>
               )}
               {view === "3d" && (
                 <button
                   type="button"
                   onClick={() => setResetKey((k) => k + 1)}
-                  className="rounded-lg border border-slate-200 bg-white/95 px-3 py-1.5 text-xs text-slate-700 shadow-sm hover:bg-white"
+                  className="ml-2 border-l border-slate-200 pl-2 text-slate-500 hover:text-slate-900"
+                  title="Réinitialiser la caméra"
                 >
-                  Réinitialiser la caméra
+                  Recadrer
                 </button>
               )}
-            </div>
+            </nav>
             {notice && (
-              <div className="pointer-events-auto max-w-md rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 shadow-sm">
+              <div className="pointer-events-auto max-w-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 shadow-sm">
                 {notice}
               </div>
             )}
@@ -199,24 +255,53 @@ export default function SupervisionPage() {
           </div>
 
           {selected && (
-            <aside className="absolute bottom-3 right-3 top-3 z-40 w-[min(400px,calc(100%-1.5rem))] overflow-y-auto rounded-xl border border-slate-200 bg-white/97 p-4 shadow-xl backdrop-blur">
-              <StationPanel
-                stationId={selected}
-                state={state}
-                events={events}
-                actions={actions}
-                onClose={() => setSelected(null)}
-              />
+            <aside className="panel-in absolute bottom-3 right-3 top-3 z-40 w-[min(410px,calc(100%-1.5rem))] overflow-y-auto border border-slate-200 bg-white/97 p-4 shadow-xl backdrop-blur">
+              {spec ? (
+                <MachinePanel
+                  key={`${selected}.${selectedMachine}`}
+                  state={state}
+                  stationId={selected}
+                  machineId={selectedMachine!}
+                  onBack={() => setNav((n) => ({ ...n, machine: null }))}
+                  onClose={() => selectStation(null)}
+                />
+              ) : (
+                <StationPanel
+                  stationId={selected}
+                  state={state}
+                  events={events}
+                  actions={actions}
+                  onClose={() => selectStation(null)}
+                  onOpenMachine={(m) => selectMachine(selected, m)}
+                />
+              )}
             </aside>
           )}
         </div>
 
-        <aside className="flex min-h-[520px] flex-col gap-3 lg:min-h-0">
-          <div className="max-h-[60%] shrink-0 space-y-3 overflow-y-auto">
-            <ImpactPanel state={state} onFocusStation={setSelected} />
-            <DecisionPanel state={state} actions={actions} onFocusStation={setSelected} />
+        <aside className="flex min-h-[640px] flex-col gap-3 lg:min-h-0">
+          <div className="max-h-[40%] shrink-0 space-y-3 overflow-y-auto">
+            <ImpactPanel state={state} onFocusStation={selectStation} />
+            <DecisionPanel state={state} actions={actions} onFocusStation={selectStation} />
           </div>
-          <AgentJournal events={events} connected={live} />
+
+          <section className={`flex flex-col border border-slate-200 bg-[#f7f8fb] ${centerOpen ? "max-h-[32%] min-h-0 shrink" : "shrink-0"}`}>
+            <button type="button" onClick={toggleCenter} className="flex items-center justify-between px-3 py-2 text-left" aria-expanded={centerOpen}>
+              <span>
+                <span className="block text-sm font-semibold text-slate-900">Centre de supervision</span>
+                <span className="block font-mono text-[9px] uppercase tracking-wider text-slate-500">Agents A · B · C et hardware</span>
+              </span>
+              <IconChevronDown className={`size-4 text-slate-500 transition-transform ${centerOpen ? "" : "-rotate-90"}`} />
+            </button>
+            {centerOpen && (
+              <div className="min-h-0 space-y-2 overflow-y-auto px-2 pb-2">
+                <AgentCenter state={state} ops={ops} onOpenMachine={selectMachine} />
+                <HardwareCard state={state} ops={ops} />
+              </div>
+            )}
+          </section>
+
+          <AgentJournal events={events} opsEvents={opsEvents} connected={live} />
         </aside>
       </main>
     </div>

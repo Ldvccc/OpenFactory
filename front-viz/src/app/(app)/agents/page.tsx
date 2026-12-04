@@ -5,6 +5,7 @@ import AgentJournal from "@/components/AgentJournal";
 import { AgentAvatar } from "@/components/shell/Pixel";
 import { Card, Chip, EmptyState, PageHeader } from "@/components/ui";
 import { useTwinData } from "@/lib/TwinProvider";
+import { useOps as useOpsFeed } from "@/lib/useOps";
 import { INCIDENT_LABEL, INCIDENT_STATUS_LABEL } from "@/lib/status";
 
 // The OpenClaw team, as installed by agents/scripts/install.sh (see docs/architecture.md).
@@ -56,6 +57,7 @@ const TASK_LABEL: Record<string, string> = { sent: "envoyée", acked: "reçue", 
 export default function AgentsPage() {
   const { state, events } = useTwinData();
   const { tasks, badges } = useOps();
+  const { opsEvents } = useOpsFeed();
   const live = state?.source === "live";
   const lastChief = [...events].reverse().find((e) => e.type === "agent_log" && e.agent === "openclaw");
   const alerts = [...(state?.incidents ?? [])].reverse();
@@ -136,7 +138,7 @@ export default function AgentsPage() {
       </div>
 
       <div className="mt-4 h-[460px] px-8">
-        <AgentJournal events={events} connected={live} />
+        <AgentJournal events={events} opsEvents={opsEvents} connected={live} />
       </div>
     </div>
   );

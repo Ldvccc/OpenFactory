@@ -52,6 +52,7 @@ puis la web app ouvre quatre pages sur le même lien :
 - **`/console`** : commandes de l'astreinte (démos, vitesse, pause), variables, prévisions, flux d'événements ;
   l'instrumentation avancée de Ludo (pannes, capteurs terrain, simulation, courbes) est sur **`/backend`** ;
 - **`/supervision`** : vue 3D / 2D, KPI, panne et propagation, décision A/B/C, journal des agents ;
+- **`/planning`** : ordre de production, réglage des machines, plans chiffrés par le jumeau (outils MCP `planning_*`) ;
 - **`/agents`** : équipe d'agents OpenClaw, alertes, consignes aux badges, journal.
 
 Le serveur Next.js relaie l'API (`/api/v1`) vers le jumeau : le navigateur ne parle qu'au port 3000.

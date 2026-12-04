@@ -6,6 +6,7 @@ import pytest
 from conftest import run_shift
 from twin import Engine, TwinError
 from twin import modbus
+from twin.replay import available as replay_available
 from twin.store import Store
 
 TOKEN = "jeton-astreinte-demo"
@@ -46,6 +47,8 @@ def test_dynamic_variables_all_move(shift_trace):
     defs = eng.cfg["variable_defs"]
     for vid, d in defs.items():
         model = (d.get("model") or {}).get("type")
+        if model == "replay" and not replay_available(eng.cfg, d["dataset"]):
+            continue  # signal réel : bouge seulement si l'extrait du jeu de données est installé
         if d["type"] == "analog" and model not in (None, "const") and vid not in ("marry.cycle_time",):
             assert len(set(seen[vid])) >= 2, vid  # réagit au moins à la production et aux arrêts (résolution capteur)
         if d["type"] == "tor" and d["signal"] and vid.split(".")[1] != "run_cmd":

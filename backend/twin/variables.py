@@ -116,7 +116,7 @@ def _analog(engine, d: dict, dyn: dict):
     kind = m["type"]
     nominal = d.get("nominal")
     u = utilization(engine, d["station"])
-    if kind == "const" or nominal is None and kind not in STATEFUL:
+    if kind in ("const", "replay") or nominal is None and kind not in STATEFUL:
         return nominal
     if kind == "noise":
         v = nominal + noise_term(engine, d, nominal, m.get("pct"), m.get("abs"), m.get("hold", 1))
@@ -188,7 +188,9 @@ def compute_values(engine) -> dict:
             cap = line_mod.station_cap_vph(cfg, s, st)
             _set(vals, defs, f"{sid}.cycle_time", 3600.0 / cap if cap > 0 else None)
 
-    scenarios.apply_values(engine, vals)
+    from . import replay
+    replayed = replay.apply(engine, vals)  # mesures réelles rejouées (jeux de données publics)
+    scenarios.apply_values(engine, vals, replayed)
 
     for vid, d in defs.items():  # modèles dépendant d'autres variables (après scénarios)
         m = d.get("model") or {}

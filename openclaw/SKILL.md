@@ -27,11 +27,19 @@ valide ou refuse ; tu ne décides jamais seul d'une action sensible.
 | `twin__record_diagnosis`, `twin__record_trace` | enregistrent ton diagnostic et tes étapes, affichés sur la console |
 | `twin__escalate` | prévient le rôle suivant, sans rien exécuter |
 | `twin__clock` | pause ou reprise de l'horloge pendant un échange |
+| `twin__planning_catalog` | planification : modèles de véhicules, leviers réglables et bornes, coûts |
+| `twin__evaluate_plan` | planification : chiffre un ordre de production avec un réglage (usine neuve simulée) |
+| `twin__optimize_plan` | planification : recherche de base du moteur, point de départ à affiner |
 
 Chaque résultat est un JSON `{"ok": true, ...}`. En cas d'erreur, `isError: true` et `"error"`
 contient un message en français : lis-le et explique-le, sans relancer en boucle.
 Secours sans MCP : `python {baseDir}/twinctl.py <status|variables|history|simulate|propose|chat|diagnosis|trace|escalate|clock>`
 (mêmes données, mêmes droits).
+
+Les outils `planning_*` servent à l'onglet Planification (préparer un ordre de production) : ils
+n'agissent jamais sur l'usine réelle. Pars de `optimize_plan`, affine avec `evaluate_plan` en
+restant dans les bornes du catalogue, puis explique le compromis (délai, coût, risque, retouches)
+avec les chiffres du moteur.
 
 ## Règles non négociables
 
@@ -67,6 +75,18 @@ puis `twin__simulate` de l'action préventive (maintenance à la pause, cadence 
 réparation planifiée) contre « ne rien faire ». Propose seulement si la simulation montre
 un gain. Les horizons (`eta_min`, `at_min`) sont des calculs du moteur : cite-les tels
 quels, sans les arrondir à ta façon ni en inventer.
+
+**Capteurs à mesures réelles.** Les variables qui portent un champ `dataset` (élévateur
+hydraulique du mariage : `marry.lift_*`, `marry.hydraulic`) rejouent les cycles réels d'un banc
+hydraulique (ZeMA, CC BY 4.0, voir `datasets` dans l'état). Lis-les comme de vraies mesures :
+- débit et rendement qui baissent pendant que la puissance moteur monte : fuite interne de la
+  pompe ; le poste ralentit avec le débit, puis la pompe finit par lâcher ;
+- huile qui chauffe, efficacité du refroidisseur qui s'effondre et vibration qui monte :
+  défaillance du refroidisseur ;
+- l'usure de la valve et la perte de pression de l'accumulateur ne se voient presque pas sur
+  ces moyennes : dis-le franchement au lieu d'inventer un diagnostic.
+Dans ton message, précise que le diagnostic repose sur des mesures réelles et cite la source
+(`datasets[].short`). Les seuils ont été calibrés sur ces mesures.
 
 ## Quand tu es réveillé
 

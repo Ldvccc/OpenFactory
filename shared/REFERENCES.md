@@ -11,6 +11,52 @@ valeur porte l'un de ces statuts :
 
 Les valeurs vivent dans `backend/twin/config/variables.json`.
 
+## Équipements de référence et mesures réelles
+
+Chaque machine du jumeau est rattachée à un **équipement de référence du marché**, avec ses
+caractéristiques constructeur publiques et leurs sources (`backend/twin/config/equipment.json`,
+visibles dans la fiche poste et la page Backend). Exemples :
+- presses Schuler MSP-2000 et AIDA ;
+- robots ABB IRB 6700 et pinces servo ABB ;
+- bols Dürr EcoBell ;
+- AMR ABB Flexley Tug T702 ;
+- visseuses Atlas Copco Tensor ;
+- mesure optique ZEISS et Hexagon ;
+- bancs Burke Porter et ROFA.
+
+Les marques sont citées comme références de calibration, pas comme le parc d'une usine précise.
+
+**Mesures réelles rejouées.** Les capteurs de l'élévateur hydraulique du mariage rejouent les
+cycles réels du banc hydraulique ZeMA (université de la Sarre, UCI / Zenodo, **CC BY 4.0**) :
+- pression, débit, puissance de pompe, température d'huile, efficacité du refroidisseur et
+  vibration, à raison d'un cycle réel de 60 s par minute simulée ;
+- une panne « données réelles » rejoue une vraie séquence de dégradation enregistrée (fuite
+  interne de la pompe, usure de la valve, accumulateur, refroidisseur) ;
+- le **débit réel qui chute ralentit l'élévateur**, donc le poste perd de la cadence ; en fin de
+  séquence, la pompe lâche et le poste s'arrête, puis la propagation s'applique.
+
+**Calibration sur les mesures réelles** (moyennes par niveau de dégradation, extrait ZeMA) :
+
+| Capteur | Sain | Seuil alerte | Seuil critique | Ce que montrent les données |
+|---|---|---|---|---|
+| Débit pompe FS1 | 6,71 L/min | < 6,60 | < 6,48 | fuite interne : 6,71 → 6,53 → 6,43 |
+| Rendement pompe SE | 59,4 % | < 58,0 | < 56,5 | fuite interne : 59,2 → 57,2 → 55,8 |
+| Puissance moteur EPS1 | 2 534 W | > 2 560 | > 2 575 | la pompe force pour compenser la fuite : 2 542 → 2 577 |
+| Huile TS1 | 36,3 °C | > 42 | > 50 | refroidisseur défaillant : 35,9 → 45,9 → 52,1 |
+| Efficacité refroidisseur CE | 47,6 % | < 35 | < 22 | refroidisseur : 47,5 → 27,4 → 19,8 |
+| Vibration VS1 | 0,55 mm/s | > 0,60 | > 0,64 | refroidisseur : 0,55 → 0,61 → 0,65 |
+
+Résultat vérifié par les tests : 8 h de fonctionnement sain réel sans aucune alarme ni
+pré-alerte ; fuite pompe et refroidisseur donnent une alerte vers 11 min, une alarme critique
+vers 22–26 min et une pré-alerte du moteur de prévision environ 20 min avant la casse. L'usure
+de la valve et la perte de pression de l'accumulateur ne laissent presque aucune trace sur les
+moyennes de cycle (elles se voient sur la dynamique haute fréquence) : ce sont de vraies
+**pannes silencieuses**, utiles pour montrer les limites d'une surveillance par seuils. Le
+ralentissement du poste suit le débit réel (−4 % au pire de la fuite), sans amplification.
+L'enchaînement des niveaux de dégradation (~35 à 50 min) est accéléré pour la démonstration.
+
+Attribution et modifications : `backend/twin/data/README.md`.
+
 ## Conventions industrielles appliquées
 
 | Pratique | Mise en œuvre | Source |

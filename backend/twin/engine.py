@@ -12,6 +12,7 @@ from . import line as line_mod
 from . import faults as faults_mod
 from . import forecast as forecast_mod
 from . import plc as plc_mod
+from . import replay as replay_mod
 from . import scenarios as scenarios_mod
 from . import variables as variables_mod
 from .config import load_config
@@ -28,6 +29,7 @@ class Engine:
         self.light = light  # mode allégé pour les simulations (pas d'historique ni d'alarmes)
         self.authorizer = authorizer  # vérifie le jeton humain (par défaut : auth.verify_token)
         self.auto_pause = auto_pause  # service temps réel : pause automatique sur réveil de l'agent
+        self.flow_only = False  # planification : flux, usure et casses seulement (pas de capteurs ni d'automates)
         if state is None:
             self.state = new_state(self.cfg)
             self.refresh()
@@ -42,7 +44,9 @@ class Engine:
         s.setdefault("sensor_overrides", {})
         s.setdefault("pause", None)
         s.setdefault("faults", [])
+        s.setdefault("replay", {})
         s.setdefault("impacts", [])
+        s.setdefault("planning", {"studies": [], "seq": 0})
         for st in s["stations"].values():
             st.pop("safety_stop", None)
             st.setdefault("interlock", None)
@@ -106,10 +110,10 @@ class Engine:
                                "event": ev["text"]}
 
     def inject_fault(self, station: str, machine: str | None = None, duration_min: float | None = None,
-                     token: str | None = None) -> dict:
+                     token: str | None = None, mode: str | None = None) -> dict:
         """Panne sur un poste ou une machine (réservé à l'humain / à l'animateur de la démo)."""
         self.require_human(token)
-        return faults_mod.inject(self, station, machine, duration_min)
+        return faults_mod.inject(self, station, machine, duration_min, mode)
 
     def repair_fault(self, fault_id: str, token: str | None = None) -> dict:
         self.require_human(token)
@@ -182,9 +186,12 @@ class Engine:
             for st in s["stations"].values():
                 st["minutes_since_maintenance"] += 1
             scenarios_mod.after_production(self)
+            replay_mod.step(self)
         s["minute"] = t + 1
         self._end_timers()
         scenarios_mod.check_failures(self)
+        if self.flow_only:
+            return
         if not self.light:
             variables_mod.step_dynamics(self)
         self.refresh()

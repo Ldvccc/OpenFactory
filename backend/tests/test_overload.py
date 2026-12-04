@@ -26,13 +26,13 @@ def test_load_and_health_variables():
     assert vals["stamp.load_pct"] == pytest.approx(88)
     assert vals["marry.health_pct"] == 100
     assert vals["marry.torque_dev"] == pytest.approx(1, abs=0.1)
-    assert vals["marry.hydraulic"] == pytest.approx(160, abs=1)
+    assert vals["marry.hydraulic"] == pytest.approx(161, abs=1.5)  # PS1 réel du banc ZeMA (~161 bar) ou nominal 160
     eng.tick(120)  # damage marry = 0.5
     vals = eng.state["variables"]
     assert eng.state["stations"]["marry"]["damage"] == pytest.approx(0.5)
     assert vals["marry.health_pct"] == pytest.approx(50)
     assert vals["marry.torque_dev"] == pytest.approx(6.5, abs=0.3)
-    assert vals["marry.hydraulic"] == pytest.approx(142.5, abs=1)
+    assert vals["marry.hydraulic"] == pytest.approx(161 - 35 * 0.5, abs=1.5)
     assert eng.state["statuses"]["marry.health_pct"] == "warning"
 
 

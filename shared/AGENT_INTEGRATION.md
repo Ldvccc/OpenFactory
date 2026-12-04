@@ -62,7 +62,7 @@ Ensuite :
 - côté jumeau, renseigner `TWIN_WAKE_URL=http://host.docker.internal:18789/hooks/wake`,
   `TWIN_WAKE_TOKEN=<jeton-hooks-dédié>` et `TWIN_WAKE_AGENT=<id agent>` (dans `.env` ou
   l'environnement du compose), puis `docker compose up -d` ;
-- vérifier avec `openclaw mcp doctor twin --probe` : 12 outils doivent apparaître sous les
+- vérifier avec `openclaw mcp doctor twin --probe` : 15 outils doivent apparaître sous les
   noms `twin__get_state`, `twin__get_forecast`, `twin__simulate`...
 
 Dès que `TWIN_WAKE_URL` est renseigné, la pause automatique s'active (`TWIN_AUTO_PAUSE=auto`) :
@@ -101,6 +101,11 @@ Ce que ça donne :
 - **`overload` à +10 %** : à la minute 181, « le mariage casserait vers la minute 261 », ce
   qui laisse le temps de proposer une maintenance à la pause de la minute 230 ; il casse
   effectivement à 260 sans action.
+
+- **panne « données réelles » sur l'élévateur du mariage** (`POST /faults` avec
+  `machine: "lift"`, `mode: "pump_leakage"`) : les capteurs rejouent la vraie fuite enregistrée
+  sur le banc ZeMA ; alerte vers 11 min, pré-alerte du seuil critique dès 12 min, critique vers 22 min, casse
+  en fin de séquence (34 cycles réels) puis propagation amont/aval.
 
 Réglages dans `backend/twin/config/line.json` : `forecast` (horizons, fenêtre, seuils de
 bruit) et `watch.digest_every_min` (0 pour désactiver).

@@ -1,0 +1,73 @@
+{
+  "_comment": "Planification de production : un ordre (modèles x quantités, délai) est simulé par le moteur avec un réglage des machines. Toutes les valeurs sont des hypothèses de démonstration, à recalibrer.",
+  "calendar": {
+    "_comment": "Postes de 8 h enchaînés (la nuit non travaillée n'est pas simulée : les en-cours restent dans les tampons). Une pause par poste.",
+    "shift_min": 480,
+    "shifts_per_day": 2,
+    "break_offset_min": 230,
+    "break_duration_min": 20,
+    "max_days": 5
+  },
+  "costs": {
+    "_comment": "€ ; heures sup = coût de la ligne entière (environ 300 opérateurs) ; pénalité par véhicule livré en retard ; retouche par véhicule non conforme ; réparation par casse (pièces et intervention, hors perte de production déjà simulée).",
+    "overtime_eur_per_min": 200,
+    "late_penalty_eur_per_veh": 1500,
+    "rework_eur_per_veh": 350,
+    "repair_eur_per_breakdown": 8000
+  },
+  "quality": {
+    "_comment": "Rendement au premier passage (FPY) : base, puis perte par point de vitesse au-dessus du nominal, poste par poste.",
+    "base_first_pass_yield_pct": 97.0,
+    "loss_pt_per_speed_pct": 0.15
+  },
+  "speed_wear": {
+    "_comment": "Survitesse d'une machine : même loi d'usure que la surcadence (excès / load_step)^2 / divisor_min par minute produite ; casse à 1.",
+    "load_step": 0.10,
+    "divisor_min": 240
+  },
+  "models": [
+    {"id": "city", "label": "Citadine thermique", "value_eur": 2500,
+     "work_content": {"stamp": 1.0, "weld": 1.0, "paint": 1.0, "trim": 1.0, "marry": 1.0, "qc": 1.0},
+     "note": "Référence de la ligne."},
+    {"id": "suv", "label": "SUV hybride", "value_eur": 4000,
+     "work_content": {"stamp": 1.05, "weld": 1.12, "paint": 1.10, "trim": 1.08, "marry": 1.08, "qc": 1.05},
+     "note": "Caisse plus grande : plus de points de soudure, plus de surface à peindre, groupe hybride plus long à marier."},
+    {"id": "ev", "label": "Berline électrique", "value_eur": 3500,
+     "work_content": {"stamp": 1.0, "weld": 1.05, "paint": 1.0, "trim": 1.05, "marry": 1.15, "qc": 1.12},
+     "note": "Mariage de la batterie plus long, tests haute tension en contrôle final."},
+    {"id": "van", "label": "Utilitaire", "value_eur": 3000,
+     "work_content": {"stamp": 1.10, "weld": 1.15, "paint": 1.18, "trim": 0.90, "marry": 1.0, "qc": 0.95},
+     "note": "Grande caisse, habillage intérieur réduit."}
+  ],
+  "levers": {
+    "rate_increase_pct": {"label": "Cadence ligne visée", "unit": "% par rapport à 60 véh/h", "min": -20, "max": 20, "step": 1, "default": 0},
+    "overtime_min": {"label": "Heures supplémentaires en fin de délai", "unit": "min", "min": 0, "max": 120, "step": 15, "default": 0},
+    "station_speed_pct": {
+      "label": "Vitesse machine",
+      "unit": "% du nominal",
+      "default": 100,
+      "step": 1,
+      "stations": {
+        "stamp": {"min": 90, "max": 110, "parameter": "Cadence presse", "nominal": 18, "unit": "coups/min", "inverse": false,
+                  "limit": "cadence maxi de la presse et des automatismes de transfert"},
+        "weld": {"min": 90, "max": 110, "parameter": "Override vitesse robots", "nominal": 100, "unit": "%", "inverse": false,
+                 "limit": "temps de soudage par point fixe : seuls les déplacements accélèrent"},
+        "paint": {"min": 95, "max": 105, "parameter": "Vitesse convoyeur cabine", "nominal": 4.5, "unit": "m/min", "inverse": false,
+                  "limit": "temps de cuisson au four et épaisseur de film imposés"},
+        "trim": {"min": 90, "max": 110, "parameter": "Vitesse de ligne habillage", "nominal": 100, "unit": "%", "inverse": false,
+                 "limit": "charge des opérateurs (équilibrage des postes)"},
+        "marry": {"min": 90, "max": 110, "parameter": "Temps de cycle élévateur", "nominal": 60, "unit": "s", "inverse": true,
+                  "limit": "débit de la centrale hydraulique et précision d'accostage"},
+        "qc": {"min": 90, "max": 105, "parameter": "Durée de test au banc", "nominal": 55, "unit": "s", "inverse": true,
+               "limit": "durée minimale des essais réglementaires"}
+      }
+    }
+  },
+  "optimizer": {
+    "_comment": "Optimiseur de base : balayage borné et heuristique du goulot. Socle en attendant l'agent d'optimisation, qui passera par les mêmes appels (catalogue, évaluer, optimiser).",
+    "rate_grid_pct": [-15, -10, -5, 0, 5, 10, 15, 20],
+    "overtime_grid_min": [0, 60, 120],
+    "max_candidates": 8,
+    "studies_kept": 10
+  }
+}

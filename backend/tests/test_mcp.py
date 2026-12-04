@@ -92,7 +92,8 @@ def test_tools_are_agent_only(base):
     _, out, _ = rpc(base, "tools/list")
     names = {t["name"] for t in out["result"]["tools"]}
     assert names == {"get_state", "get_variables", "get_history", "get_forecast", "get_events", "simulate", "propose_action",
-                     "escalate", "send_chat", "record_diagnosis", "record_trace", "clock"}
+                     "escalate", "send_chat", "record_diagnosis", "record_trace", "clock",
+                     "planning_catalog", "evaluate_plan", "optimize_plan"}
     assert not any(w in n for n in names for w in ("approve", "reject", "inject", "reset", "sensor", "tick"))
     for t in out["result"]["tools"]:
         assert t["inputSchema"]["type"] == "object" and t["description"]
@@ -180,3 +181,17 @@ def test_journal_jsonl_and_timeseries_csv(base):
     http(base, "/api/v1/tick", {"minutes": 1}, key=HUMAN)
     _, runs, _ = http(base, "/api/v1/runs", key=None)
     assert len(runs["runs"]) == 2  # un reset ouvre une nouvelle répétition
+
+
+def test_planning_tools_for_the_optimization_agent(base):
+    names = {t["name"] for t in rpc(base, "tools/list")[1]["result"]["tools"]}
+    assert {"planning_catalog", "evaluate_plan", "optimize_plan"} <= names
+    cat = call_tool(base, "planning_catalog")["structuredContent"]["catalog"]
+    assert cat["models"] and cat["levers"]["station_speed_pct"]["stations"]["marry"]["parameter"]
+    order = {"lines": [{"model": "city", "qty": 300}, {"model": "ev", "qty": 100}], "days": 1}
+    res = call_tool(base, "evaluate_plan", {"order": order, "params": {"rate_increase_pct": -5}, "label": "essai agent"})
+    assert res["structuredContent"]["result"]["params"]["rate_increase_pct"] == -5
+    code, out = http(base, "/api/v1/planning/studies")[:2]
+    assert code == 200 and out["studies"][-1]["by"] == "agent" and out["studies"][-1]["results"][0]["label"] == "essai agent"
+    code, _ = http(base, "/api/v1/planning/evaluate", {"order": order}, key=None)[:2]
+    assert code == 401  # chiffrer un plan demande un rôle (agent ou humain)

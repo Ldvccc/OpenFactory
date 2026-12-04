@@ -105,6 +105,7 @@ def build(engine, history: bool = True) -> dict:
     for vid, d in cfg["variable_defs"].items():
         item = {
             "id": vid, "tag": d["tag"], "station": d["station"], "machine": d["machine"], "machine_label": d["machine_label"],
+            "dataset": d.get("dataset"),
             "label": d["label"], "type": d["type"],
             "value": s["variables"].get(vid), "unit": d.get("unit", "-" if d["type"] != "analog" else None),
             "status": s["statuses"].get(vid), "editable": d["editable"], "safety": d["safety"], "prio": d["prio"],
@@ -177,6 +178,7 @@ def build(engine, history: bool = True) -> dict:
         "agent": s["agent"],
         "forecasts": s.get("forecasts", []),
         "faults": s.get("faults", [])[-20:],
+        "datasets": _datasets(engine),
         "impacts": s.get("impacts", []),
         "pending_action": _action_view(pending) if pending else None,
         "actions": [_action_view(a) for a in s["actions"][-20:]],
@@ -207,6 +209,16 @@ def example() -> dict:
     eng.add_chat("agent", "Alerte ferrage : débit 4,8 L/min, pince 71 °C. Cause probable : circuit bouché. "
                           "Je recommande B (0 véhicule perdu, 4 000 €). Casse estimée dans 30 min sans action.")
     return build(eng)
+
+
+def _datasets(engine) -> list:
+    from . import replay
+    out = replay.info(engine.cfg)
+    for ds in out:
+        st = engine.state.get("replay", {}).get(ds["id"], {})
+        ds["current_sequence"] = st.get("sequence", "healthy")
+        ds["position"] = st.get("pos", 0)
+    return out
 
 
 def _auto_resume_in(engine) -> int | None:
