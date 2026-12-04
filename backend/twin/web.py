@@ -105,6 +105,16 @@ class TwinAPI:
         eng = self.read()
         return {"actions": [export_mod._action_view(a) for a in eng.state["actions"]]}
 
+    def forecast(self, ctx) -> dict:
+        """Prévisions du moteur : tendances qui atteindront un seuil, casses prévues par surcadence."""
+        from . import forecast as forecast_mod
+        eng = self.read()
+        p = forecast_mod.settings(eng.cfg)
+        return {"minute": eng.minute, "forecasts": eng.state.get("forecasts", []),
+                "horizon_min": p["horizon_min"], "health_horizon_min": p["health_horizon_min"],
+                "method": f"Pente des {p['window_min']} dernières minutes projetée jusqu'au seuil ; casse prévue à partir "
+                          "du rythme d'usure actuel. Calcul du moteur, pas une estimation de l'agent."}
+
     def events(self, ctx) -> dict:
         """Journal complet de la répétition en cours (JSON Lines persistant), depuis un numéro de séquence."""
         from .store import run_folder
@@ -302,6 +312,7 @@ def build_routes(api: TwinAPI) -> list:
         ("GET", "/actions", "read", api.actions),
         ("GET", "/modbus-map", "read", api.modbus_map),
         ("GET", "/events", "read", api.events),
+        ("GET", "/forecast", "read", api.forecast),
         ("GET", "/runs", "read", api.runs),
         ("GET", r"/export/(?P<file>journal\.jsonl|timeseries\.csv)", "read", api.export_file),
         ("POST", "/simulate", "agent", api.simulate),

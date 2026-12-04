@@ -90,7 +90,7 @@ def test_transport_security(base):
 def test_tools_are_agent_only(base):
     _, out, _ = rpc(base, "tools/list")
     names = {t["name"] for t in out["result"]["tools"]}
-    assert names == {"get_state", "get_variables", "get_history", "get_events", "simulate", "propose_action",
+    assert names == {"get_state", "get_variables", "get_history", "get_forecast", "get_events", "simulate", "propose_action",
                      "escalate", "send_chat", "record_diagnosis", "record_trace", "clock"}
     assert not any(w in n for n in names for w in ("approve", "reject", "inject", "reset", "sensor", "tick"))
     for t in out["result"]["tools"]:
@@ -100,6 +100,13 @@ def test_tools_are_agent_only(base):
 def test_full_agent_loop_over_mcp(base):
     assert http(base, "/api/v1/scenarios/wear/inject", {}, key=HUMAN)[0] == 200
     assert http(base, "/api/v1/tick", {"minutes": 10}, key=HUMAN)[0] == 200
+    early = call_tool(base, "get_state")["structuredContent"]["state"]
+    assert early["clock"]["sim_minute"] == 5 and early["clock"]["pause_reason"] == "auto"  # pré-alerte
+    fc = call_tool(base, "get_forecast")["structuredContent"]["forecasts"]
+    assert {"weld.tip_temp", "weld.water_flow"} <= {f["variable"] for f in fc}
+    assert all(f["at_min"] <= 25 for f in fc)
+    http(base, "/api/v1/clock", {"mode": "resume"}, key=HUMAN)
+    assert http(base, "/api/v1/tick", {"minutes": 5}, key=HUMAN)[0] == 200
     state = call_tool(base, "get_state")
     assert not state["isError"]
     s = state["structuredContent"]["state"]
@@ -159,7 +166,7 @@ def test_journal_jsonl_and_timeseries_csv(base):
     minutes = [int(r[0]) for r in rows[1:]]
     _, st, _ = http(base, "/api/v1/state", key=None)
     end = st["state"]["clock"]["sim_minute"]  # 13 : la pause auto arrête le tick à l'alarme de la minute 10
-    assert end == 13 and minutes == list(range(0, end + 1))  # une ligne par minute, sans trou ni doublon
+    assert end == 14 and minutes == list(range(0, end + 1))  # une ligne par minute, sans trou ni doublon
     flow = rows[0].index("weld.water_flow")
     assert float(rows[11][flow]) == pytest.approx(4.8)  # minute 10
     code, raw, headers = http(base, "/api/v1/export/journal.jsonl", key=None, raw=True)

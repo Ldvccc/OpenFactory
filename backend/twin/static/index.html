@@ -67,6 +67,7 @@
   <div>
     <h2>Action en attente</h2><div id="pending" class="muted">Aucune</div>
     <h2>Options <button onclick="simulate()">Simuler</button></h2><div id="options" class="wrap muted">-</div>
+    <h2>Prévisions du moteur</h2><div class="wrap"><table id="forecasts"></table></div>
     <h2>Alarmes ouvertes</h2><div class="wrap"><table id="alarms"></table></div>
   </div>
   <div>
@@ -193,6 +194,9 @@ function render(s) {
       <div class="row"><button onclick="post('/actions/${esc(p.id)}/approve',{})">Valider</button>
       <input id="reason" placeholder="motif du refus"> <button onclick="post('/actions/${esc(p.id)}/reject',{reason:val('reason')})">Refuser</button></div>` : 'Aucune';
   }
+  $('forecasts').innerHTML = rows(['Variable','Niveau','Dans','Vers min','Pente'], s.forecasts || [], f =>
+    `<tr title="${esc(f.text)}"><td>${esc(f.variable)}</td><td>${cls(f.level === 'breakdown' ? 'critical' : f.level)}${f.level === 'breakdown' ? ' casse' : ''}</td>
+     <td class="num">~${num(f.eta_min, 0)} min</td><td class="num">${f.at_min}</td><td class="num">${num(f.slope_per_min, 2)}/min</td></tr>`);
   $('alarms').innerHTML = rows(['Id','Min','Gravité','Titre'], s.alarms, a =>
     `<tr><td>${esc(a.id)}</td><td>${a.raised_at_min}</td><td>${cls(a.severity)}</td><td>${esc(a.title)}${a.escalated ? ' <span class="warning">(escaladée)</span>' : ''}<div class="muted">${a.variables.map(esc).join(', ')}</div></td></tr>`);
   const a = s.agent;

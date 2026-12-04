@@ -62,18 +62,52 @@ Ensuite :
 - côté jumeau, renseigner `TWIN_WAKE_URL=http://host.docker.internal:18789/hooks/wake`,
   `TWIN_WAKE_TOKEN=<jeton-hooks-dédié>` et `TWIN_WAKE_AGENT=<id agent>` (dans `.env` ou
   l'environnement du compose), puis `docker compose up -d` ;
-- vérifier avec `openclaw mcp doctor twin --probe` : 11 outils doivent apparaître sous les
-  noms `twin__get_state`, `twin__simulate`...
+- vérifier avec `openclaw mcp doctor twin --probe` : 12 outils doivent apparaître sous les
+  noms `twin__get_state`, `twin__get_forecast`, `twin__simulate`...
 
 **Ne jamais donner `TWIN_HUMAN_TOKEN` à OpenClaw.** Si un client ne sait parler que stdio,
 `openclaw/twin_mcp.py` relaie stdio vers `/mcp` (mêmes variables `TWIN_URL` et
 `TWIN_AGENT_KEY`).
 
-## 4. Le cycle d'un incident
+## 4. L'agent lit en continu et anticipe
+
+L'agent peut appeler les outils **à tout moment**, pas seulement sur alarme. Le jumeau lui
+donne trois raisons de regarder :
+
+| Réveil | Quand | Horloge | Exemple |
+|---|---|---|---|
+| **Point de veille** (`digest`) | toutes les 60 min simulées, même si tout va bien | continue | 3e bloc de [`01_wake_messages.txt`](samples/01_wake_messages.txt) |
+| **Pré-alerte** (`early_warning`) | une tendance atteindra un seuil dans 20 min ou moins, ou une casse par surcadence est prévue dans 60 min ou moins | figée | 1er bloc, [`14_mcp_get_forecast.json`](samples/14_mcp_get_forecast.json) |
+| **Alarme, casse, verrouillage, décision** | le seuil est franchi, ou l'humain a tranché | figée | 2e bloc |
+
+Les prévisions sont **calculées par le moteur**, jamais par l'agent :
+- pente des 6 dernières minutes projetée jusqu'au seuil ;
+- pour la surcadence, minutes de production restantes au rythme d'usure actuel.
+
+Des garde-fous écartent les fausses pré-alertes :
+- une hausse noyée dans le bruit de la variable ;
+- la reprise après une pause ;
+- les stocks qui seront réassortis et les courants qui suivent simplement la cadence.
+
+Un poste normal sur 480 minutes ne produit aucune pré-alerte (testé). Une seule pré-alerte
+par poste réveille l'agent toutes les 10 minutes ; les suivantes sont journalisées.
+
+Ce que ça donne :
+- **`wear`** : pré-alerte à la minute 5 (« la pince atteindra 70 °C vers la minute 11 »),
+  cinq minutes avant l'alarme ;
+- **`overload` à +10 %** : à la minute 181, « le mariage casserait vers la minute 261 », ce
+  qui laisse le temps de proposer une maintenance à la pause de la minute 230 ; il casse
+  effectivement à 260 sans action.
+
+Réglages dans `backend/twin/config/line.json` : `forecast` (horizons, fenêtre, seuils de
+bruit) et `watch.digest_every_min` (0 pour désactiver).
+
+## 5. Le cycle d'un incident
 
 | # | Qui | Quoi | Format |
 |---|---|---|---|
-| 1 | jumeau | alarme à la minute 10, horloge figée, webhook vers OpenClaw | texte, [`01_wake_message.txt`](samples/01_wake_message.txt) |
+| 0 | jumeau | pré-alerte à la minute 5 (tendance), horloge figée, webhook ; l'agent lit `twin__get_forecast` et peut déjà agir | texte et JSON, [`01`](samples/01_wake_messages.txt), [`14`](samples/14_mcp_get_forecast.json) |
+| 1 | jumeau | alarme à la minute 10, horloge figée, webhook vers OpenClaw | texte, [`01_wake_messages.txt`](samples/01_wake_messages.txt) |
 | 2 | agent | `twin__get_state` puis `twin__get_variables` et `twin__get_history` | JSON, [`04`](samples/04_mcp_get_state.json), [`05`](samples/05_mcp_get_history.json) |
 | 3 | agent | `twin__record_diagnosis` (cause, confiance, preuves) | JSON |
 | 4 | agent | `twin__simulate` : options A/B/C chiffrées par le moteur | JSON, [`06`](samples/06_mcp_simulate.json) |
@@ -85,13 +119,14 @@ Ensuite :
 Sans décision de l'humain, l'horloge repart seule au bout de 120 s réelles et l'escalade
 suit son cours. L'agent peut appeler `twin__escalate`, qui n'exécute rien.
 
-## 5. Les formats
+## 6. Les formats
 
 | Donnée | Format | Où | Exemple |
 |---|---|---|---|
-| Réveil de l'agent | texte (corps webhook `{"text", "mode": "now", "agentId"}`) | jumeau vers `POST /hooks/wake` | `01_wake_message.txt` |
-| Outils de l'agent | JSON-RPC 2.0 (MCP), réponse JSON | `POST /mcp` | `02` à `08` |
-| État complet | JSON, contrat [`schema/factory_state.schema.json`](schema/factory_state.schema.json) v2.0 | `twin__get_state`, `GET /api/v1/state` | `04`, `factory_state.example.json` |
+| Réveil de l'agent | texte (corps webhook `{"text", "mode": "now", "agentId"}`) | jumeau vers `POST /hooks/wake` | `01_wake_messages.txt` |
+| Outils de l'agent | JSON-RPC 2.0 (MCP), réponse JSON | `POST /mcp` | `02` à `08`, `14` |
+| Prévisions | JSON (`kind`, `variable`, `level`, `eta_min`, `at_min`, `slope_per_min`, `text`) | `twin__get_forecast`, `GET /api/v1/forecast`, champ `forecasts` de l'état | `14_mcp_get_forecast.json` |
+| État complet | JSON, contrat [`schema/factory_state.schema.json`](schema/factory_state.schema.json) v2.1 | `twin__get_state`, `GET /api/v1/state` | `04`, `factory_state.example.json` |
 | Événements | JSON, un objet par événement | `twin__get_events`, `GET /api/v1/events?since=` | `10_engine_events.json` |
 | Journal persistant de la répétition | **JSON Lines** (une ligne = un événement) | `GET /api/v1/export/journal.jsonl` | `11_journal.jsonl` |
 | Séries temporelles | **CSV** (une ligne par minute, une colonne par variable) | `GET /api/v1/export/timeseries.csv` | `12_timeseries.csv` |
@@ -101,7 +136,7 @@ suit son cours. L'agent peut appeler `twin__escalate`, qui n'exécute rien.
 Une répétition dure du dernier reset ou de la dernière démo jusqu'au suivant.
 `GET /api/v1/runs` liste les répétitions enregistrées.
 
-## 6. Les patterns de données
+## 7. Les patterns de données
 
 **Résultat d'un outil MCP.** C'est toujours la même enveloppe. `structuredContent` porte le
 JSON et `content[0].text` le même JSON en texte :
@@ -170,6 +205,17 @@ viennent du moteur :
  "simulation": {"vehicles_lost": 0.0, "total_cost_eur": 4000, "risk": "medium"}}
 ```
 
+**Prévision** ([`14`](samples/14_mcp_get_forecast.json)), calculée par le moteur :
+
+```json
+{"kind": "trend", "variable": "weld.tip_temp", "station": "weld", "level": "warning", "value": 56.0,
+ "threshold": 70, "unit": "°C", "slope_per_min": 2.2, "eta_min": 6.4, "at_min": 11,
+ "text": "weld.tip_temp (Température de pince) atteindrait le seuil d'alerte 70 °C dans ~6 min (...)"}
+```
+
+`kind: "breakdown"` donne la casse prévue d'un poste en surcadence : `eta_min` en minutes de
+production, `at_min` en minute d'horloge (pauses comprises), avec `load_pct`.
+
 **Événement**, identique dans `get_events`, le journal JSON Lines et le flux SSE :
 
 ```json
@@ -178,6 +224,7 @@ viennent du moteur :
 ```
 
 `notify: true` marque les événements qui réveillent l'agent. Types principaux :
+- `early_warning` (pré-alerte), `digest` (point de veille) ;
 - `alarm_raised`, `alarm_worsened`, `alarm_resolved` ;
 - `breakdown`, `interlock`, `guardrail_triggered` ;
 - `approval_requested`, `action_approved`, `action_rejected` ;
@@ -191,11 +238,11 @@ minute,stamp.coil_stock,stamp.coil_diameter,...,weld.tip_temp,weld.water_flow,..
 10,7.833,1510,...,71.0,4.8,...
 ```
 
-## 7. Ce que l'agent peut et ne peut pas faire
+## 8. Ce que l'agent peut et ne peut pas faire
 
 | Peut (clé agent, outils MCP) | Ne peut pas (jeton humain uniquement) |
 |---|---|
-| lire l'état, les variables, l'historique, le journal | valider ou refuser une action |
+| lire l'état, les variables, l'historique, le journal, les prévisions, à tout moment | valider ou refuser une action |
 | simuler autant de variantes qu'il veut | injecter une panne, lancer une démo, réinitialiser |
 | proposer une action (elle reste `pending`) | forcer un capteur, avancer le temps, régler la vitesse |
 | écrire au fil, tracer, poser un diagnostic | contourner un verrouillage d'automate |
@@ -204,7 +251,7 @@ minute,stamp.coil_stock,stamp.coil_diameter,...,weld.tip_temp,weld.water_flow,..
 Ces règles sont **dans le moteur**, pas dans le prompt : sans le bon secret, l'API répond
 401 ou 403, et le serveur MCP n'expose aucun outil humain.
 
-## 8. Tester sans OpenClaw
+## 9. Tester sans OpenClaw
 
 ```bash
 K="Authorization: Bearer $TWIN_AGENT_KEY"; U=http://localhost:8080/mcp
@@ -213,7 +260,7 @@ curl -s -H "$K" -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"simulate","arguments":{}}}' $U
 ```
 
-## 9. Pistes pour la suite (côté agents)
+## 10. Pistes pour la suite (côté agents)
 
 - Persona et ton de l'agent : le skill `openclaw/SKILL.md` donne la procédure et les règles,
   le serveur MCP envoie ses consignes dans `initialize`.

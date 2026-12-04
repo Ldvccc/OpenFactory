@@ -23,9 +23,13 @@ def human(token):
 def test_service_pauses_on_alarm_and_resumes_on_decision():
     eng = Engine(authorizer=human, auto_pause=True)
     eng.inject("wear")
-    eng.tick(60)  # s'arrête de lui-même à l'alarme
+    eng.tick(60)  # s'arrête de lui-même à la pré-alerte, avant l'alarme
+    assert eng.minute == 5 and eng.state["paused"]
+    assert eng.state["pause"]["reason"] == "auto" and eng.state["pause"]["event"].startswith("Prévision")
+    eng.set_paused(False, by="human")
+    eng.tick(60)  # puis à l'alarme
     assert eng.minute == 10 and eng.state["paused"]
-    assert eng.state["pause"]["reason"] == "auto" and "Refroidissement" in eng.state["pause"]["event"]
+    assert "Refroidissement" in eng.state["pause"]["event"]
     rec = eng.propose({"id": "B"})
     assert eng.state["paused"]
     eng.approve(rec["id"], TOKEN)
@@ -70,14 +74,15 @@ def test_speed_bounds():
             eng.set_speed(bad)
 
 
-def test_runner_stops_clock_at_alarm(tmp_path):
+def test_runner_stops_clock_at_early_warning(tmp_path):
     store = Store(tmp_path, export_path=None)
     eng = Engine()
     eng.inject("wear")
     store.save(eng)
     run_loop(store, 600, 480, max_steps=30)
     eng = store.load()
-    assert eng.minute == 10 and eng.state["paused"] and eng.state["pause"]["reason"] == "auto"
+    assert eng.minute == 5 and eng.state["paused"] and eng.state["pause"]["reason"] == "auto"
+    assert eng.state["events"][-1]["type"] == "early_warning"
 
 
 @pytest.fixture

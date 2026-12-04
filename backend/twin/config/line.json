@@ -10,11 +10,27 @@
   "history_length": 60,
   "event_log_length": 200,
   "breakdown_downtime_min": 90,
+  "alarm_clear_delay_min": 3,
   "auto_pause": {
     "_comment": "Service temps réel : l'horloge se fige quand l'agent est réveillé, repart à la décision humaine ou après max_real_s secondes réelles sans suite (l'escalade reprend alors).",
     "enabled": true,
-    "events": ["alarm_raised", "alarm_worsened", "breakdown", "guardrail_triggered", "interlock", "scenario_injected", "approval_requested"],
+    "events": ["alarm_raised", "alarm_worsened", "breakdown", "guardrail_triggered", "interlock", "scenario_injected", "approval_requested", "early_warning"],
     "max_real_s": 120
+  },
+  "forecast": {
+    "_comment": "Prévisions du moteur : tendance sur window_min minutes projetée jusqu'au seuil ; pré-alerte si atteint sous horizon_min (capteurs) ou health_horizon_min (casse par surcadence). deviation_pct : écart minimal au nominal ; min_accel_ratio : pente qui s'effondre = palier ignoré ; cooldown_min : pas de répétition de la même pré-alerte.",
+    "window_min": 6,
+    "horizon_min": 20,
+    "health_horizon_min": 60,
+    "deviation_pct": 3.0,
+    "min_accel_ratio": 0.5,
+    "cooldown_min": 5,
+    "station_cooldown_min": 10,
+    "noise_sigma": 3.0
+  },
+  "watch": {
+    "_comment": "Point de veille : résumé envoyé à l'agent toutes les N minutes simulées, même sans alerte (0 = désactivé). Ne fige pas l'horloge.",
+    "digest_every_min": 60
   },
   "stations": [
     {"id": "stamp", "name": "Emboutissage", "capacity_vph": 75, "last_maintenance_h": 36},

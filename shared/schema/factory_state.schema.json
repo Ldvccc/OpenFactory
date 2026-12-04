@@ -7,7 +7,8 @@
   "required": ["schema_version", "clock", "scenario", "kpis", "stations", "buffers", "variables", "alarms",
                "context", "agent", "pending_action", "actions", "chat", "events"],
   "properties": {
-    "schema_version": {"type": "string", "enum": ["2.0"]},
+    "schema_version": {"type": "string", "enum": ["2.1"]},
+    "forecasts": {"type": "array", "items": {"$ref": "#/$defs/forecast"}, "description": "Prévisions du moteur : tendances projetées jusqu'au seuil, casse prévue par surcadence (ajout v2.1)."},
     "clock": {"$ref": "#/$defs/clock"},
     "scenario": {"$ref": "#/$defs/scenario"},
     "kpis": {"$ref": "#/$defs/kpis"},
@@ -227,6 +228,20 @@
       "type": "object", "required": ["seq", "min", "type", "text", "notify"],
       "properties": {"seq": {"type": "integer"}, "min": {"type": "integer"}, "type": {"type": "string"},
                      "text": {"type": "string"}, "notify": {"type": "boolean"}}
+    },
+    "forecast": {
+      "type": "object",
+      "required": ["kind", "variable", "station", "level", "value", "threshold", "slope_per_min", "eta_min", "at_min", "text"],
+      "properties": {
+        "kind": {"type": "string", "enum": ["trend", "breakdown"]},
+        "variable": {"type": "string"}, "station": {"$ref": "#/$defs/station_id"}, "label": {"type": "string"},
+        "level": {"type": "string", "enum": ["warning", "critical", "breakdown"]},
+        "value": {"type": "number"}, "threshold": {"type": "number"}, "unit": {"type": ["string", "null"]},
+        "slope_per_min": {"type": "number"},
+        "eta_min": {"type": "number", "minimum": 0, "description": "Minutes avant le seuil (de production pour une casse)."},
+        "at_min": {"type": "integer", "description": "Minute simulée prévue."},
+        "load_pct": {"type": "number"}, "text": {"type": "string"}
+      }
     }
   }
 }

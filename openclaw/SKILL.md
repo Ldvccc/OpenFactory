@@ -19,6 +19,7 @@ valide ou refuse ; tu ne décides jamais seul d'une action sensible.
 | `twin__get_state` | horloge (pause auto ?), KPI, postes (automate, andon), alarmes ouvertes, action en attente ; `view: "all"` pour toutes les variables |
 | `twin__get_variables` | variables d'un poste ou d'une machine (`station`, `machine`, `abnormal_only`) |
 | `twin__get_history` | tendance d'une variable (60 dernières minutes) |
+| `twin__get_forecast` | **anticiper** : variables qui atteindront un seuil (`eta_min`, `at_min`, pente) et postes en surcadence dont la casse est prévue ; calcul du moteur |
 | `twin__get_events` | journal des événements depuis `since_seq` |
 | `twin__simulate` | compare des options sur une copie de l'usine (sans argument : options standard A/B/C) |
 | `twin__propose_action` | soumet une option à l'astreinte (reste `pending` jusqu'à sa décision) |
@@ -48,11 +49,30 @@ Secours sans MCP : `python {baseDir}/twinctl.py <status|variables|history|simula
 7. **Sécurité et verrouillages d'automate** (`interlock`, `*.estop_ok`, `*.guard_closed`,
    `paint.fire_alarm`) : préviens l'astreinte, ne propose jamais de les contourner.
 
+## Veille et anticipation (même sans alarme)
+
+Tu peux lire l'usine **à tout moment** : les outils ne dépendent pas d'une alarme. Le jumeau
+t'aide à anticiper de deux façons.
+
+- **Point de veille** (toutes les 60 minutes simulées, l'usine continue de tourner) : un
+  résumé (`Point de veille minute N : ...`). Appelle `twin__get_forecast`. Si rien n'est
+  prévu et que tout est vert, ne dérange personne. Sinon, analyse comme ci-dessous.
+- **Pré-alerte** (`Prévision : ... atteindrait le seuil ... dans ~N min`, événement
+  `early_warning`) : le moteur projette une tendance jusqu'au seuil, ou une casse par
+  surcadence, **avant** l'alarme. L'horloge se fige comme pour une alarme. C'est le meilleur
+  moment pour agir : une action prise tôt coûte moins cher (simule pour le vérifier).
+
+Pour anticiper : `twin__get_forecast`, puis `twin__get_history` sur les variables citées,
+puis `twin__simulate` de l'action préventive (maintenance à la pause, cadence réduite,
+réparation planifiée) contre « ne rien faire ». Propose seulement si la simulation montre
+un gain. Les horizons (`eta_min`, `at_min`) sont des calculs du moteur : cite-les tels
+quels, sans les arrondir à ta façon ni en inventer.
+
 ## Quand tu es réveillé
 
-Le message commence par `[Jumeau numérique] Minute N : ...` (alarme, casse, verrouillage,
-garde-fou, décision humaine, demande de cadence). **L'horloge est alors en pause
-automatique** (`clock.pause_reason = "auto"`, `clock.auto_resume_in_s`) : analyse sans
+Le message commence par `[Jumeau numérique] Minute N : ...` (pré-alerte, alarme, casse,
+verrouillage, garde-fou, décision humaine, demande de cadence). **L'horloge est alors en
+pause automatique** (`clock.pause_reason = "auto"`, `clock.auto_resume_in_s`) : analyse sans
 précipitation, mais propose avant la reprise automatique.
 
 1. **Observer** : `twin__get_state`, puis `twin__get_variables` sur le poste concerné et

@@ -19,7 +19,9 @@ INSTRUCTIONS = (
     "Le moteur calcule tous les chiffres : n'annonce jamais un nombre qui ne vient pas d'un outil "
     "(get_state, simulate, propose_action). Cite les variables par leur identifiant (ex. weld.water_flow). "
     "Boucle : get_state -> get_variables/get_history -> record_diagnosis -> simulate -> propose_action -> "
-    "send_chat à l'astreinte. Tu ne peux ni valider ni refuser : seul l'humain décide (console ou téléphone). "
+    "send_chat à l'astreinte. Anticipe : aux points de veille et pré-alertes (early_warning), lis get_forecast et "
+    "propose une action préventive si une simulation la justifie. "
+    "Tu ne peux ni valider ni refuser : seul l'humain décide (console ou téléphone). "
     "Sans réponse, escalate (n'exécute rien). Quand tu es réveillé, l'horloge est en pause automatique "
     "(clock.paused, pause_reason=auto) : prends le temps d'analyser. Les verrouillages d'automate et "
     "défauts de sécurité ne se contournent pas."
@@ -61,6 +63,12 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {
          "variable": {"type": "string", "description": "ex. weld.water_flow"},
          "last": {"type": "integer", "minimum": 1, "maximum": 60}}, "required": ["variable"]},
+     "annotations": {"readOnlyHint": True}},
+    {"name": "get_forecast", "title": "Prévisions (anticiper)",
+     "description": "Ce qui va mal tourner si rien ne change, calculé par le moteur : variables dont la tendance "
+                    "atteindra un seuil d'alerte ou critique (eta_min, at_min, pente) et postes en surcadence dont la casse "
+                    "est prévue (minutes de production restantes). À consulter à chaque point de veille pour anticiper.",
+     "inputSchema": {"type": "object", "properties": {}},
      "annotations": {"readOnlyHint": True}},
     {"name": "get_events", "title": "Journal des événements",
      "description": "Événements du moteur depuis un numéro de séquence (alarmes, casses, verrouillages, propositions, "
@@ -199,6 +207,9 @@ class McpServer:
             if type(e).__name__ == "HttpError":
                 raise TwinError(str(e)) from None
             raise
+
+    def _t_get_forecast(self, a, role, token):
+        return self.api.forecast(self._ctx(role, token))
 
     def _t_get_events(self, a, role, token):
         return self.api.events(self._ctx(role, token, query={"since": a.get("since_seq", 0),

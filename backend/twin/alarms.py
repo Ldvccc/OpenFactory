@@ -67,17 +67,28 @@ def update(engine) -> None:
                        f"({', '.join(_describe(engine, v) for v in w['variables'])}).",
                        notify=True, alarm_id=alarm["id"], severity=alarm["severity"])
         else:
+            alarm.pop("clear_since", None)
             if RANK[w["severity"]] > RANK[alarm["severity"]]:
                 engine.log("alarm_worsened", f"Alarme {alarm['id']} aggravée en {w['severity']} : {w['title']} "
                            f"({', '.join(_describe(engine, v) for v in w['variables'])}).",
                            notify=True, alarm_id=alarm["id"], severity=w["severity"])
-            alarm.update(severity=w["severity"], title=w["title"], variables=w["variables"],
+            # Une alarme ouverte garde sa gravité maximale : le bruit autour d'un seuil ne la fait pas osciller.
+            severity = max(w["severity"], alarm["severity"], key=RANK.get)
+            alarm.update(severity=severity, title=w["title"], variables=sorted(set(alarm["variables"]) | set(w["variables"])),
                          owner_role=roles[s["escalation_level"]])
+    delay = engine.cfg["line"].get("alarm_clear_delay_min", 3)
     for key, alarm in open_by_key.items():
-        if key not in wanted:
-            alarm["status"] = "resolved"
-            alarm["resolved_at_min"] = engine.minute
-            engine.log("alarm_resolved", f"Alarme {alarm['id']} résolue : {alarm['title']}.", alarm_id=alarm["id"])
+        if key in wanted:
+            continue
+        if key.endswith(":process") and delay:
+            # Hystérésis : une alarme de dérive n'est résolue qu'après `delay` minutes sans anomalie.
+            since = alarm.setdefault("clear_since", engine.minute)
+            if engine.minute - since < delay:
+                continue
+        alarm.pop("clear_since", None)
+        alarm["status"] = "resolved"
+        alarm["resolved_at_min"] = engine.minute
+        engine.log("alarm_resolved", f"Alarme {alarm['id']} résolue : {alarm['title']}.", alarm_id=alarm["id"])
     # On ne garde que les 50 dernières alarmes résolues.
     resolved = [a for a in s["alarms"] if a["status"] == "resolved"]
     if len(resolved) > 50:

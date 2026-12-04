@@ -9,6 +9,7 @@ from . import actions as actions_mod
 from . import alarms as alarms_mod
 from . import auth as auth_mod
 from . import line as line_mod
+from . import forecast as forecast_mod
 from . import plc as plc_mod
 from . import scenarios as scenarios_mod
 from . import variables as variables_mod
@@ -95,6 +96,8 @@ class Engine:
         pause = self.state.get("pause")
         if self.state["paused"] and pause and pause.get("by") == "human":
             return  # pause manuelle de l'humain : on n'y touche pas
+        if self.state["paused"] and pause and pause.get("reason") == "auto" and pause.get("at_min") == self.minute:
+            return  # déjà figée cette minute : on garde le premier motif (le plus urgent)
         self.state["paused"] = True
         self.state["pause"] = {"reason": "auto", "by": "engine", "since": time.time(), "at_min": self.minute,
                                "event": ev["text"]}
@@ -195,6 +198,53 @@ class Engine:
         alarms_mod.update(self)
         alarms_mod.escalate_overdue(self)
         self._record_history()
+        self._update_forecasts()
+        self._maybe_digest()
+
+    # ================================================================== veille et anticipation
+    def _update_forecasts(self) -> None:
+        """Prévisions du moteur et pré-alertes (avant que le seuil ne soit franchi)."""
+        s = self.state
+        items = forecast_mod.compute(self)
+        s["forecasts"] = items
+        seen = s.setdefault("forecast_seen", {})
+        woke = s.setdefault("forecast_station_woke", {})
+        p = forecast_mod.settings(self.cfg)
+        for it in items:
+            key = f"{it['variable']}:{it['level']}"
+            last = seen.get(key)
+            already = it["level"] != "breakdown" and s["statuses"].get(it["variable"]) in (
+                ("warning", "critical") if it["level"] == "warning" else ("critical",))
+            if (last is None or self.minute - last > p["cooldown_min"]) and not already:
+                # Une seule pré-alerte réveille l'agent par poste et par fenêtre : les suivantes sont journalisées.
+                last_woke = woke.get(it["station"], -10_000)
+                recent = last_woke != self.minute and self.minute - last_woke <= p["station_cooldown_min"]
+                self.log("early_warning", f"Prévision : {it['text']}", notify=not recent, variable=it["variable"],
+                         level=it["level"], eta_min=it["eta_min"], at_min=it["at_min"], station=it["station"])
+                if not recent:
+                    woke[it["station"]] = self.minute
+            seen[key] = self.minute
+        for key in [k for k, m in seen.items() if self.minute - m > 60]:
+            del seen[key]
+
+    def _maybe_digest(self) -> None:
+        """Point de veille périodique : réveille l'agent même quand tout va bien (sans figer l'horloge)."""
+        every = self.cfg["line"].get("watch", {}).get("digest_every_min", 0)
+        s = self.state
+        if not every or self.minute == 0 or self.minute % every or s.get("last_digest_min") == self.minute:
+            return
+        s["last_digest_min"] = self.minute
+        k = s["kpis"]
+        alarms = [a for a in s["alarms"] if a["status"] == "open"]
+        not_green = [f"{st['name']} ({s['variables'].get(sid + '.andon')})" for sid, st in s["stations"].items()
+                     if s["variables"].get(f"{sid}.andon") not in ("green", "blue")]
+        fc = s.get("forecasts", [])
+        text = (f"Point de veille minute {self.minute} : sortie {k['output_last'] * 60:.0f} véh/h, écart "
+                f"{k['produced'] - k['reference']:+.1f} véh, {len(alarms)} alarme(s) ouverte(s), {len(fc)} prévision(s)"
+                + (f" ({'; '.join(f['variable'] + ' dans ~' + format(f['eta_min'], '.0f') + ' min' for f in fc[:3])})"
+                   if fc else "")
+                + (f". Postes à surveiller : {', '.join(not_green)}." if not_green else ". Tous les postes sont au vert."))
+        self.log("digest", text, notify=True, alarms=len(alarms), forecasts=len(fc))
 
     def _record_history(self) -> None:
         limit = self.cfg["line"]["history_length"]

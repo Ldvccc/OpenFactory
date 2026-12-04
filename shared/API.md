@@ -7,7 +7,7 @@ vérité** : le front, l'agent OpenClaw et les clients Modbus lisent tous la mê
 - Format : JSON UTF-8. Toute réponse contient `"ok": true|false` ; en cas d'erreur, `"error"`
   donne un message en français, prêt à afficher.
 - État : [`schema/factory_state.schema.json`](schema/factory_state.schema.json) (JSON Schema
-  2020-12, contrat **v2.0**). Exemple de référence :
+  2020-12, contrat **v2.1**, ajout de `forecasts`). Exemple de référence :
   [`factory_state.example.json`](factory_state.example.json) (ferrage en alerte à la minute 10,
   option B en attente de validation).
 - Types TypeScript : `npx json-schema-to-typescript shared/schema/factory_state.schema.json > factoryState.d.ts`
@@ -43,6 +43,7 @@ exemple `http://localhost:5173`).
 | `GET /actions` | `{"actions": [Action]}` (50 dernières) |
 | `GET /modbus-map` | table d'adresses Modbus (unités 1-6 = automates, 100 = ligne) |
 | `GET /stream?view=all\|summary\|full` | flux **Server-Sent Events**, voir ci-dessous |
+| `GET /forecast` | `{"minute", "forecasts": [Forecast], "horizon_min", "health_horizon_min", "method"}` : prévisions du moteur (tendances jusqu'au seuil, casses prévues) |
 | `GET /events?since=<seq>&limit=100` | `{"run_id", "events": [Event], "last_seq", "truncated"}` : journal complet de la répétition |
 | `GET /runs` | répétitions enregistrées (`run_id`, `current`, fichiers) |
 | `GET /export/journal.jsonl?run=<id>` | journal **JSON Lines** (un événement par ligne), répétition en cours par défaut |
@@ -51,8 +52,8 @@ exemple `http://localhost:5173`).
 ## MCP (agents)
 
 `POST /mcp` (hors du préfixe `/api/v1`) : serveur **Model Context Protocol** en Streamable
-HTTP (JSON-RPC 2.0), protégé par la clé agent. Il expose 11 outils agent (`get_state`,
-`get_variables`, `get_history`, `get_events`, `simulate`, `propose_action`, `escalate`,
+HTTP (JSON-RPC 2.0), protégé par la clé agent. Il expose 12 outils agent (`get_state`,
+`get_variables`, `get_history`, `get_forecast`, `get_events`, `simulate`, `propose_action`, `escalate`,
 `send_chat`, `record_diagnosis`, `record_trace`, `clock`) et aucun outil humain. Voir
 [`AGENT_INTEGRATION.md`](AGENT_INTEGRATION.md) pour la configuration OpenClaw et les formats.
 

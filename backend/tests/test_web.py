@@ -70,6 +70,9 @@ def test_roles_are_enforced(server):
 def test_wear_flow_agent_proposes_human_approves(server):
     assert call(server, "/scenarios/wear/inject", {}, key=HUMAN)[0] == 200
     code, out, _ = call(server, "/tick", {"minutes": 10}, key=HUMAN)
+    assert out["minute"] == 5  # pré-alerte : l'horloge se fige avant l'alarme
+    call(server, "/clock", {"mode": "resume"}, key=HUMAN)
+    code, out, _ = call(server, "/tick", {"minutes": 5}, key=HUMAN)
     assert out["minute"] == 10
     _, out, _ = call(server, "/state")
     assert any(a["title"] == "Refroidissement insuffisant" for a in out["state"]["alarms"])

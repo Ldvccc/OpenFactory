@@ -1,0 +1,76 @@
+{
+  "note": "Appel fait à la pré-alerte (minute 5), avant toute alarme.",
+  "request": {
+    "jsonrpc": "2.0",
+    "id": 20,
+    "method": "tools/call",
+    "params": {
+      "name": "get_forecast",
+      "arguments": {}
+    }
+  },
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 20,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "<même JSON que structuredContent, sérialisé en texte>"
+        }
+      ],
+      "structuredContent": {
+        "ok": true,
+        "minute": 5,
+        "forecasts": [
+          {
+            "kind": "trend",
+            "variable": "weld.water_flow",
+            "station": "weld",
+            "label": "Débit d'eau de refroidissement",
+            "level": "warning",
+            "value": 6.2,
+            "threshold": 5,
+            "unit": "L/min",
+            "slope_per_min": -0.36,
+            "eta_min": 3.3,
+            "at_min": 8,
+            "text": "weld.water_flow (Débit d'eau de refroidissement) atteindrait le seuil d'alerte 5 L/min dans ~3 min (valeur 6.2, pente -0.36/min)."
+          },
+          {
+            "kind": "trend",
+            "variable": "weld.tip_temp",
+            "station": "weld",
+            "label": "Température de pince",
+            "level": "warning",
+            "value": 56.0,
+            "threshold": 70,
+            "unit": "°C",
+            "slope_per_min": 2.2,
+            "eta_min": 6.4,
+            "at_min": 11,
+            "text": "weld.tip_temp (Température de pince) atteindrait le seuil d'alerte 70 °C dans ~6 min (valeur 56, pente +2.20/min)."
+          },
+          {
+            "kind": "trend",
+            "variable": "weld.bad_spots",
+            "station": "weld",
+            "label": "Taux de points non conformes",
+            "level": "warning",
+            "value": 0.8,
+            "threshold": 2,
+            "unit": "%",
+            "slope_per_min": 0.06,
+            "eta_min": 20.0,
+            "at_min": 25,
+            "text": "weld.bad_spots (Taux de points non conformes) atteindrait le seuil d'alerte 2 % dans ~20 min (valeur 0.8, pente +0.06/min)."
+          }
+        ],
+        "horizon_min": 20,
+        "health_horizon_min": 60,
+        "method": "Pente des 6 dernières minutes projetée jusqu'au seuil ; casse prévue à partir du rythme d'usure actuel. Calcul du moteur, pas une estimation de l'agent."
+      },
+      "isError": false
+    }
+  }
+}

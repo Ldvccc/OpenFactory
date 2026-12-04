@@ -19,9 +19,12 @@ UNSAFE_CMD_CHARS = re.compile(r'[&|<>^%"`]')
 
 
 def wake_message(minute: int, events: list[dict]) -> str:
-    lines = "; ".join(e["text"] for e in events)
+    lines = " ".join(e["text"] for e in events)
+    if all(e["type"] == "digest" for e in events):
+        return (f"[Jumeau numérique] {lines} Point de veille, l'usine continue de tourner : consulte get_forecast "
+                "(et get_state si besoin) et anticipe avec le skill factory-twin ; ne réponds rien si tout est normal.")
     return (f"[Jumeau numérique] Minute {minute} : {lines} "
-            "L'horloge de l'usine est en pause. Appelle l'outil get_state du serveur MCP twin "
+            "L'horloge de l'usine est en pause. Appelle l'outil get_state (et get_forecast) du serveur MCP twin "
             "et suis la procédure du skill factory-twin.")
 
 

@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.0",
+  "schema_version": "2.1",
   "clock": {
     "sim_minute": 10,
     "speed": 60,
@@ -3363,9 +3363,9 @@
       "severity": "warning",
       "title": "Refroidissement insuffisant",
       "variables": [
+        "weld.flow_ok",
         "weld.tip_temp",
-        "weld.water_flow",
-        "weld.flow_ok"
+        "weld.water_flow"
       ],
       "owner_role": "Astreinte maintenance",
       "handling": "human_approval",
@@ -3484,6 +3484,64 @@
       }
     ]
   },
+  "forecasts": [
+    {
+      "kind": "trend",
+      "variable": "weld.bad_spots",
+      "station": "weld",
+      "label": "Taux de points non conformes",
+      "level": "warning",
+      "value": 1.6,
+      "threshold": 2,
+      "unit": "%",
+      "slope_per_min": 0.16,
+      "eta_min": 2.5,
+      "at_min": 12,
+      "text": "weld.bad_spots (Taux de points non conformes) atteindrait le seuil d'alerte 2 % dans ~2 min (valeur 1.6, pente +0.16/min)."
+    },
+    {
+      "kind": "trend",
+      "variable": "weld.water_out_temp",
+      "station": "weld",
+      "label": "Température d'eau en sortie",
+      "level": "warning",
+      "value": 33.381,
+      "threshold": 35,
+      "unit": "°C",
+      "slope_per_min": 0.6144,
+      "eta_min": 2.6,
+      "at_min": 13,
+      "text": "weld.water_out_temp (Température d'eau en sortie) atteindrait le seuil d'alerte 35 °C dans ~3 min (valeur 33.381, pente +0.61/min)."
+    },
+    {
+      "kind": "trend",
+      "variable": "weld.tip_temp",
+      "station": "weld",
+      "label": "Température de pince",
+      "level": "critical",
+      "value": 71.0,
+      "threshold": 85,
+      "unit": "°C",
+      "slope_per_min": 3.0,
+      "eta_min": 4.7,
+      "at_min": 15,
+      "text": "weld.tip_temp (Température de pince) atteindrait le seuil critique 85 °C dans ~5 min (valeur 71, pente +3.00/min)."
+    },
+    {
+      "kind": "trend",
+      "variable": "weld.water_flow",
+      "station": "weld",
+      "label": "Débit d'eau de refroidissement",
+      "level": "critical",
+      "value": 4.8,
+      "threshold": 3,
+      "unit": "L/min",
+      "slope_per_min": -0.28,
+      "eta_min": 6.4,
+      "at_min": 16,
+      "text": "weld.water_flow (Débit d'eau de refroidissement) atteindrait le seuil critique 3 L/min dans ~6 min (valeur 4.8, pente -0.28/min)."
+    }
+  ],
   "pending_action": {
     "id": "act-001",
     "option_id": "B",
@@ -3608,6 +3666,54 @@
     },
     {
       "seq": 2,
+      "min": 5,
+      "type": "early_warning",
+      "text": "Prévision : weld.water_flow (Débit d'eau de refroidissement) atteindrait le seuil d'alerte 5 L/min dans ~3 min (valeur 6.2, pente -0.36/min).",
+      "notify": true,
+      "variable": "weld.water_flow",
+      "level": "warning",
+      "eta_min": 3.3,
+      "at_min": 8,
+      "station": "weld"
+    },
+    {
+      "seq": 3,
+      "min": 5,
+      "type": "early_warning",
+      "text": "Prévision : weld.tip_temp (Température de pince) atteindrait le seuil d'alerte 70 °C dans ~6 min (valeur 56, pente +2.20/min).",
+      "notify": true,
+      "variable": "weld.tip_temp",
+      "level": "warning",
+      "eta_min": 6.4,
+      "at_min": 11,
+      "station": "weld"
+    },
+    {
+      "seq": 4,
+      "min": 5,
+      "type": "early_warning",
+      "text": "Prévision : weld.bad_spots (Taux de points non conformes) atteindrait le seuil d'alerte 2 % dans ~20 min (valeur 0.8, pente +0.06/min).",
+      "notify": true,
+      "variable": "weld.bad_spots",
+      "level": "warning",
+      "eta_min": 20.0,
+      "at_min": 25,
+      "station": "weld"
+    },
+    {
+      "seq": 5,
+      "min": 6,
+      "type": "early_warning",
+      "text": "Prévision : weld.water_out_temp (Température d'eau en sortie) atteindrait le seuil d'alerte 35 °C dans ~9 min (valeur 30.783, pente +0.48/min).",
+      "notify": false,
+      "variable": "weld.water_out_temp",
+      "level": "warning",
+      "eta_min": 8.9,
+      "at_min": 15,
+      "station": "weld"
+    },
+    {
+      "seq": 6,
       "min": 10,
       "type": "alarm_raised",
       "text": "Alarme warning : Refroidissement insuffisant (weld.tip_temp = 71 °C, weld.water_flow = 4.8 L/min, weld.flow_ok = False).",
@@ -3616,7 +3722,31 @@
       "severity": "warning"
     },
     {
-      "seq": 3,
+      "seq": 7,
+      "min": 10,
+      "type": "early_warning",
+      "text": "Prévision : weld.tip_temp (Température de pince) atteindrait le seuil critique 85 °C dans ~5 min (valeur 71, pente +3.00/min).",
+      "notify": false,
+      "variable": "weld.tip_temp",
+      "level": "critical",
+      "eta_min": 4.7,
+      "at_min": 15,
+      "station": "weld"
+    },
+    {
+      "seq": 8,
+      "min": 10,
+      "type": "early_warning",
+      "text": "Prévision : weld.water_flow (Débit d'eau de refroidissement) atteindrait le seuil critique 3 L/min dans ~6 min (valeur 4.8, pente -0.28/min).",
+      "notify": false,
+      "variable": "weld.water_flow",
+      "level": "critical",
+      "eta_min": 6.4,
+      "at_min": 16,
+      "station": "weld"
+    },
+    {
+      "seq": 9,
       "min": 10,
       "type": "approval_requested",
       "text": "Action act-001 en attente de validation humaine : Ferrage à 45 véh/h puis réparation de 15 min pendant la pause.",

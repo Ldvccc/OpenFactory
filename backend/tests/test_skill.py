@@ -49,7 +49,7 @@ def test_fallback_client_matches_and_has_no_human_command():
 def test_samples_generator(tmp_path):
     from twin.samples import generate
     files = generate(tmp_path)
-    assert len(files) == 13
+    assert len(files) == 14
     for name in files:
         text = (tmp_path / name).read_text(encoding="utf-8")
         if name.endswith(".json"):

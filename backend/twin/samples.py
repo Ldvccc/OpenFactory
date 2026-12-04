@@ -76,17 +76,34 @@ def _scenario(home: Path, out: Path) -> list[str]:
         msg = {"jsonrpc": "2.0", "id": msg_id, "method": method, **({"params": params} if params is not None else {})}
         return msg, mcp.handle(msg, "agent", AGENT_KEY)
 
-    # --- l'astreinte lance la démo, l'usine tourne jusqu'à l'alarme (pause automatique)
+    # --- l'astreinte lance la démo ; l'usine tourne jusqu'à la pré-alerte (pause automatique)
     human(api.demo, {"scenario": "wear", "speed": 60})
-    eng_events = human(api.tick, {"minutes": 30})["events"]
-    alarm = [e for e in eng_events if e.get("notify")]
-    msg = wake_message(10, alarm)
-    (out / "01_wake_message.txt").write_text(
-        "# Texte reçu par l'agent au réveil (commande ou webhook OpenClaw POST /hooks/wake)\n"
-        + msg + "\n\n# Corps du webhook envoyé par le jumeau :\n"
-        + json.dumps({"text": msg, "mode": "now"}, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8", newline="\n")
-    files.append("01_wake_message.txt")
+    tick = human(api.tick, {"minutes": 30})
+    early = wake_message(tick["minute"], [e for e in tick["events"] if e.get("notify")])
+    _, fc = rpc("tools/call", {"name": "get_forecast", "arguments": {}}, 20)
+    fc_req = {"jsonrpc": "2.0", "id": 20, "method": "tools/call", "params": {"name": "get_forecast", "arguments": {}}}
+    fc["result"]["content"][0]["text"] = "<même JSON que structuredContent, sérialisé en texte>"
+    # --- l'astreinte relance l'horloge ; l'usine tourne jusqu'à l'alarme
+    human(api.clock, {"mode": "resume"})
+    tick = human(api.tick, {"minutes": 30})
+    alarm = wake_message(tick["minute"], [e for e in tick["events"] if e.get("notify")])
+    # --- point de veille : usine sans panne, une heure plus tard
+    from .engine import Engine
+    quiet = Engine()
+    quiet.tick(60)
+    digest = wake_message(60, [e for e in quiet.state["events"] if e["type"] == "digest"])
+    blocks = [("Pré-alerte (early_warning) : l'horloge se fige avant l'alarme", early),
+              ("Alarme : l'horloge se fige", alarm),
+              ("Point de veille (toutes les 60 min simulées) : l'usine continue de tourner", digest)]
+    text = "# Textes reçus par l'agent au réveil (webhook OpenClaw POST /hooks/wake, corps ci-dessous)\n\n"
+    for title, m in blocks:
+        text += f"## {title}\n{m}\n\n"
+    text += "# Corps du webhook envoyé par le jumeau (agentId si TWIN_WAKE_AGENT est défini) :\n"
+    text += json.dumps({"text": early, "mode": "now", "agentId": "<id agent>"}, ensure_ascii=False, indent=2) + "\n"
+    (out / "01_wake_messages.txt").write_text(text, encoding="utf-8", newline="\n")
+    files.append("01_wake_messages.txt")
+    save("14_mcp_get_forecast.json", {"note": "Appel fait à la pré-alerte (minute 5), avant toute alarme.",
+                                      "request": fc_req, "response": fc})
 
     req, res = rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
                                   "clientInfo": {"name": "openclaw", "version": "2026.12.2"}})

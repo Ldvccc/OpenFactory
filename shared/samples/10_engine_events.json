@@ -25,6 +25,18 @@
     },
     {
       "seq": 4,
+      "min": 5,
+      "type": "early_warning",
+      "text": "Prévision : weld.water_flow (Débit d'eau de refroidissement) atteindrait le seuil d'alerte 5 L/min dans ~3 min (valeur 6.2, pente -0.36/min).",
+      "notify": true,
+      "variable": "weld.water_flow",
+      "level": "warning",
+      "eta_min": 3.3,
+      "at_min": 8,
+      "station": "weld"
+    },
+    {
+      "seq": 9,
       "min": 10,
       "type": "alarm_raised",
       "text": "Alarme warning : Refroidissement insuffisant (weld.tip_temp = 71 °C, weld.water_flow = 4.8 L/min, weld.flow_ok = False).",
@@ -33,7 +45,7 @@
       "severity": "warning"
     },
     {
-      "seq": 5,
+      "seq": 12,
       "min": 10,
       "type": "approval_requested",
       "text": "Action act-001 en attente de validation humaine : Ferrage à 45 véh/h puis réparation de 15 min pendant la pause.",
@@ -41,7 +53,7 @@
       "action_id": "act-001"
     },
     {
-      "seq": 6,
+      "seq": 13,
       "min": 10,
       "type": "action_executed",
       "text": "Ferrage limité à 45 véh/h pendant 90 min.",
@@ -55,7 +67,7 @@
       "source": "act-001"
     },
     {
-      "seq": 7,
+      "seq": 14,
       "min": 10,
       "type": "action_scheduled",
       "text": "Réparation de Ferrage planifiée à la minute 100 (15 min).",
@@ -69,7 +81,7 @@
       "source": "act-001"
     },
     {
-      "seq": 8,
+      "seq": 15,
       "min": 10,
       "type": "cost",
       "text": "Contrôles renforcés : 4000 €.",
@@ -77,7 +89,7 @@
       "source": "act-001"
     },
     {
-      "seq": 9,
+      "seq": 16,
       "min": 10,
       "type": "action_approved",
       "text": "Action act-001 validée par l'astreinte et appliquée : Ferrage à 45 véh/h puis réparation de 15 min pendant la pause.",
@@ -85,46 +97,13 @@
       "action_id": "act-001"
     },
     {
-      "seq": 11,
-      "min": 100,
-      "type": "intervention_started",
-      "text": "Réparation de Ferrage : 15 min.",
+      "seq": 18,
+      "min": 60,
+      "type": "digest",
+      "text": "Point de veille minute 60 : sortie 60 véh/h, écart +0.0 véh, 1 alarme(s) ouverte(s), 0 prévision(s). Postes à surveiller : Ferrage (orange), Peinture (orange).",
       "notify": true,
-      "station": "weld",
-      "source": "act-001"
-    },
-    {
-      "seq": 12,
-      "min": 100,
-      "type": "capacity_restored",
-      "text": "Ferrage : fin de la limitation de cadence.",
-      "notify": false,
-      "station": "weld"
-    },
-    {
-      "seq": 13,
-      "min": 115,
-      "type": "scenario_resolved",
-      "text": "Circuit de refroidissement du ferrage réparé : variables revenues au nominal.",
-      "notify": true,
-      "scenario": "wear"
-    },
-    {
-      "seq": 14,
-      "min": 115,
-      "type": "station_restarted",
-      "text": "Ferrage : redémarrage après réparation.",
-      "notify": true,
-      "station": "weld",
-      "reason": "repair"
-    },
-    {
-      "seq": 15,
-      "min": 115,
-      "type": "alarm_resolved",
-      "text": "Alarme al-001 résolue : Refroidissement insuffisant.",
-      "notify": false,
-      "alarm_id": "al-001"
+      "alarms": 1,
+      "forecasts": 0
     }
   ]
 }

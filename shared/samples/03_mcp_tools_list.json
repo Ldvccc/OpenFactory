@@ -85,6 +85,18 @@
           }
         },
         {
+          "name": "get_forecast",
+          "title": "Prévisions (anticiper)",
+          "description": "Ce qui va mal tourner si rien ne change, calculé par le moteur : variables dont la tendance atteindra un seuil d'alerte ou critique (eta_min, at_min, pente) et postes en surcadence dont la casse est prévue (minutes de production restantes). À consulter à chaque point de veille pour anticiper.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {}
+          },
+          "annotations": {
+            "readOnlyHint": true
+          }
+        },
+        {
           "name": "get_events",
           "title": "Journal des événements",
           "description": "Événements du moteur depuis un numéro de séquence (alarmes, casses, verrouillages, propositions, décisions humaines...). Journal complet de la répétition en cours.",

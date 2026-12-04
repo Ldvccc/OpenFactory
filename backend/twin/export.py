@@ -5,7 +5,7 @@ from __future__ import annotations
 from . import line as line_mod
 from .alarms import EXCLUDED_KEYS
 
-SCHEMA_VERSION = "2.0"
+SCHEMA_VERSION = "2.1"
 
 
 def _r(x, nd=1):
@@ -171,6 +171,7 @@ def build(engine, history: bool = True) -> dict:
                                for e in s["events"] if e["type"] == "breakdown"],
         },
         "agent": s["agent"],
+        "forecasts": s.get("forecasts", []),
         "pending_action": _action_view(pending) if pending else None,
         "actions": [_action_view(a) for a in s["actions"][-20:]],
         "chat": s["chat"],
