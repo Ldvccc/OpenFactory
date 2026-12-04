@@ -10,11 +10,9 @@ data/
   layout.json         ← Plan complet : 6 postes, positions XY, variables, seuils, scénario panne ferrage
   stocks.json         ← Buffers entre postes + stocks composants (criticité dynamique)
   factory_state.json  ← État global temps réel : production, finances, alertes, chat
-skills/
-  etat-machines/SKILL.md    ← Instructions agent Antoine
-  usine-marche/SKILL.md     ← Instructions agent usine
-  ceo/SKILL.md              ← Instructions agent CEO
 ```
+
+Les instructions des agents (skills OpenClaw) sont dans `agents/skills/` et `agents/workspaces/`.
 
 ## Comment ça marche
 
