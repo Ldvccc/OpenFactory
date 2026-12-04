@@ -1,38 +1,65 @@
 "use client";
 
-// Vue « Planification » : on saisit un ordre de production (modèles x quantités, délai), on règle
-// les machines et on fait chiffrer le plan par le jumeau. Socle de l'agent d'optimisation : il
-// utilisera les mêmes appels (catalogue, évaluer, optimiser) ; le moteur calcule tous les chiffres.
+// Vue « Planification » : on décrit la production voulue dans une conversation (« 300 SUV et 200
+// électriques en 1 jour »). L'agent d'optimisation raisonne, lance des simulations sur le jumeau et
+// propose un réglage machine, affiché figé (lecture seule). En attendant l'agent, un assistant de
+// démonstration (règles simples, sans IA) répond par les mêmes canaux. Le moteur calcule tous les chiffres.
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import AppNav from "@/components/AppNav";
 import { storedHumanToken, storeHumanToken } from "@/lib/twinClient";
 import {
+  AssistantInfo,
+  ChatMessage,
+  ChatStep,
+  ChatThread,
+  ChatThreadSummary,
   mixFactor,
-  OrderLine,
   PlanCatalog,
-  PlanOptimization,
+  PlanCompact,
   PlanParams,
   PlanResult,
-  PlanStudy,
   physicalValue,
   planningApi,
 } from "@/lib/planning";
 
 const noSubscribe = () => () => {};
 const eur = (v: number) => `${Math.round(v).toLocaleString("fr-FR")} €`;
+const hhmm = (iso: string) => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+};
 const RISK_CLASS: Record<string, string> = {
   low: "bg-emerald-100 text-emerald-800",
   medium: "bg-amber-100 text-amber-800",
   high: "bg-red-100 text-red-700",
   failure: "bg-red-600 text-white",
 };
-
-const DEFAULT_LINES: OrderLine[] = [
-  { model: "city", qty: 300 },
-  { model: "suv", qty: 250 },
-  { model: "ev", qty: 200 },
+const STEP_ICON: Record<ChatStep["kind"], { icon: string; tone: string }> = {
+  understand: { icon: "1", tone: "bg-slate-200 text-slate-700" },
+  analysis: { icon: "≈", tone: "bg-sky-100 text-sky-800" },
+  simulation: { icon: "▶", tone: "bg-violet-100 text-violet-800" },
+  search: { icon: "⌕", tone: "bg-indigo-100 text-indigo-800" },
+  decision: { icon: "✓", tone: "bg-emerald-100 text-emerald-800" },
+  note: { icon: "…", tone: "bg-amber-100 text-amber-800" },
+};
+const SUGGESTIONS = [
+  "300 citadines, 250 SUV et 200 électriques en 1 jour",
+  "1 000 véhicules dont 40 % de SUV en 2 jours, au plus vite",
+  "500 utilitaires sur 3 postes, sans heures sup",
+  "600 citadines et 400 SUV en 1 jour",
 ];
+
+/** Réglage affiché dans le panneau de droite : complet (proposition) ou résumé (variante). */
+interface SettingView {
+  key: string;
+  label: string;
+  params: PlanParams;
+  full?: PlanResult | null;
+  summary?: PlanCompact | null;
+  order: ChatThread["order"];
+  by: ChatMessage["author"];
+}
 
 export default function PlanningPage() {
   const storedToken = useSyncExternalStore(noSubscribe, storedHumanToken, () => "");
@@ -41,19 +68,31 @@ export default function PlanningPage() {
 
   const [catalog, setCatalog] = useState<PlanCatalog | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [lines, setLines] = useState<OrderLine[]>(DEFAULT_LINES);
-  const [days, setDays] = useState(1);
-  const [shiftsPerDay, setShiftsPerDay] = useState(2);
-  const [params, setParams] = useState<PlanParams>({ rate_increase_pct: 0, overtime_min: 0, station_speed_pct: {} });
-  const [busy, setBusy] = useState<string | null>(null);
+  const [info, setInfo] = useState<AssistantInfo | null>(null);
+  const [threads, setThreads] = useState<ChatThreadSummary[]>([]);
+  const [threadId, setThreadId] = useState<string | null>(null);
+  const [thread, setThread] = useState<ChatThread | null>(null);
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [results, setResults] = useState<PlanResult[]>([]);
-  const [optim, setOptim] = useState<PlanOptimization | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [studies, setStudies] = useState<PlanStudy[]>([]);
+  const [pickedKey, setPickedKey] = useState<string | null>(null);
+  const [now, setNow] = useState(0); // horloge du délai d'attente de l'agent, mise à jour par le polling
+  const autoOpened = useRef(false);
+  const bottomRef = useRef<HTMLDivElement>(null);
 
-  const refreshStudies = useCallback(() => {
-    planningApi.studies().then(setStudies).catch(() => {});
+  // ------------------------------------------------------------------ chargement et rafraîchissement
+  const refreshThreads = useCallback(() => {
+    planningApi
+      .threads()
+      .then((r) => {
+        setThreads(r.threads);
+        setInfo({ mode: r.mode, mode_label: r.mode_label, agent_timeout_s: r.agent_timeout_s });
+        if (!autoOpened.current) {
+          autoOpened.current = true;
+          if (r.threads[0]) setThreadId((cur) => cur ?? r.threads[0].id);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -61,58 +100,114 @@ export default function PlanningPage() {
       .catalog()
       .then(setCatalog)
       .catch((e: Error) => setLoadError(e.message));
-    refreshStudies();
-  }, [refreshStudies]);
+    refreshThreads();
+    const t = setInterval(refreshThreads, 5000);
+    return () => clearInterval(t);
+  }, [refreshThreads]);
 
-  const order = useMemo(
-    () => ({ lines: lines.filter((l) => l.qty > 0), days, shifts_per_day: shiftsPerDay }),
-    [lines, days, shiftsPerDay],
-  );
-  const totalQty = order.lines.reduce((a, l) => a + l.qty, 0);
-  const shifts = Math.max(1, Math.round(days * shiftsPerDay));
-  const prodMin = catalog ? shifts * (catalog.calendar.shift_min - catalog.calendar.break_duration_min) : 0;
-  const requiredVph = prodMin ? (totalQty / prodMin) * 60 : 0;
-  const speedOf = (sid: string) => params.station_speed_pct[sid] ?? 100;
-  const lineRate = catalog ? catalog.base_rate_vph * (1 + params.rate_increase_pct / 100) : 0;
+  const busy = thread != null && thread.id === threadId && thread.status !== "answered";
 
-  const run = async (kind: "evaluate" | "optimize") => {
+  useEffect(() => {
+    if (!threadId) return;
+    let alive = true;
+    const load = () =>
+      planningApi
+        .thread(threadId)
+        .then((r) => alive && setThread(r.thread))
+        .catch((e: Error) => alive && setError(e.message));
+    load();
+    if (!busy) return () => {
+      alive = false;
+    };
+    const t = setInterval(() => {
+      load();
+      setNow(Date.now());
+    }, 1200);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, [threadId, busy]);
+
+  const messages = useMemo(() => (thread && thread.id === threadId ? thread.messages : []), [thread, threadId]);
+  const lastStepCount = messages.length ? (messages[messages.length - 1].steps?.length ?? 0) : 0;
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages.length, lastStepCount, thread?.status]);
+
+  // ------------------------------------------------------------------ réglage affiché à droite
+  const views = useMemo(() => {
+    const out: SettingView[] = [];
+    if (!thread || thread.id !== threadId) return out;
+    for (const m of thread.messages) {
+      if (m.role !== "assistant") continue;
+      if (m.proposal) {
+        out.push({ key: `${m.id}:best`, label: m.proposal.label ?? "Réglage proposé", params: m.proposal.params, full: m.proposal, order: m.proposal.order, by: m.author });
+      }
+      (m.alternatives ?? []).forEach((a, i) =>
+        out.push({ key: `${m.id}:alt${i}`, label: a.label ?? `Variante ${i + 1}`, params: a.params, summary: a, order: m.proposal?.order ?? thread.order, by: m.author }),
+      );
+    }
+    return out;
+  }, [thread, threadId]);
+  const latestBest = [...views].reverse().find((v) => v.full);
+  const shown = views.find((v) => v.key === pickedKey) ?? latestBest ?? null;
+
+  // ------------------------------------------------------------------ actions
+  const send = async (text: string) => {
+    const t = text.trim();
+    if (!t || sending) return;
     if (!token) {
-      setError("Saisissez le jeton humain (ou une clé agent) pour lancer une simulation.");
+      setError("Saisissez le jeton humain (en haut à droite) pour écrire à l'assistant.");
       return;
     }
-    setBusy(kind);
+    setSending(true);
     setError(null);
     try {
-      if (kind === "evaluate") {
-        const label = `Réglage manuel (cadence ${params.rate_increase_pct >= 0 ? "+" : ""}${params.rate_increase_pct} %)`;
-        const { result } = await planningApi.evaluate(order, params, token, label);
-        result.id = `m${Date.now() % 100000}`;
-        setResults((r) => [result, ...r].slice(0, 6));
-        setSelectedId(result.id);
-      } else {
-        const out = await planningApi.optimize(order, token);
-        setOptim(out);
-        setSelectedId(out.best_id);
-      }
-      refreshStudies();
+      const r = await planningApi.send(t, token, threadId);
+      setDraft("");
+      setThread(r.thread);
+      setThreadId(r.thread.id);
+      setPickedKey(null);
+      setNow(Date.now());
+      refreshThreads();
     } catch (e) {
       setError((e as Error).message);
     } finally {
-      setBusy(null);
+      setSending(false);
     }
   };
 
-  const allResults = [...(optim?.candidates ?? []), ...results];
-  const selected = allResults.find((r) => r.id === selectedId) ?? null;
-  const applyParams = (p: PlanParams) => setParams({ ...p, station_speed_pct: { ...p.station_speed_pct } });
+  const fallback = async () => {
+    if (!threadId || !token) return;
+    try {
+      const r = await planningApi.fallback(threadId, token);
+      setThread(r.thread);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
+  const newConversation = () => {
+    setThreadId(null);
+    setThread(null);
+    setPickedKey(null);
+    setError(null);
+    setDraft("");
+  };
+
+  const lastUser = [...messages].reverse().find((m) => m.role === "user");
+  const waitingS = thread?.status === "waiting" && lastUser ? Math.max(0, (now - new Date(lastUser.at).getTime()) / 1000) : 0;
+  const canFallback = thread?.status === "waiting" && info != null && waitingS >= info.agent_timeout_s;
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-100 text-slate-900">
+    <div className="flex h-screen flex-col bg-slate-100 text-slate-900">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-2">
         <div>
           <h1 className="text-sm font-semibold">Planification de production</h1>
           <p className="text-[11px] text-slate-500">
-            Un ordre, un délai, un réglage machine : le jumeau simule et chiffre. L&apos;état réel de l&apos;usine ne change pas.
+            Décrivez la production voulue : l&apos;agent raisonne, simule sur le jumeau et propose le réglage des machines. L&apos;usine réelle ne
+            change pas.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -135,316 +230,404 @@ export default function PlanningPage() {
         <p className="m-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">Jumeau injoignable ou planification non configurée : {loadError}</p>
       )}
 
-      {catalog && (
-        <main className="grid flex-1 gap-4 p-4 xl:grid-cols-[minmax(340px,420px)_1fr]">
-          <div className="space-y-4">
-            {/* ---------------------------------------------------------------- ordre */}
-            <Card title="1. Ordre de production">
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="text-left text-[10px] uppercase tracking-wide text-slate-500">
-                    <th className="pb-1 font-medium">Modèle</th>
-                    <th className="pb-1 text-right font-medium">Quantité</th>
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
-                  {lines.map((l, i) => (
-                    <tr key={i} className="border-t border-slate-100">
-                      <td className="py-1 pr-2">
-                        <select
-                          value={l.model}
-                          onChange={(e) => setLines((ls) => ls.map((x, j) => (j === i ? { ...x, model: e.target.value } : x)))}
-                          className="w-full rounded-md border border-slate-300 px-1.5 py-1"
-                        >
-                          {catalog.models.map((m) => (
-                            <option key={m.id} value={m.id}>
-                              {m.label}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="py-1 text-right">
-                        <input
-                          type="number"
-                          min={0}
-                          step={10}
-                          value={l.qty}
-                          onChange={(e) => setLines((ls) => ls.map((x, j) => (j === i ? { ...x, qty: Math.max(0, Number(e.target.value) || 0) } : x)))}
-                          className="w-20 rounded-md border border-slate-300 px-1.5 py-1 text-right tabular-nums"
-                        />
-                      </td>
-                      <td className="py-1 pl-1 text-right">
-                        <button
-                          type="button"
-                          onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}
-                          className="text-slate-400 hover:text-red-600"
-                          aria-label="Retirer la ligne"
-                        >
-                          ✕
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+      <main className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)] xl:grid-cols-[240px_minmax(0,1fr)_380px]">
+        {/* ---------------------------------------------------------------- conversations */}
+        <aside className="hidden min-h-0 flex-col border-r border-slate-200 bg-white lg:flex">
+          <div className="p-3">
+            <button
+              type="button"
+              onClick={newConversation}
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-left text-xs font-medium hover:bg-slate-50"
+            >
+              + Nouvelle conversation
+            </button>
+          </div>
+          <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-2 pb-2">
+            {threads.length === 0 && <p className="px-2 text-[11px] text-slate-400">Aucune conversation.</p>}
+            {threads.map((t) => (
               <button
+                key={t.id}
                 type="button"
-                onClick={() => setLines((ls) => [...ls, { model: catalog.models[0].id, qty: 100 }])}
-                className="mt-1 text-xs text-blue-700 hover:underline"
+                onClick={() => {
+                  setThreadId(t.id);
+                  setPickedKey(null);
+                  setError(null);
+                }}
+                className={`block w-full rounded-lg px-2 py-1.5 text-left ${t.id === threadId ? "bg-slate-100" : "hover:bg-slate-50"}`}
               >
-                + Ajouter un modèle
-              </button>
-              <div className="mt-3 flex flex-wrap items-end gap-3 text-xs">
-                <label className="flex flex-col gap-0.5">
-                  <span className="text-[10px] uppercase tracking-wide text-slate-500">Délai (jours)</span>
-                  <input
-                    type="number"
-                    min={0.5}
-                    max={catalog.calendar.max_days}
-                    step={0.5}
-                    value={days}
-                    onChange={(e) => setDays(Math.min(catalog.calendar.max_days, Math.max(0.5, Number(e.target.value) || 1)))}
-                    className="w-20 rounded-md border border-slate-300 px-1.5 py-1 tabular-nums"
+                <span className="flex items-center gap-1.5">
+                  <span
+                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${t.status === "answered" ? "bg-slate-300" : t.status === "working" ? "animate-pulse bg-blue-600" : "bg-amber-500"}`}
                   />
-                </label>
-                <label className="flex flex-col gap-0.5">
-                  <span className="text-[10px] uppercase tracking-wide text-slate-500">Postes / jour</span>
-                  <select value={shiftsPerDay} onChange={(e) => setShiftsPerDay(Number(e.target.value))} className="rounded-md border border-slate-300 px-1.5 py-1">
-                    {[1, 2, 3].map((n) => (
-                      <option key={n} value={n}>
-                        {n} × 8 h
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-              <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-                <Kpi label="Véhicules" value={totalQty.toLocaleString("fr-FR")} />
-                <Kpi label="Postes" value={String(shifts)} />
-                <Kpi
-                  label="Cadence requise"
-                  value={`${requiredVph.toFixed(1)} véh/h`}
-                  tone={requiredVph > catalog.base_rate_vph ? "warn" : undefined}
-                />
-              </div>
-            </Card>
+                  <span className="truncate text-xs font-medium text-slate-800">{t.title}</span>
+                </span>
+                <span className="mt-0.5 block truncate pl-3 text-[10px] text-slate-500">{t.status === "answered" ? t.last_text.replace(/\*\*/g, "") : t.status_label}</span>
+              </button>
+            ))}
+          </nav>
+          {info && <ModeBadge info={info} />}
+        </aside>
 
-            {/* ---------------------------------------------------------------- réglage */}
-            <Card title="2. Réglage des machines">
-              <Slider
-                label={catalog.levers.rate_increase_pct.label}
-                hint={`${lineRate.toFixed(1)} véh/h`}
-                min={catalog.levers.rate_increase_pct.min}
-                max={catalog.levers.rate_increase_pct.max}
-                step={catalog.levers.rate_increase_pct.step}
-                value={params.rate_increase_pct}
-                format={(v) => `${v >= 0 ? "+" : ""}${v} %`}
-                onChange={(v) => setParams((p) => ({ ...p, rate_increase_pct: v }))}
-              />
-              <label className="mt-2 flex items-center justify-between text-xs">
-                <span className="text-slate-700">{catalog.levers.overtime_min.label}</span>
-                <select
-                  value={params.overtime_min}
-                  onChange={(e) => setParams((p) => ({ ...p, overtime_min: Number(e.target.value) }))}
-                  className="rounded-md border border-slate-300 px-1.5 py-0.5"
-                >
-                  {Array.from(
-                    { length: (catalog.levers.overtime_min.max - catalog.levers.overtime_min.min) / catalog.levers.overtime_min.step + 1 },
-                    (_, i) => catalog.levers.overtime_min.min + i * catalog.levers.overtime_min.step,
-                  ).map((m) => (
-                    <option key={m} value={m}>
-                      {m} min
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div className="mt-3 space-y-2 border-t border-slate-100 pt-2">
-                {catalog.stations.map((s) => {
-                  const f = mixFactor(catalog.models, order.lines, s.id);
-                  const cap = (s.capacity_vph * speedOf(s.id)) / 100 / f;
-                  const limiting = cap < lineRate;
-                  return (
-                    <div key={s.id} title={s.limit ? `Limite : ${s.limit}` : undefined}>
-                      <Slider
-                        label={`${s.name} · ${s.parameter}`}
-                        hint={`${physicalValue(s, speedOf(s.id))} ${s.unit} · ${cap.toFixed(1)} véh/h${limiting ? " ⚠" : ""}`}
-                        hintTone={limiting ? "warn" : undefined}
-                        min={s.min}
-                        max={s.max}
-                        step={1}
-                        value={speedOf(s.id)}
-                        format={(v) => `${v} %`}
-                        onChange={(v) => setParams((p) => ({ ...p, station_speed_pct: { ...p.station_speed_pct, [s.id]: v } }))}
-                      />
-                    </div>
-                  );
-                })}
-                <p className="text-[10px] text-slate-400">
-                  Capacité effective = nominal × vitesse ÷ contenu de travail du mix. ⚠ : la machine est sous la cadence ligne et passera en
-                  surcadence (usure). Survitesse : usure et retouches en hausse.
-                </p>
-              </div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  disabled={!!busy || totalQty === 0}
-                  onClick={() => run("evaluate")}
-                  className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-700 disabled:opacity-50"
-                >
-                  {busy === "evaluate" ? "Simulation…" : "Simuler ce réglage"}
-                </button>
-                <button
-                  type="button"
-                  disabled={!!busy || totalQty === 0}
-                  onClick={() => run("optimize")}
-                  className="rounded-md bg-blue-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-600 disabled:opacity-50"
-                >
-                  {busy === "optimize" ? "Recherche…" : "Chercher le meilleur réglage"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setParams({ rate_increase_pct: 0, overtime_min: 0, station_speed_pct: {} })}
-                  className="rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50"
-                >
-                  Nominal
-                </button>
-              </div>
-              {error && <p className="mt-2 rounded-md bg-red-50 px-2 py-1 text-xs text-red-700">{error}</p>}
-            </Card>
-          </div>
-
-          <div className="space-y-4">
-            {/* ---------------------------------------------------------------- comparaison */}
-            <Card title="3. Réglages comparés">
-              {allResults.length === 0 ? (
-                <p className="text-xs text-slate-500">
-                  Lancez une simulation ou la recherche : chaque réglage est joué par le moteur sur une usine neuve (début de poste, tampons
-                  initiaux), avec les pauses, l&apos;usure et les casses.
-                </p>
-              ) : (
-                <>
-                  {optim && (
-                    <p className="mb-2 text-[11px] text-slate-500">
-                      {optim.method_label} · {optim.evaluated} réglages simulés · cadence requise {optim.required_rate_vph} véh/h
-                    </p>
-                  )}
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[720px] text-xs">
-                      <thead>
-                        <tr className="text-left text-[10px] uppercase tracking-wide text-slate-500">
-                          <th className="pb-1 font-medium">Réglage</th>
-                          <th className="pb-1 font-medium">Délai</th>
-                          <th className="pb-1 font-medium">Fin</th>
-                          <th className="pb-1 text-right font-medium">Produit</th>
-                          <th className="pb-1 font-medium">Goulot</th>
-                          <th className="pb-1 font-medium">Risque</th>
-                          <th className="pb-1 text-right font-medium">FPY</th>
-                          <th className="pb-1 text-right font-medium">Coût</th>
-                          <th />
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {allResults.map((r) => (
-                          <tr
-                            key={r.id}
-                            onClick={() => setSelectedId(r.id)}
-                            className={`cursor-pointer border-t border-slate-100 ${r.id === selectedId ? "bg-blue-50" : "hover:bg-slate-50"}`}
-                          >
-                            <td className="py-1.5 pr-2">
-                              {optim && r.id === optim.best_id && (
-                                <span className="mr-1 rounded bg-blue-700 px-1 text-[9px] font-semibold uppercase text-white">Meilleur</span>
-                              )}
-                              {r.label ?? r.id}
-                            </td>
-                            <td className="py-1.5">
-                              {r.feasible ? (
-                                <span className="text-emerald-700">{r.on_time_without_overtime ? "tenu" : "tenu (heures sup)"}</span>
-                              ) : (
-                                <span className="font-semibold text-red-600">manque {Math.round(r.shortfall_veh)}</span>
-                              )}
-                            </td>
-                            <td className="py-1.5 text-slate-600">{r.completion ? `J${r.completion.day} P${r.completion.shift} ${fmtHM(r.completion.minute_in_shift)}` : "—"}</td>
-                            <td className="py-1.5 text-right tabular-nums">{Math.round(r.produced_veh)}</td>
-                            <td className="py-1.5 text-slate-600">{catalog.stations.find((s) => s.id === r.bottleneck)?.name ?? r.bottleneck}</td>
-                            <td className="py-1.5">
-                              <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${RISK_CLASS[r.risk]}`}>{r.risk_label}</span>
-                            </td>
-                            <td className="py-1.5 text-right tabular-nums">{r.first_pass_yield_pct.toFixed(1)} %</td>
-                            <td className="py-1.5 text-right font-medium tabular-nums">{eur(r.total_cost_eur)}</td>
-                            <td className="py-1.5 pl-2 text-right">
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  applyParams(r.params);
-                                }}
-                                className="text-[11px] text-blue-700 hover:underline"
-                              >
-                                Reprendre
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </>
-              )}
-            </Card>
-
-            {selected && <ResultDetail r={selected} />}
-
-            {/* ---------------------------------------------------------------- agent */}
-            <div className="grid gap-4 lg:grid-cols-2">
-              <Card title="Agent d'optimisation (à venir)">
-                <p className="text-xs text-slate-600">
-                  Le socle est prêt : l&apos;agent lira l&apos;espace de décision, proposera ses propres réglages et expliquera son choix. Le
-                  moteur reste seul à calculer les chiffres.
-                </p>
-                <ul className="mt-2 space-y-1 text-[11px] text-slate-600">
-                  <li>
-                    <code className="rounded bg-slate-100 px-1">planning_catalog</code> : modèles, leviers et bornes, coûts
-                  </li>
-                  <li>
-                    <code className="rounded bg-slate-100 px-1">evaluate_plan</code> : chiffrer un réglage
-                  </li>
-                  <li>
-                    <code className="rounded bg-slate-100 px-1">optimize_plan</code> : recherche de base, point de départ
-                  </li>
-                </ul>
-                <p className="mt-2 text-[10px] text-slate-400">Outils MCP du serveur twin et routes HTTP /api/v1/planning/*.</p>
-              </Card>
-              <Card title="Études récentes">
-                {studies.length === 0 ? (
-                  <p className="text-xs text-slate-500">Aucune étude enregistrée.</p>
+        {/* ---------------------------------------------------------------- chat */}
+        <section className="flex min-h-0 flex-col">
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <div className="mx-auto max-w-3xl space-y-5 px-4 py-6">
+              {messages.length === 0 && <EmptyState catalog={catalog} onPick={(s) => setDraft(s)} />}
+              {messages.map((m, i) =>
+                m.role === "user" ? (
+                  <UserBubble key={m.id} m={m} />
                 ) : (
-                  <ul className="space-y-1 text-[11px]">
-                    {[...studies].reverse().map((s) => {
-                      const best = s.results.find((r) => r.id === s.best_id) ?? s.results[0];
-                      return (
-                        <li key={s.id} className="flex flex-wrap items-center gap-x-2 border-t border-slate-100 pt-1">
-                          <b>{s.id}</b>
-                          <span className="text-slate-500">{s.kind === "optimize" ? "recherche" : "réglage"} · par {s.by === "agent" ? "l'agent" : "l'humain"}</span>
-                          <span className="text-slate-600">
-                            {s.order.total_qty} véh en {s.order.days} j
-                          </span>
-                          {best && (
-                            <span className={best.feasible ? "text-emerald-700" : "text-red-600"}>
-                              {best.feasible ? "délai tenu" : `manque ${Math.round(best.shortfall_veh)}`} · {eur(best.total_cost_eur)}
-                            </span>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </Card>
+                  <AssistantMessage
+                    key={m.id}
+                    m={m}
+                    catalog={catalog}
+                    latest={i === messages.length - 1}
+                    shownKey={shown?.key ?? null}
+                    onShow={setPickedKey}
+                  />
+                ),
+              )}
+              {thread?.status === "waiting" && thread.id === threadId && (
+                <div className="flex items-start gap-3">
+                  <Avatar author={thread.handler === "builtin" ? "builtin" : "agent"} />
+                  <div className="rounded-2xl rounded-tl-sm bg-white px-4 py-3 text-xs text-slate-600 shadow-sm">
+                    <Dots /> {thread.handler === "builtin" ? "L'assistant prend la demande…" : "En attente de l'agent d'optimisation…"}
+                    {canFallback && (
+                      <div className="mt-2 border-t border-slate-100 pt-2">
+                        <p className="text-[11px] text-slate-500">L&apos;agent ne répond pas ({Math.round(waitingS)} s).</p>
+                        <button type="button" onClick={fallback} className="mt-1 text-[11px] font-medium text-blue-700 hover:underline">
+                          Laisser l&apos;assistant de démonstration répondre
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+              <div ref={bottomRef} />
             </div>
-            <p className="text-[10px] text-slate-400">{catalog.note}</p>
           </div>
-        </main>
+
+          {/* saisie */}
+          <div className="border-t border-slate-200 bg-white px-4 py-3">
+            <div className="mx-auto max-w-3xl">
+              {error && <p className="mb-2 rounded-md bg-red-50 px-2 py-1 text-xs text-red-700">{error}</p>}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  send(draft);
+                }}
+                className="flex items-end gap-2 rounded-2xl border border-slate-300 bg-white px-3 py-2 focus-within:border-slate-500"
+              >
+                <textarea
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      send(draft);
+                    }
+                  }}
+                  rows={Math.min(5, Math.max(1, draft.split("\n").length))}
+                  maxLength={2000}
+                  placeholder={
+                    threadId ? "Affinez : « et en 2 jours ? », « sans heures sup », « ajoute 100 utilitaires »…" : "Décrivez la production voulue : modèles, quantités, délai…"
+                  }
+                  className="max-h-40 min-h-[1.5rem] flex-1 resize-none bg-transparent text-sm outline-none placeholder:text-slate-400"
+                  aria-label="Message à l'assistant de planification"
+                />
+                <button
+                  type="submit"
+                  disabled={sending || busy || !draft.trim()}
+                  className="rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-700 disabled:opacity-40"
+                >
+                  {sending ? "Envoi…" : busy ? "Réflexion…" : "Envoyer"}
+                </button>
+              </form>
+              <p className="mt-1 text-[10px] text-slate-400">
+                Entrée pour envoyer, Maj+Entrée pour aller à la ligne. Chaque simulation est jouée par le moteur sur une usine neuve.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* ---------------------------------------------------------------- réglage figé */}
+        <aside className="hidden min-h-0 overflow-y-auto border-l border-slate-200 bg-white xl:block">
+          {catalog ? <SettingsPanel catalog={catalog} view={shown} views={views} onPick={setPickedKey} /> : <p className="p-4 text-xs text-slate-400">Chargement…</p>}
+        </aside>
+      </main>
+    </div>
+  );
+}
+
+// ==================================================================== composants du fil
+function ModeBadge({ info }: { info: AssistantInfo }) {
+  const agent = info.mode === "agent";
+  return (
+    <div className="border-t border-slate-200 p-3 text-[10px] leading-snug text-slate-500">
+      <span className={`mb-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold ${agent ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
+        <span className={`h-1.5 w-1.5 rounded-full ${agent ? "bg-emerald-600" : "bg-amber-500"}`} />
+        {agent ? "Agent d'optimisation" : "Mode démonstration"}
+      </span>
+      <p>
+        {agent
+          ? "Les demandes réveillent l'agent OpenClaw, qui simule sur le jumeau et répond ici."
+          : "Assistant à règles simples, sans IA. L'agent d'optimisation le remplacera par les mêmes canaux (outils MCP planning_*)."}
+      </p>
+    </div>
+  );
+}
+
+function EmptyState({ catalog, onPick }: { catalog: PlanCatalog | null; onPick: (s: string) => void }) {
+  return (
+    <div className="pt-10 text-center">
+      <h2 className="text-xl font-semibold text-slate-900">Quelle production voulez-vous ?</h2>
+      <p className="mx-auto mt-2 max-w-lg text-sm text-slate-500">
+        Donnez les modèles, les quantités et le délai. L&apos;agent analyse le mix, lance des simulations et vous propose le réglage des machines,
+        chiffré par le jumeau.
+      </p>
+      <div className="mx-auto mt-6 grid max-w-2xl gap-2 sm:grid-cols-2">
+        {SUGGESTIONS.map((s) => (
+          <button
+            key={s}
+            type="button"
+            onClick={() => onPick(s)}
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left text-xs text-slate-700 shadow-sm hover:border-slate-400"
+          >
+            {s}
+          </button>
+        ))}
+      </div>
+      {catalog && (
+        <p className="mt-6 text-[11px] text-slate-400">
+          Modèles : {catalog.models.map((m) => m.label).join(" · ")} — délai jusqu&apos;à {catalog.calendar.max_days} jours, {catalog.calendar.shifts_per_day}{" "}
+          postes de {catalog.calendar.shift_min / 60} h par jour par défaut.
+        </p>
       )}
+    </div>
+  );
+}
+
+function UserBubble({ m }: { m: ChatMessage }) {
+  return (
+    <div className="flex justify-end">
+      <div className="max-w-[80%] rounded-2xl rounded-tr-sm bg-slate-900 px-4 py-2.5 text-sm whitespace-pre-wrap text-white">
+        {m.text}
+        <div className="mt-1 text-right text-[10px] text-slate-400">{hhmm(m.at)}</div>
+      </div>
+    </div>
+  );
+}
+
+function Avatar({ author }: { author: ChatMessage["author"] }) {
+  const agent = author === "agent";
+  return (
+    <div
+      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${agent ? "bg-blue-700 text-white" : "bg-amber-100 text-amber-800"}`}
+      title={agent ? "Agent d'optimisation" : "Assistant de démonstration"}
+    >
+      {agent ? "IA" : "D"}
+    </div>
+  );
+}
+
+function Dots() {
+  return (
+    <span className="mr-1 inline-flex gap-0.5 align-middle">
+      {[0, 150, 300].map((d) => (
+        <span key={d} className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-400" style={{ animationDelay: `${d}ms` }} />
+      ))}
+    </span>
+  );
+}
+
+function AssistantMessage({
+  m,
+  catalog,
+  latest,
+  shownKey,
+  onShow,
+}: {
+  m: ChatMessage;
+  catalog: PlanCatalog | null;
+  latest: boolean;
+  shownKey: string | null;
+  onShow: (k: string) => void;
+}) {
+  const [open, setOpen] = useState<boolean | null>(null);
+  const steps = m.steps ?? [];
+  const expanded = open ?? (!m.done || latest);
+  const stationName = (id: string) => catalog?.stations.find((s) => s.id === id)?.name ?? id;
+  return (
+    <div className="flex items-start gap-3">
+      <Avatar author={m.author} />
+      <div className="min-w-0 flex-1">
+        <div className="mb-1 flex items-baseline gap-2 text-[11px]">
+          <b className="text-slate-800">{m.author === "agent" ? "Agent d'optimisation" : m.author === "builtin" ? "Assistant de démonstration" : "Humain"}</b>
+          <span className="text-slate-400">{hhmm(m.at)}</span>
+        </div>
+
+        {steps.length > 0 && (
+          <div className="mb-2 rounded-xl border border-slate-200 bg-slate-50">
+            <button type="button" onClick={() => setOpen(!expanded)} className="flex w-full items-center justify-between px-3 py-2 text-left text-[11px] text-slate-600">
+              <span>
+                {!m.done && <Dots />}
+                Raisonnement · {steps.length} étape{steps.length > 1 ? "s" : ""}
+                {steps.filter((s) => s.kind === "simulation" || s.kind === "search").length > 0 &&
+                  ` · ${steps.reduce((a, s) => a + (s.kind === "search" ? (s.result?.evaluated ?? 0) : s.kind === "simulation" ? 1 : 0), 0)} simulations`}
+              </span>
+              <span className="text-slate-400">{expanded ? "▾" : "▸"}</span>
+            </button>
+            {expanded && (
+              <ol className="space-y-2 border-t border-slate-200 px-3 py-2">
+                {steps.map((s, i) => (
+                  <li key={i} className="flex gap-2">
+                    <span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ${STEP_ICON[s.kind]?.tone ?? STEP_ICON.note.tone}`}>
+                      {STEP_ICON[s.kind]?.icon ?? "•"}
+                    </span>
+                    <div className="min-w-0 text-xs">
+                      <p className="font-medium text-slate-800">{s.title}</p>
+                      <p className="text-slate-600">{s.text}</p>
+                      {s.result?.top && s.result.top.length > 0 && (
+                        <ul className="mt-1 space-y-0.5">
+                          {s.result.top.map((r, k) => (
+                            <li key={k} className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600">
+                              <span className="text-slate-400">{k + 1}.</span> {r.label}
+                              <ResultChips r={r} stationName={stationName} />
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+        )}
+
+        {m.text ? (
+          <div className="rounded-2xl rounded-tl-sm bg-white px-4 py-3 text-sm text-slate-800 shadow-sm">
+            <RichText text={m.text} />
+          </div>
+        ) : (
+          !m.done && (
+            <p className="text-xs text-slate-500">
+              <Dots /> Réflexion en cours…
+            </p>
+          )
+        )}
+
+        {m.proposal && (
+          <button
+            type="button"
+            onClick={() => onShow(`${m.id}:best`)}
+            className={`mt-2 w-full rounded-xl border px-3 py-2.5 text-left transition ${shownKey === `${m.id}:best` ? "border-blue-600 bg-blue-50" : "border-slate-200 bg-white hover:border-slate-400"}`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-slate-900">
+                <span className="mr-1.5 rounded bg-blue-700 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-white">Réglage proposé</span>
+                {m.proposal.label}
+              </span>
+              <span className="text-[11px] text-blue-700">Voir le réglage machine →</span>
+            </div>
+            <div className="mt-1.5 flex flex-wrap gap-1.5 text-[11px]">
+              <ResultChips r={m.proposal} stationName={stationName} />
+            </div>
+          </button>
+        )}
+
+        {(m.alternatives?.length ?? 0) > 0 && (
+          <div className="mt-2 rounded-xl border border-slate-200 bg-white">
+            <p className="px-3 pt-2 text-[10px] uppercase tracking-wide text-slate-500">Autres réglages simulés</p>
+            <ul className="divide-y divide-slate-100">
+              {m.alternatives!.map((a, i) => (
+                <li key={i}>
+                  <button
+                    type="button"
+                    onClick={() => onShow(`${m.id}:alt${i}`)}
+                    className={`flex w-full flex-wrap items-center gap-1.5 px-3 py-1.5 text-left text-[11px] ${shownKey === `${m.id}:alt${i}` ? "bg-blue-50" : "hover:bg-slate-50"}`}
+                  >
+                    <span className="mr-1 text-slate-700">{a.label}</span>
+                    <ResultChips r={a} stationName={stationName} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ResultChips({ r, stationName }: { r: Partial<PlanCompact>; stationName: (id: string) => string }) {
+  if (r.feasible === undefined) return null;
+  return (
+    <>
+      {r.feasible ? (
+        <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-emerald-700">{r.on_time_without_overtime === false ? "délai tenu (heures sup)" : "délai tenu"}</span>
+      ) : (
+        <span className="rounded bg-red-50 px-1.5 py-0.5 font-semibold text-red-700">manque {Math.round(r.shortfall_veh ?? 0)} véh</span>
+      )}
+      {r.completion && (
+        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-600">
+          fin J{r.completion.day} P{r.completion.shift} {fmtHM(r.completion.minute_in_shift)}
+        </span>
+      )}
+      {r.risk && <span className={`rounded px-1.5 py-0.5 font-semibold ${RISK_CLASS[r.risk]}`}>risque {r.risk_label}</span>}
+      {r.breakdowns && r.breakdowns.length > 0 && (
+        <span className="rounded bg-red-50 px-1.5 py-0.5 text-red-700">casse {stationName(r.breakdowns[0].station)}</span>
+      )}
+      {r.total_cost_eur !== undefined && <span className="rounded bg-slate-100 px-1.5 py-0.5 font-medium tabular-nums text-slate-700">{eur(r.total_cost_eur)}</span>}
+    </>
+  );
+}
+
+/** Mise en forme légère des réponses : paragraphes, listes « - », **gras**. */
+function RichText({ text }: { text: string }) {
+  const blocks: { list: boolean; lines: string[] }[] = [];
+  for (const raw of text.split("\n")) {
+    const line = raw.trimEnd();
+    const isItem = /^\s*[-•]\s+/.test(line);
+    if (!line.trim()) {
+      blocks.push({ list: false, lines: [] });
+      continue;
+    }
+    const last = blocks[blocks.length - 1];
+    const content = isItem ? line.replace(/^\s*[-•]\s+/, "") : line;
+    if (last && last.list === isItem && last.lines.length) last.lines.push(content);
+    else blocks.push({ list: isItem, lines: [content] });
+  }
+  const inline = (s: string) =>
+    s.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
+      part.startsWith("**") && part.endsWith("**") ? (
+        <strong key={i} className="font-semibold text-slate-900">
+          {part.slice(2, -2)}
+        </strong>
+      ) : (
+        <span key={i}>{part}</span>
+      ),
+    );
+  return (
+    <div className="space-y-2 leading-relaxed">
+      {blocks
+        .filter((b) => b.lines.length)
+        .map((b, i) =>
+          b.list ? (
+            <ul key={i} className="list-disc space-y-0.5 pl-5">
+              {b.lines.map((l, k) => (
+                <li key={k}>{inline(l)}</li>
+              ))}
+            </ul>
+          ) : (
+            <p key={i}>{b.lines.map((l, k) => (
+              <span key={k}>
+                {k > 0 && <br />}
+                {inline(l)}
+              </span>
+            ))}</p>
+          ),
+        )}
     </div>
   );
 }
@@ -453,109 +636,160 @@ function fmtHM(min: number) {
   return `${Math.floor(min / 60)}h${String(min % 60).padStart(2, "0")}`;
 }
 
-function ResultDetail({ r }: { r: PlanResult }) {
+// ==================================================================== réglage machine figé
+function SettingsPanel({
+  catalog,
+  view,
+  views,
+  onPick,
+}: {
+  catalog: PlanCatalog;
+  view: SettingView | null;
+  views: SettingView[];
+  onPick: (k: string) => void;
+}) {
+  const params: PlanParams = view?.params ?? { rate_increase_pct: 0, overtime_min: 0, station_speed_pct: {} };
+  const full = view?.full ?? null;
+  const res: Partial<PlanCompact> | null = full ?? view?.summary ?? null;
+  const lines = view?.order?.lines ?? [];
+  const lineRate = catalog.base_rate_vph * (1 + params.rate_increase_pct / 100);
+  const bestViews = views.filter((v) => v.full);
+
   return (
-    <Card title={`Détail : ${r.label ?? r.id}`}>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Kpi label="Fin" value={r.completion ? r.completion.text : "non terminé"} small />
-        <Kpi label="Cadence ligne" value={`${r.line_rate_vph} véh/h`} />
-        <Kpi label="Capacité ligne (mix)" value={`${r.line_capacity_vph} véh/h`} />
-        <Kpi label="Valeur produite" value={eur(r.value_eur)} />
-      </div>
-      <p className="mt-2 text-xs text-slate-600">
-        Goulot : <b>{r.bottleneck_note}</b>.
-        {Object.entries(r.produced_by_model).length > 1 && (
-          <>
-            {" "}
-            Produit par modèle :{" "}
-            {r.order.lines.map((l) => `${l.label} ${Math.round(r.produced_by_model[l.model] ?? 0)}/${l.qty}`).join(" · ")}.
-          </>
+    <div className="space-y-4 p-4">
+      <div>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-slate-900">Réglage des machines</h2>
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600" title="Le réglage est choisi par l'agent : il n'est pas modifiable à la main.">
+            🔒 figé
+          </span>
+        </div>
+        {view ? (
+          <p className="mt-1 text-xs text-slate-600">
+            <b>{view.label}</b> — {view.full ? "proposé" : "variante simulée"} par {view.by === "agent" ? "l'agent d'optimisation" : "l'assistant de démonstration"}.
+          </p>
+        ) : (
+          <p className="mt-1 text-xs text-slate-500">Réglage nominal. Décrivez une production : le réglage proposé par l&apos;agent s&apos;affichera ici.</p>
         )}
-      </p>
-      <div className="mt-2 overflow-x-auto">
-        <table className="w-full min-w-[640px] text-xs">
-          <thead>
-            <tr className="text-left text-[10px] uppercase tracking-wide text-slate-500">
-              <th className="pb-1 font-medium">Poste</th>
-              <th className="pb-1 text-right font-medium">Mix</th>
-              <th className="pb-1 font-medium">Paramètre machine</th>
-              <th className="pb-1 text-right font-medium">Capacité</th>
-              <th className="pb-1 font-medium">Utilisation</th>
-              <th className="pb-1 text-right font-medium">Famine / blocage</th>
-              <th className="pb-1 text-right font-medium">Usure pic</th>
-            </tr>
-          </thead>
-          <tbody>
-            {r.stations.map((s) => (
-              <tr key={s.id} className={`border-t border-slate-100 ${s.id === r.bottleneck ? "bg-amber-50" : ""}`}>
-                <td className="py-1">{s.name}</td>
-                <td className="py-1 text-right tabular-nums">×{s.mix_factor.toFixed(2)}</td>
-                <td className="py-1 text-slate-600">
-                  {s.parameter} {s.parameter_value} {s.parameter_unit}
-                  {s.speed_pct !== 100 && <span className="text-blue-700"> ({s.speed_pct} %)</span>}
-                </td>
-                <td className="py-1 text-right tabular-nums">{s.effective_capacity_vph} véh/h</td>
-                <td className="py-1">
-                  <div className="flex items-center gap-1.5">
-                    <div className="h-1.5 w-20 rounded bg-slate-200">
-                      <div className="h-1.5 rounded bg-slate-700" style={{ width: `${Math.min(100, s.utilization_pct)}%` }} />
-                    </div>
-                    <span className="tabular-nums text-slate-600">{Math.round(s.utilization_pct)} %</span>
-                  </div>
-                </td>
-                <td className="py-1 text-right tabular-nums text-slate-600">
-                  {s.starved_min} / {s.blocked_min} min
-                </td>
-                <td className={`py-1 text-right tabular-nums ${s.damage_peak >= 0.8 ? "font-semibold text-red-600" : s.damage_peak >= 0.4 ? "text-amber-700" : ""}`}>
-                  {Math.round(s.damage_peak * 100)} %
-                </td>
-              </tr>
+        {bestViews.length > 1 && (
+          <select
+            value={view?.key ?? ""}
+            onChange={(e) => onPick(e.target.value)}
+            className="mt-2 w-full rounded-md border border-slate-300 px-2 py-1 text-xs"
+            aria-label="Réglage affiché"
+          >
+            {views.map((v) => (
+              <option key={v.key} value={v.key}>
+                {v.full ? "★ " : "   "}
+                {v.label}
+              </option>
             ))}
-          </tbody>
-        </table>
+          </select>
+        )}
       </div>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <div className="text-xs">
-          <p className="mb-1 text-[10px] uppercase tracking-wide text-slate-500">Coûts</p>
-          <Row label="Heures supplémentaires" value={`${eur(r.costs_eur.overtime)} (${r.overtime_used_min} min)`} />
-          <Row label="Pénalités de retard" value={eur(r.costs_eur.late_penalty)} />
-          <Row label={`Retouches (FPY ${r.first_pass_yield_pct.toFixed(1)} %)`} value={`${eur(r.costs_eur.rework)} (${Math.round(r.rework_veh)} véh)`} />
-          <Row label="Réparations" value={eur(r.costs_eur.repairs)} />
-          <Row label="Total" value={eur(r.total_cost_eur)} strong />
+
+      {res && (
+        <div className="grid grid-cols-2 gap-2">
+          <Kpi label="Délai" value={res.feasible ? (res.on_time_without_overtime === false ? "tenu (h. sup)" : "tenu") : `manque ${Math.round(res.shortfall_veh ?? 0)}`} tone={res.feasible ? "ok" : "bad"} />
+          <Kpi label="Fin" value={res.completion ? `J${res.completion.day} P${res.completion.shift} ${fmtHM(res.completion.minute_in_shift)}` : "—"} />
+          <Kpi label="Risque" value={res.risk_label ?? "—"} tone={res.risk === "low" ? "ok" : res.risk === "medium" ? undefined : "bad"} />
+          <Kpi label="Coût total" value={res.total_cost_eur !== undefined ? eur(res.total_cost_eur) : "—"} />
         </div>
-        <div className="text-xs">
-          <p className="mb-1 text-[10px] uppercase tracking-wide text-slate-500">Casses simulées</p>
-          {r.breakdowns.length === 0 ? (
-            <p className="text-emerald-700">Aucune casse sur la durée de l&apos;ordre.</p>
-          ) : (
-            <ul className="space-y-0.5 text-red-700">
-              {r.breakdowns.map((b, i) => (
-                <li key={i}>
-                  t = {b.min} min · {b.text}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+      )}
+
+      <div>
+        <p className="mb-1 text-[10px] uppercase tracking-wide text-slate-500">Ligne</p>
+        <Fixed label={catalog.levers.rate_increase_pct.label} value={`${params.rate_increase_pct >= 0 ? "+" : ""}${params.rate_increase_pct} %`} hint={`${lineRate.toFixed(1)} véh/h`} />
+        <Fixed label={catalog.levers.overtime_min.label} value={`${params.overtime_min} min`} hint={full ? `${full.overtime_used_min} min utilisées` : undefined} />
       </div>
-    </Card>
+
+      <div>
+        <p className="mb-1 text-[10px] uppercase tracking-wide text-slate-500">Machines</p>
+        <ul className="space-y-2.5">
+          {catalog.stations.map((s) => {
+            const pct = params.station_speed_pct[s.id] ?? 100;
+            const st = full?.stations.find((x) => x.id === s.id);
+            const cap = st?.effective_capacity_vph ?? (s.capacity_vph * pct) / 100 / (lines.length ? mixFactor(catalog.models, lines, s.id) : 1);
+            const pos = ((pct - s.min) / (s.max - s.min)) * 100;
+            const nominalPos = ((100 - s.min) / (s.max - s.min)) * 100;
+            const isBottleneck = full?.bottleneck === s.id;
+            return (
+              <li key={s.id} className={`rounded-lg border px-2.5 py-2 ${isBottleneck ? "border-amber-300 bg-amber-50" : "border-slate-200"}`} title={s.limit ? `Limite : ${s.limit}` : undefined}>
+                <div className="flex items-baseline justify-between gap-2 text-xs">
+                  <span className="font-medium text-slate-800">
+                    {s.name}
+                    {isBottleneck && <span className="ml-1 text-[10px] font-semibold text-amber-700">goulot</span>}
+                  </span>
+                  <span className={`tabular-nums ${pct !== 100 ? "font-semibold text-blue-700" : "text-slate-500"}`}>{pct} %</span>
+                </div>
+                <div className="mt-0.5 flex items-baseline justify-between gap-2 text-[11px] text-slate-600">
+                  <span>{s.parameter}</span>
+                  <span className="tabular-nums">
+                    <b className="text-slate-900">{physicalValue(s, pct)}</b> {s.unit}
+                    {pct !== 100 && <span className="text-slate-400"> (nominal {s.nominal})</span>}
+                  </span>
+                </div>
+                {/* jauge figée : bornes autorisées, nominal, réglage */}
+                <div className="relative mt-1.5 h-1.5 rounded-full bg-slate-200" aria-hidden>
+                  <div className="absolute top-[-2px] h-2.5 w-px bg-slate-400" style={{ left: `${nominalPos}%` }} />
+                  <div className={`absolute top-[-3px] h-3 w-3 -translate-x-1/2 rounded-full border-2 border-white ${pct !== 100 ? "bg-blue-700" : "bg-slate-500"}`} style={{ left: `${pos}%` }} />
+                </div>
+                <div className="mt-0.5 flex justify-between text-[9px] text-slate-400">
+                  <span>{s.min} %</span>
+                  <span>{s.max} %</span>
+                </div>
+                <div className="mt-1 flex flex-wrap gap-x-3 text-[10px] text-slate-500">
+                  <span>capacité {cap.toFixed(1)} véh/h</span>
+                  {st && <span>utilisation {Math.round(st.utilization_pct)} %</span>}
+                  {st && (
+                    <span className={st.damage_peak >= 0.8 ? "font-semibold text-red-600" : st.damage_peak >= 0.4 ? "text-amber-700" : ""}>
+                      usure pic {Math.round(st.damage_peak * 100)} %
+                    </span>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      {full && (
+        <div className="text-xs">
+          <p className="mb-1 text-[10px] uppercase tracking-wide text-slate-500">Coûts simulés</p>
+          <Row label="Heures supplémentaires" value={`${eur(full.costs_eur.overtime)}`} />
+          <Row label="Pénalités de retard" value={eur(full.costs_eur.late_penalty)} />
+          <Row label={`Retouches (FPY ${full.first_pass_yield_pct.toFixed(1)} %)`} value={eur(full.costs_eur.rework)} />
+          <Row label={`Réparations (${full.breakdowns.length} casse${full.breakdowns.length > 1 ? "s" : ""})`} value={eur(full.costs_eur.repairs)} />
+          <Row label="Total" value={eur(full.total_cost_eur)} strong />
+          <p className="mt-2 text-[11px] text-slate-500">Goulot : {full.bottleneck_note}.</p>
+        </div>
+      )}
+
+      <p className="rounded-lg bg-slate-50 px-2.5 py-2 text-[10px] leading-snug text-slate-500">
+        Réglage choisi par l&apos;agent et chiffré par le jumeau, en lecture seule. L&apos;appliquer à l&apos;usine réelle passera par la validation humaine
+        (à venir). {catalog.note}
+      </p>
+    </div>
   );
 }
 
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4">
-      <h2 className="mb-2 text-sm font-semibold text-slate-900">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-function Kpi({ label, value, tone, small }: { label: string; value: string; tone?: "warn"; small?: boolean }) {
+function Kpi({ label, value, tone }: { label: string; value: string; tone?: "ok" | "bad" }) {
   return (
     <div className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5">
       <div className="text-[10px] uppercase tracking-wide text-slate-500">{label}</div>
-      <div className={`${small ? "text-[11px]" : "text-sm"} font-semibold tabular-nums ${tone === "warn" ? "text-amber-700" : "text-slate-900"}`}>{value}</div>
+      <div className={`text-sm font-semibold tabular-nums ${tone === "ok" ? "text-emerald-700" : tone === "bad" ? "text-red-600" : "text-slate-900"}`}>{value}</div>
+    </div>
+  );
+}
+
+function Fixed({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-2 border-t border-slate-100 py-1 text-xs">
+      <span className="text-slate-600">{label}</span>
+      <span className="tabular-nums">
+        <b>{value}</b>
+        {hint && <span className="ml-1.5 text-[10px] text-slate-500">{hint}</span>}
+      </span>
     </div>
   );
 }
@@ -566,40 +800,5 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
       <span className="text-slate-600">{label}</span>
       <span className="tabular-nums">{value}</span>
     </div>
-  );
-}
-
-function Slider({
-  label,
-  hint,
-  hintTone,
-  min,
-  max,
-  step,
-  value,
-  format,
-  onChange,
-}: {
-  label: string;
-  hint?: string;
-  hintTone?: "warn";
-  min: number;
-  max: number;
-  step: number;
-  value: number;
-  format: (v: number) => string;
-  onChange: (v: number) => void;
-}) {
-  return (
-    <label className="block text-xs">
-      <span className="flex items-baseline justify-between gap-2">
-        <span className="text-slate-700">{label}</span>
-        <span className="tabular-nums">
-          <b>{format(value)}</b>
-          {hint && <span className={`ml-1.5 text-[10px] ${hintTone === "warn" ? "text-amber-700" : "text-slate-500"}`}>{hint}</span>}
-        </span>
-      </span>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="mt-0.5 w-full accent-slate-900" />
-    </label>
   );
 }

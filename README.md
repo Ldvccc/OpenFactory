@@ -52,9 +52,11 @@ Trois pages sur le même lien :
 - **`/backend` Backend** : horloge, vitesse, démos, injection de pannes (dont les dégradations
   réelles rejouées sur l'élévateur du mariage), capteurs terrain, simulation, validation,
   toutes les variables par machine avec leurs fiches équipement et leurs courbes ;
-- **`/planning` Planification** : un ordre de production (modèles x quantités, délai), le réglage
-  des machines (cadence ligne, vitesse de chaque machine, heures sup), chiffrage par le jumeau et
-  recherche du meilleur réglage ; socle de l'agent d'optimisation (outils MCP `planning_*`).
+- **`/planning` Planification** : une conversation où l'on décrit la production voulue
+  (« 300 SUV et 200 électriques en 1 jour ») ; l'agent d'optimisation raisonne, lance des
+  simulations sur le jumeau et propose le réglage des machines (cadence ligne, vitesse de chaque
+  machine, heures sup), affiché figé et chiffré par le moteur. En attendant l'agent (outils MCP
+  `planning_*`), un assistant de démonstration sans IA répond par les mêmes canaux.
 
 Le serveur Next.js relaie l'API (`/api/v1`) vers le jumeau : le navigateur ne parle qu'au port 3000.
 Jetons (une fois) : voir `backend/README.md` (`init-token`, `init-agent-key`).

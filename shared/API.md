@@ -48,15 +48,18 @@ exemple `http://localhost:5173`).
 | `GET /runs` | répétitions enregistrées (`run_id`, `current`, fichiers) |
 | `GET /planning/catalog` | `{"catalog"}` : espace de décision de la planification (modèles et contenu de travail par poste, leviers et bornes, paramètre physique de chaque machine, calendrier, coûts) |
 | `GET /planning/studies` | `{"studies": [...]}` : 10 dernières études de planification (qui, ordre, résumé des réglages) |
+| `GET /planning/threads` | `{"mode", "mode_label", "agent_timeout_s", "threads": [...]}` : conversations de planification, plus récentes d'abord. `mode` : `agent` (OpenClaw répond) ou `builtin` (assistant de démonstration, sans IA) |
+| `GET /planning/threads/<id>` | `{"thread"}` : fil complet. Messages `user` / `assistant` ; une réponse porte `steps` (raisonnement et simulations), `proposal` (PlanResult du réglage proposé), `alternatives`, `done`. `status` : `waiting`, `working`, `answered` |
 | `GET /export/journal.jsonl?run=<id>` | journal **JSON Lines** (un événement par ligne), répétition en cours par défaut |
 | `GET /export/timeseries.csv?run=<id>` | **CSV** : une ligne par minute simulée, une colonne par variable (TOR en 0/1) |
 
 ## MCP (agents)
 
 `POST /mcp` (hors du préfixe `/api/v1`) : serveur **Model Context Protocol** en Streamable
-HTTP (JSON-RPC 2.0), protégé par la clé agent. Il expose 15 outils agent (`get_state`,
+HTTP (JSON-RPC 2.0), protégé par la clé agent. Il expose 18 outils agent (`get_state`,
 `get_variables`, `get_history`, `get_forecast`, `get_events`, `simulate`, `propose_action`, `escalate`,
-`send_chat`, `record_diagnosis`, `record_trace`, `clock`) et aucun outil humain. Voir
+`send_chat`, `record_diagnosis`, `record_trace`, `clock`, `planning_catalog`, `evaluate_plan`, `optimize_plan`,
+`planning_requests`, `planning_step`, `planning_reply`) et aucun outil humain. Voir
 [`AGENT_INTEGRATION.md`](AGENT_INTEGRATION.md) pour la configuration OpenClaw et les formats.
 
 ### Flux temps réel (SSE)
@@ -77,7 +80,10 @@ es.addEventListener('engine_event', e => toast(JSON.parse(e.data).text));    // 
 | Méthode et route | Corps | Réponse |
 |---|---|---|
 | `POST /planning/evaluate` | `{"order": {"lines": [{"model": "suv", "qty": 250}], "days": 1, "shifts_per_day": 2}, "params": {"rate_increase_pct": -5, "overtime_min": 0, "station_speed_pct": {"marry": 104}}, "label": "..."}` | `{"study_id", "result": PlanResult}` : ordre joué sur une usine neuve (pauses, usure, casses) ; délai tenu, fin, production par modèle, goulot, capacité et utilisation par poste, FPY, coûts, risque. État réel inchangé |
-| `POST /planning/optimize` | `{"order": {...}}` | `{"study_id", "method", "evaluated", "required_rate_vph", "best_id", "candidates": [PlanResult]}` : optimiseur de base (balayage borné), socle de l'agent d'optimisation |
+| `POST /planning/optimize` | `{"order": {...}, "thread_id"?}` | `{"study_id", "method", "evaluated", "required_rate_vph", "best_id", "candidates": [PlanResult]}` : optimiseur de base (balayage borné), socle de l'agent d'optimisation. Avec `thread_id` (aussi sur `evaluate`), la simulation s'affiche comme une étape dans la conversation |
+| `GET /planning/requests` | `?status=all` facultatif | `{"requests": [...]}` : conversations en attente de réponse, avec leurs 12 derniers messages (pour l'agent) |
+| `POST /planning/threads/<id>/steps` | `{"title"?, "text"}` | `{"step"}` : note de raisonnement de l'agent, visible en direct |
+| `POST /planning/threads/<id>/reply` | `{"text", "order"?, "proposal"?: {"params", "label"}, "alternatives"?: [...], "done"?}` | `{"message"}` : réponse de l'agent ; le moteur chiffre lui-même `proposal` et `alternatives` (l'agent ne fournit que les paramètres) |
 | `POST /simulate` | `{}` pour les options standard du scénario actif, ou `{"options": [{"id","label","actions":[...]}], "option_ids": ["B"], "horizon": 480}` | `{"simulation": {"from_min", "horizon_min", "options": [OptionResult]}}`. Calcul sur une copie, l'état réel ne change pas |
 | `POST /actions` | `{"option": "B", "rationale": "..."}` ou `{"actions": [...], "label": "...", "rationale": "..."}` | `{"action": Action}` : `pending` si une validation est nécessaire, `executed` sinon (escalade, « ne rien faire ») |
 | `POST /escalate` | `{"reason": "..."}` | `{"action", "escalation_role"}`. N'exécute **aucune** action |
@@ -102,6 +108,8 @@ Raccourcis de temps : `"now"`, `"next_break"`, `"until_next_break"`.
 |---|---|---|
 | `POST /actions/{id}/approve` | `{}` | applique l'action en attente ; relance l'horloge si elle était en pause automatique |
 | `POST /actions/{id}/reject` | `{"reason": "..."}` | refuse ; rien n'est exécuté |
+| `POST /planning/threads` | `{"text", "thread_id"?}` | `{"thread", "mode"}` : demande de planification en langage naturel (nouvelle conversation, ou suite avec `thread_id`). En mode `agent`, réveille OpenClaw ; en mode `builtin`, l'assistant de démonstration répond en quelques secondes (étapes écrites au fil de l'eau). L'agent ne peut pas écrire à la place de l'humain (403) |
+| `POST /planning/threads/<id>/fallback` | `{}` | agent absent : l'assistant de démonstration répond à une demande restée `waiting` |
 | `POST /scenarios/{wear\|overload}/inject` | `{}` ou `{"x": 10}` | injecte une panne |
 | `POST /demo` | `{"scenario": "wear"\|"overload"\|null, "x": 10, "speed": 30}` | usine neuve, vitesse, panne, horloge en marche (répétition reproductible) |
 | `POST /reset` | `{}` | usine neuve |

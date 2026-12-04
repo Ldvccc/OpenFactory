@@ -48,10 +48,14 @@ class RawResponse:
 class TwinAPI:
     """Opérations exposées par HTTP, toutes sous verrou et persistées comme la CLI."""
 
-    def __init__(self, store: Store, modbus_port: int | None = None, auto_pause: bool = True):
+    def __init__(self, store: Store, modbus_port: int | None = None, auto_pause: bool = True,
+                 waker: Waker | None = None, assistant_async: bool = True):
         self.store = store
         self.modbus_port = modbus_port
         self.auto_pause = auto_pause  # pause automatique seulement si un agent est branché
+        self.waker = waker  # réveil d'OpenClaw (alarmes, demandes de planification)
+        self.assistant_async = assistant_async
+        self.threads_path = store.home / "planning_threads.json"
 
     # ------------------------------------------------------------ accès à l'état
     def read(self) -> Engine:
@@ -67,6 +71,27 @@ class TwinAPI:
             result = fn(eng)
             self.store.save(eng)
             return eng, result
+
+    # Conversations de planification : fichier à part (l'horloge réécrit l'état à chaque minute).
+    def _threads_load(self) -> dict:
+        from .assistant import empty_doc
+        try:
+            with open(self.threads_path, encoding="utf-8") as f:
+                return json.load(f)
+        except (FileNotFoundError, json.JSONDecodeError):
+            return empty_doc()
+
+    def threads_read(self) -> dict:
+        with self.store.locked():
+            return self._threads_load()
+
+    def threads_mutate(self, fn):
+        from .store import atomic_write
+        with self.store.locked():
+            doc = self._threads_load()
+            result = fn(doc)
+            atomic_write(self.threads_path, json.dumps(doc, ensure_ascii=False))
+            return result
 
     # ------------------------------------------------------------ lecture
     def health(self, ctx) -> dict:
@@ -182,21 +207,206 @@ class TwinAPI:
         return {"studies": (self.read().state.get("planning") or {}).get("studies", [])}
 
     def planning_evaluate(self, ctx) -> dict:
-        """Chiffre un réglage pour un ordre de production (usine neuve simulée, état réel inchangé)."""
+        """Chiffre un réglage pour un ordre de production (usine neuve simulée, état réel inchangé).
+
+        Avec thread_id, la simulation s'affiche comme une étape dans la conversation de planification.
+        """
         from . import planning as planning_mod
         b = ctx["body"]
-        res = planning_mod.evaluate(self.read(), b.get("order") or {}, b.get("params"), b.get("label"))
+        tid = self._agent_thread(b)
+        eng = self.read()
+        res = planning_mod.evaluate(eng, b.get("order") or {}, b.get("params"), b.get("label"))
         res["id"] = str(b.get("id") or "custom")
         _, study = self.mutate(lambda e: planning_mod.record(e, "evaluate", res["order"], [res], ctx["role"], res["id"]))
+        if tid:
+            self._agent_step(tid, ctx, lambda a, names: a.step_from_result(res, names), res["order"])
         return {"study_id": study["id"], "result": res, "note": "Simulation sur une usine neuve : état réel inchangé."}
 
     def planning_optimize(self, ctx) -> dict:
         """Optimiseur de base (socle) : balaye des réglages bornés et les classe."""
         from . import planning as planning_mod
-        out = planning_mod.optimize(self.read(), ctx["body"].get("order") or {})
+        b = ctx["body"]
+        tid = self._agent_thread(b)
+        out = planning_mod.optimize(self.read(), b.get("order") or {})
         _, study = self.mutate(lambda e: planning_mod.record(e, "optimize", out["order"], out["candidates"],
                                                              ctx["role"], out["best_id"]))
+        if tid:
+            def step(a, names):
+                best = out["candidates"][0]
+                return {"kind": "search", "title": "Optimiseur de base du moteur",
+                        "text": f"{out['evaluated']} réglages simulés. En tête : {best['label']}. {a.describe(best, names)}",
+                        "result": {"evaluated": out["evaluated"], "top": [a.compact(c) for c in out["candidates"][:3]]}}
+            self._agent_step(tid, ctx, step, out["order"])
         return {"study_id": study["id"], **out}
+
+    # ------------------------------------------------------------ assistant de planification
+    def _assistant_mode(self, cfg: dict) -> str:
+        from . import assistant
+        return assistant.resolve_mode(cfg, bool(self.waker and self.waker.enabled))
+
+    def _assistant_info(self, cfg: dict) -> dict:
+        from . import assistant
+        mode = self._assistant_mode(cfg)
+        return {"mode": mode, "mode_label": assistant.MODE_LABELS[mode],
+                "agent_timeout_s": assistant.settings(cfg)["agent_timeout_s"]}
+
+    def planning_threads(self, ctx) -> dict:
+        from . import assistant
+        doc = self.threads_read()
+        return {**self._assistant_info(self.read().cfg),
+                "threads": [assistant.thread_summary(t) for t in reversed(doc["threads"])]}
+
+    def planning_thread(self, ctx) -> dict:
+        from . import assistant
+        thread = assistant.get_thread(self.threads_read(), ctx["params"]["thread_id"])
+        return {**self._assistant_info(self.read().cfg), "thread": thread}
+
+    def planning_post(self, ctx) -> dict:
+        """Demande de l'humain : nouvelle conversation ou suite. L'agent (ou la démonstration) répond."""
+        from . import assistant
+        cfg = self.read().cfg
+        mode = self._assistant_mode(cfg)
+        b = ctx["body"]
+        thread = self.threads_mutate(lambda d: assistant.post_user_message(
+            d, cfg, b.get("text"), "human", mode, b.get("thread_id")))
+        if mode == "builtin":
+            self._start_builtin(thread["id"])
+        elif self.waker and self.waker.enabled:
+            self.waker.send(assistant.wake_text(thread))
+        return {**self._assistant_info(cfg), "thread": self.threads_read_one(thread["id"])}
+
+    def planning_fallback(self, ctx) -> dict:
+        """Agent absent : l'assistant de démonstration répond à une demande restée en attente."""
+        from . import assistant
+        tid = ctx["params"]["thread_id"]
+
+        def claim(d):
+            t = assistant.get_thread(d, tid)
+            if t["status"] != "waiting":
+                raise TwinError("Cette demande n'est plus en attente : l'agent y travaille ou y a répondu.")
+            t["handler"] = "builtin"
+            return t
+        self.threads_mutate(claim)
+        self._start_builtin(tid)
+        return {"thread": self.threads_read_one(tid)}
+
+    def threads_read_one(self, tid: str) -> dict:
+        from . import assistant
+        return assistant.get_thread(self.threads_read(), tid)
+
+    def _start_builtin(self, tid: str) -> None:
+        if self.assistant_async:
+            threading.Thread(target=self._run_builtin, args=(tid,), daemon=True).start()
+        else:
+            self._run_builtin(tid)
+
+    def _run_builtin(self, tid: str) -> None:
+        """Assistant de démonstration : chaque étape est écrite dès qu'elle est prête (l'écran la voit venir)."""
+        from . import assistant
+        from . import planning as planning_mod
+        eng = self.read()
+        cfg = eng.cfg
+        try:
+            thread = self.threads_mutate(lambda d: (assistant.open_reply(d, cfg, tid, "builtin"),
+                                                    assistant.get_thread(d, tid))[1])
+            for kind, payload in assistant.builtin_answer(eng, thread):
+                if kind == "step":
+                    self.threads_mutate(lambda d, p=payload: assistant.add_step(d, cfg, tid, p, "builtin"))
+                    continue
+                study_id = None
+                if payload.get("study"):
+                    st = payload["study"]
+                    _, rec = self.mutate(lambda e: planning_mod.record(e, st["kind"], payload["order"], st["results"],
+                                                                       "assistant", st["best_id"]))
+                    study_id = rec["id"]
+                self.threads_mutate(lambda d: assistant.finish_reply(
+                    d, cfg, tid, "builtin", payload["text"], payload.get("proposal"), payload.get("alternatives"),
+                    payload.get("order"), study_id))
+        except Exception as e:  # une erreur de l'assistant ne doit jamais laisser le fil bloqué
+            msg = f"L'assistant de démonstration a rencontré une erreur : {e}"
+            try:
+                self.threads_mutate(lambda d: assistant.finish_reply(d, cfg, tid, "builtin", msg))
+            except TwinError:
+                pass
+
+    def _agent_thread(self, body: dict) -> str | None:
+        tid = body.get("thread_id")
+        if tid:
+            from . import assistant
+            assistant.get_thread(self.threads_read(), str(tid))  # erreur claire si le fil n'existe pas
+            return str(tid)
+        return None
+
+    def _agent_step(self, tid: str, ctx: dict, build, order: dict | None = None) -> dict:
+        from . import assistant
+        eng = self.read()
+        names = {s["id"]: s["name"] for s in eng.cfg["line"]["stations"]}
+        author = "agent" if ctx["role"] == "agent" else "human"
+
+        def write(d):
+            step = assistant.add_step(d, eng.cfg, tid, build(assistant, names), author)
+            if order:
+                assistant.get_thread(d, tid)["order"] = order
+            return step
+        return self.threads_mutate(write)
+
+    def planning_requests(self, ctx) -> dict:
+        """Pour l'agent : demandes à traiter (en attente ou en cours), avec leurs messages."""
+        from . import assistant
+        doc = self.threads_read()
+        scope = ctx["query"].get("status") or ctx["body"].get("status") or "pending"
+        threads = [t for t in doc["threads"] if scope == "all" or t["status"] in ("waiting", "working")]
+        return {**self._assistant_info(self.read().cfg),
+                "requests": [{**assistant.thread_summary(t), "messages": t["messages"][-12:]} for t in threads]}
+
+    def planning_step(self, ctx) -> dict:
+        """Note de raisonnement de l'agent, visible en direct dans la conversation."""
+        b = ctx["body"]
+        tid = ctx["params"].get("thread_id") or b.get("thread_id")
+        if not tid:
+            raise TwinError("thread_id requis.")
+        self._agent_thread({"thread_id": tid})
+        if not (b.get("text") or b.get("title")):
+            raise TwinError("Étape vide : donnez title et/ou text.")
+        step = self._agent_step(str(tid), ctx, lambda a, names: {"kind": "note", "title": b.get("title") or "Réflexion",
+                                                                  "text": b.get("text") or ""})
+        return {"step": step}
+
+    def planning_reply(self, ctx) -> dict:
+        """Réponse de l'agent. Le réglage proposé est chiffré ici par le moteur (l'agent ne donne que les paramètres)."""
+        from . import assistant
+        from . import planning as planning_mod
+        b = ctx["body"]
+        tid = str(ctx["params"].get("thread_id") or b.get("thread_id") or "")
+        if not tid:
+            raise TwinError("thread_id requis.")
+        thread = assistant.get_thread(self.threads_read(), tid)
+        text = (b.get("text") or "").strip()
+        if not text:
+            raise TwinError("Réponse vide.")
+        eng = self.read()
+        order = b.get("order") or thread.get("order")
+        proposal, alternatives, study_id = None, None, None
+        if b.get("proposal"):
+            if not order:
+                raise TwinError("Ordre inconnu : passez order (ou simulez d'abord avec thread_id).")
+            prop = b["proposal"]
+            proposal = planning_mod.evaluate(eng, order, prop.get("params"), prop.get("label") or "Réglage proposé par l'agent")
+            proposal["id"] = "agent"
+            alts = []
+            for i, alt in enumerate((b.get("alternatives") or [])[:4]):
+                r = planning_mod.evaluate(eng, order, alt.get("params"), alt.get("label") or f"Variante {i + 1}")
+                r["id"] = f"alt{i + 1}"
+                alts.append(r)
+            alternatives = [assistant.compact(r) for r in alts]
+            _, rec = self.mutate(lambda e: planning_mod.record(e, "evaluate", proposal["order"], [proposal] + alts,
+                                                               "agent", "agent"))
+            study_id = rec["id"]
+            order = proposal["order"]
+        author = "agent" if ctx["role"] == "agent" else "human"
+        msg = self.threads_mutate(lambda d: assistant.finish_reply(
+            d, eng.cfg, tid, author, text, proposal, alternatives, order, study_id, b.get("done", True) is not False))
+        return {"message": msg, "note": "Réglage proposé chiffré par le moteur." if proposal else None}
 
     def propose(self, ctx) -> dict:
         b = ctx["body"]
@@ -342,6 +552,7 @@ class TwinAPI:
 def build_routes(api: TwinAPI) -> list:
     v = r"(?P<variable>[A-Za-z0-9_.]+)"
     a = r"(?P<action_id>[A-Za-z0-9_-]+)"
+    th = r"(?P<thread_id>[A-Za-z0-9_-]+)"
     table = [
         ("GET", "/health", None, api.health),
         ("GET", "/state", "read", api.state),
@@ -358,6 +569,13 @@ def build_routes(api: TwinAPI) -> list:
         ("GET", "/planning/studies", "read", api.planning_studies),
         ("POST", "/planning/evaluate", "agent", api.planning_evaluate),
         ("POST", "/planning/optimize", "agent", api.planning_optimize),
+        ("GET", "/planning/threads", "read", api.planning_threads),
+        ("POST", "/planning/threads", "human", api.planning_post),
+        ("GET", f"/planning/threads/{th}", "read", api.planning_thread),
+        ("POST", f"/planning/threads/{th}/fallback", "human", api.planning_fallback),
+        ("GET", "/planning/requests", "agent", api.planning_requests),
+        ("POST", f"/planning/threads/{th}/steps", "agent", api.planning_step),
+        ("POST", f"/planning/threads/{th}/reply", "agent", api.planning_reply),
         ("POST", "/actions", "agent", api.propose),
         ("POST", f"/actions/{a}/approve", "human", api.approve),
         ("POST", f"/actions/{a}/reject", "human", api.reject),
@@ -612,7 +830,7 @@ def serve(store: Store, host: str = "127.0.0.1", port: int = 8000, live: bool = 
           until: int = 480, waker: Waker | None = None, ready=None, modbus_port: int | None = None) -> None:
     from .runner import auto_pause_enabled
     auto_pause = auto_pause_enabled(waker)
-    api = TwinAPI(store, modbus_port, auto_pause)
+    api = TwinAPI(store, modbus_port, auto_pause, waker=waker)
     server = ThreadingHTTPServer((host, port), make_handler(api))
     server.daemon_threads = True
     stop = threading.Event()
