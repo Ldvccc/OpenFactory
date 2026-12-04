@@ -11,12 +11,12 @@
         identity: { name: "Chef d'usine", emoji: "🏭", theme: "factuel, chiffré, bref" },
         model: "anthropic/claude-sonnet-5-5",
         skills: ["factory-twin", "twin-api", "factory-ops"],
-        subagents: { allowAgents: ["of-market", "of-critic", "of-coach", "of-machines"] },
+        subagents: { allowAgents: ["of-market", "of-critic", "of-coach", "of-machines", "of-maintenance"] },
         tools: {
           // Only allowlisted binaries (curl) run; anything else is denied without prompting.
           exec: { security: "allowlist", ask: "off" },
           // OpenFactory agents may message each other (sessions_send), and only each other.
-          agentToAgent: { send: ["of-chief", "of-market", "of-critic", "of-coach", "of-machines"] },
+          agentToAgent: { send: ["of-chief", "of-market", "of-critic", "of-coach", "of-machines", "of-maintenance"] },
           deny: [
             "browser", "canvas", "computer", "mobile_ui", "nodes", "gateway", "automations",
             "github_publish", "openclaw", "plugins", "secrets", "message", "conversations_send",
@@ -36,7 +36,7 @@
         tools: {
           exec: { security: "allowlist", ask: "off" },
           // OpenFactory agents may message each other (sessions_send), and only each other.
-          agentToAgent: { send: ["of-chief", "of-market", "of-critic", "of-coach", "of-machines"] },
+          agentToAgent: { send: ["of-chief", "of-market", "of-critic", "of-coach", "of-machines", "of-maintenance"] },
           deny: [
             "browser", "canvas", "computer", "mobile_ui", "nodes", "gateway", "automations",
             "github_publish", "openclaw", "plugins", "secrets", "message", "conversations_send",
@@ -56,7 +56,7 @@
         tools: {
           exec: { security: "allowlist", ask: "off" },
           // OpenFactory agents may message each other (sessions_send), and only each other.
-          agentToAgent: { send: ["of-chief", "of-market", "of-critic", "of-coach", "of-machines"] },
+          agentToAgent: { send: ["of-chief", "of-market", "of-critic", "of-coach", "of-machines", "of-maintenance"] },
           deny: [
             "browser", "canvas", "computer", "mobile_ui", "nodes", "gateway", "automations",
             "github_publish", "openclaw", "plugins", "secrets", "message", "conversations_send",
@@ -76,7 +76,27 @@
         tools: {
           exec: { security: "allowlist", ask: "off" },
           // OpenFactory agents may message each other (sessions_send), and only each other.
-          agentToAgent: { send: ["of-chief", "of-market", "of-critic", "of-coach", "of-machines"] },
+          agentToAgent: { send: ["of-chief", "of-market", "of-critic", "of-coach", "of-machines", "of-maintenance"] },
+          deny: [
+            "browser", "canvas", "computer", "mobile_ui", "nodes", "gateway", "automations",
+            "github_publish", "openclaw", "plugins", "secrets", "message", "conversations_send",
+            "conversations_turn", "file_fetch", "dir_fetch", "portal", "theme", "tts",
+            "talk_voice", "web_fetch", "web_search", "process", "sessions_spawn",
+          ],
+        },
+      },
+      "of-maintenance": {
+        name: "of-maintenance",
+        description: "Open Factory : agent Maintenance, priorise les dépannages (score urgence/impact/historique), affecte un technicien, propose une cause probable et émet la file de consignes aux badges via le service ops",
+        workspace: "{{WS_ROOT}}/of-maintenance",
+        identity: { name: "Agent Maintenance", emoji: "🛠️", theme: "factuel, chiffré, bref" },
+        model: "anthropic/claude-sonnet-5-5",
+        skills: ["factory-twin", "priorisation-maintenance"],
+        subagents: { allowAgents: [] },
+        tools: {
+          exec: { security: "allowlist", ask: "off" },
+          // OpenFactory agents may message each other (sessions_send), and only each other.
+          agentToAgent: { send: ["of-chief", "of-market", "of-critic", "of-coach", "of-machines", "of-maintenance"] },
           deny: [
             "browser", "canvas", "computer", "mobile_ui", "nodes", "gateway", "automations",
             "github_publish", "openclaw", "plugins", "secrets", "message", "conversations_send",
@@ -96,7 +116,7 @@
         tools: {
           exec: { security: "allowlist", ask: "off" },
           // OpenFactory agents may message each other (sessions_send), and only each other.
-          agentToAgent: { send: ["of-chief", "of-market", "of-critic", "of-coach", "of-machines"] },
+          agentToAgent: { send: ["of-chief", "of-market", "of-critic", "of-coach", "of-machines", "of-maintenance"] },
           deny: [
             "browser", "canvas", "computer", "mobile_ui", "nodes", "gateway", "automations",
             "github_publish", "openclaw", "plugins", "secrets", "message", "conversations_send",
