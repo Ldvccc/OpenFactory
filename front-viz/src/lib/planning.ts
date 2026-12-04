@@ -1,5 +1,7 @@
 // Planification de production : types et appels de l'API /api/v1/planning du jumeau.
-// Le moteur calcule tous les chiffres ; l'agent d'optimisation (à venir) passera par les mêmes appels.
+// On décrit la production voulue dans une conversation ; l'agent d'optimisation (ou, en attendant,
+// l'assistant de démonstration) raisonne, lance des simulations et propose un réglage machine.
+// Le moteur calcule tous les chiffres.
 
 import { twinApi } from "@/lib/twinClient";
 
@@ -128,9 +130,84 @@ export interface PlanStudy {
   results: Pick<PlanResult, "id" | "label" | "feasible" | "completion_min" | "produced_veh" | "shortfall_veh" | "total_cost_eur" | "risk" | "risk_label" | "params" | "bottleneck">[];
 }
 
+/** Résultat résumé (étapes de raisonnement, variantes). */
+export type PlanCompact = Pick<
+  PlanResult,
+  | "id"
+  | "label"
+  | "feasible"
+  | "completion_min"
+  | "produced_veh"
+  | "shortfall_veh"
+  | "total_cost_eur"
+  | "risk"
+  | "risk_label"
+  | "params"
+  | "bottleneck"
+  | "on_time_without_overtime"
+  | "completion"
+  | "overtime_used_min"
+  | "first_pass_yield_pct"
+  | "line_rate_vph"
+  | "breakdowns"
+>;
+
+export interface ChatStep {
+  kind: "understand" | "analysis" | "simulation" | "search" | "decision" | "note";
+  title: string;
+  text: string;
+  at: string;
+  result?: Partial<PlanCompact> & { evaluated?: number; top?: PlanCompact[] };
+}
+
+export interface ChatMessage {
+  id: string;
+  at: string;
+  role: "user" | "assistant";
+  author: "human" | "agent" | "builtin";
+  text: string;
+  steps?: ChatStep[];
+  proposal?: PlanResult | null;
+  alternatives?: PlanCompact[];
+  study_id?: string | null;
+  done?: boolean;
+}
+
+export type AssistantMode = "agent" | "builtin";
+export type ThreadStatus = "waiting" | "working" | "answered";
+
+export interface ChatThread {
+  id: string;
+  title: string;
+  status: ThreadStatus;
+  handler: AssistantMode | null;
+  created_at: string;
+  updated_at: string;
+  order: PlanResult["order"] | null;
+  messages: ChatMessage[];
+}
+
+export interface ChatThreadSummary extends Omit<ChatThread, "messages"> {
+  status_label: string;
+  messages: number;
+  last_text: string;
+}
+
+export interface AssistantInfo {
+  mode: AssistantMode;
+  mode_label: string;
+  agent_timeout_s: number;
+}
+
 export const planningApi = {
   catalog: () => twinApi<{ catalog: PlanCatalog }>("/planning/catalog").then((r) => r.catalog),
   studies: () => twinApi<{ studies: PlanStudy[] }>("/planning/studies").then((r) => r.studies),
+  threads: () => twinApi<AssistantInfo & { threads: ChatThreadSummary[] }>("/planning/threads"),
+  thread: (id: string) => twinApi<AssistantInfo & { thread: ChatThread }>(`/planning/threads/${encodeURIComponent(id)}`),
+  send: (text: string, token: string, threadId?: string | null) =>
+    twinApi<AssistantInfo & { thread: ChatThread }>("/planning/threads", { text, thread_id: threadId ?? undefined }, token),
+  fallback: (id: string, token: string) =>
+    twinApi<{ thread: ChatThread }>(`/planning/threads/${encodeURIComponent(id)}/fallback`, {}, token),
   evaluate: (order: PlanOrder, params: PlanParams, token: string, label?: string) =>
     twinApi<{ study_id: string; result: PlanResult }>("/planning/evaluate", { order, params, label }, token),
   optimize: (order: PlanOrder, token: string) => twinApi<PlanOptimization>("/planning/optimize", { order }, token),

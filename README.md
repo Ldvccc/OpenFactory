@@ -52,7 +52,7 @@ puis la web app (thème sombre « data pro ») ouvre ses pages sur le même lien
 - **`/console`** : commandes de l'astreinte (démos, vitesse, pause), variables, prévisions, flux d'événements ;
   l'instrumentation avancée de Ludo (pannes, capteurs terrain, simulation, courbes) est sur **`/backend`** ;
 - **`/supervision`** : vue 3D / 2D, KPI, panne et propagation, décision A/B/C, journal des agents ;
-- **`/planning`** : ordre de production, réglage des machines, plans chiffrés par le jumeau (outils MCP `planning_*`) ;
+- **`/planning`** : une conversation où l'on décrit la production voulue (« 300 SUV et 200 électriques en 1 jour ») ; l'agent d'optimisation simule sur le jumeau et propose le réglage des machines, chiffré par le moteur (outils MCP `planning_*`) ;
 - **`/copilot`** : on pose une question à un agent OpenClaw (of-chief, of-machines, of-market, of-critic) ; il lit le jumeau et la mémoire, simule et rend un compte rendu (mode lecture seule, `OPENCLAW_COPILOT=1`) ;
 - **`/workflows`** : tests automatiques des agents (injection de scénario, délai de réaction, option choisie contre meilleure option simulée, relectures conditionnelles, rapport) et éditeur de workflows ;
 - **`/agents`** : équipe d'agents OpenClaw (dont of-machines d'Antoine), alertes, consignes aux badges, journal, carte « Connecter votre agent » (MCP pour OpenClaw, Claude Code ou tout client MCP).

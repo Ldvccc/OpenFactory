@@ -62,8 +62,13 @@ Ensuite :
 - côté jumeau, renseigner `TWIN_WAKE_URL=http://host.docker.internal:18789/hooks/wake`,
   `TWIN_WAKE_TOKEN=<jeton-hooks-dédié>` et `TWIN_WAKE_AGENT=<id agent>` (dans `.env` ou
   l'environnement du compose), puis `docker compose up -d` ;
-- vérifier avec `openclaw mcp doctor twin --probe` : 15 outils doivent apparaître sous les
+- vérifier avec `openclaw mcp doctor twin --probe` : 18 outils doivent apparaître sous les
   noms `twin__get_state`, `twin__get_forecast`, `twin__simulate`...
+
+Le même réveil sert à l'onglet Planification : avec `TWIN_WAKE_URL` (ou `TWIN_WAKE_CMD`), chaque
+demande écrite par l'humain réveille l'agent (« Demande de planification conv-007 : … ») au lieu de
+l'assistant de démonstration. `TWIN_PLANNING_ASSISTANT=agent|builtin|auto` force le mode (défaut
+`auto`). Procédure côté agent : section Planification du skill.
 
 Dès que `TWIN_WAKE_URL` est renseigné, la pause automatique s'active (`TWIN_AUTO_PAUSE=auto`) :
 l'horloge se fige pendant que l'agent analyse. Sans agent branché, elle ne se fige jamais.

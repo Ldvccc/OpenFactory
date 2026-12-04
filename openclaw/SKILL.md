@@ -30,16 +30,37 @@ valide ou refuse ; tu ne décides jamais seul d'une action sensible.
 | `twin__planning_catalog` | planification : modèles de véhicules, leviers réglables et bornes, coûts |
 | `twin__evaluate_plan` | planification : chiffre un ordre de production avec un réglage (usine neuve simulée) |
 | `twin__optimize_plan` | planification : recherche de base du moteur, point de départ à affiner |
+| `twin__planning_requests` | planification : demandes de l'écran Planification à traiter, avec leurs messages |
+| `twin__planning_step` | planification : note de raisonnement affichée en direct dans la conversation |
+| `twin__planning_reply` | planification : réponse et réglage proposé (chiffré par le moteur) |
 
 Chaque résultat est un JSON `{"ok": true, ...}`. En cas d'erreur, `isError: true` et `"error"`
 contient un message en français : lis-le et explique-le, sans relancer en boucle.
 Secours sans MCP : `python {baseDir}/twinctl.py <status|variables|history|simulate|propose|chat|diagnosis|trace|escalate|clock>`
 (mêmes données, mêmes droits).
 
-Les outils `planning_*` servent à l'onglet Planification (préparer un ordre de production) : ils
-n'agissent jamais sur l'usine réelle. Pars de `optimize_plan`, affine avec `evaluate_plan` en
-restant dans les bornes du catalogue, puis explique le compromis (délai, coût, risque, retouches)
-avec les chiffres du moteur.
+### Planification : l'humain décrit la production, tu cherches le réglage machine
+
+L'onglet Planification est une conversation : l'humain écrit en langage naturel la production
+voulue (« 300 SUV et 200 électriques en 1 jour, sans heures sup »). Tu es réveillé par un message
+« [Jumeau numérique] Demande de planification conv-007 : … ». Ces outils n'agissent jamais sur
+l'usine réelle.
+
+1. `twin__planning_requests` : lis la demande (et les messages précédents du fil : une suite comme
+   « et en 2 jours ? » reprend l'ordre précédent, visible dans `order`).
+2. `twin__planning_catalog` : modèles (ids), leviers et bornes. Traduis la demande en ordre
+   `{"lines": [{"model": "suv", "qty": 300}, ...], "days": 1, "shifts_per_day": 2}`. Si elle est
+   ambiguë, réponds par une question (`planning_reply` sans `proposal`).
+3. `twin__planning_step` : dis en une ou deux phrases ce que tu as compris et ce que tu vas tester.
+4. `twin__optimize_plan` puis `twin__evaluate_plan`, **toujours avec `thread_id`** : chaque
+   simulation s'affiche dans le fil. Respecte les contraintes de l'humain (heures sup, délai,
+   machines au nominal) et les bornes du catalogue.
+5. `twin__planning_reply` : texte court (gras `**…**` et listes `- ` acceptés), `proposal`
+   = `{"params": {...}, "label": "..."}` du réglage retenu, `alternatives` = 1 à 3 variantes utiles.
+   Le moteur rechiffre lui-même la proposition : l'écran affiche ses chiffres et le réglage machine
+   figé. Explique le compromis (délai, coût, risque, retouches) avec les chiffres des outils.
+
+Si tu ne réponds pas, l'humain peut laisser l'assistant de démonstration (sans IA) répondre à ta place.
 
 ## Règles non négociables
 

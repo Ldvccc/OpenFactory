@@ -74,12 +74,15 @@ class Waker:
         notify = [e for e in events if e.get("notify")]
         if not notify or not self.enabled:
             return False
-        msg = wake_message(minute, notify)
-        if self.command:
-            wake_command(self.command, msg)
-        if self.url:
-            wake_webhook(self.url, self.token, msg)
+        self.send(wake_message(minute, notify))
         return True
+
+    def send(self, message: str) -> None:
+        """Réveille l'agent avec un message libre (ex. demande de planification)."""
+        if self.command:
+            wake_command(self.command, message)
+        if self.url:
+            wake_webhook(self.url, self.token, message)
 
 
 def auto_pause_enabled(waker: "Waker | None") -> bool:

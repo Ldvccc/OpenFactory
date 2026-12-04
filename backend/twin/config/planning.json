@@ -26,16 +26,20 @@
     "divisor_min": 240
   },
   "models": [
-    {"id": "city", "label": "Citadine thermique", "value_eur": 2500,
+    {"id": "city", "keywords": ["citadine", "citadines", "city", "thermique", "thermiques"],
+     "label": "Citadine thermique", "value_eur": 2500,
      "work_content": {"stamp": 1.0, "weld": 1.0, "paint": 1.0, "trim": 1.0, "marry": 1.0, "qc": 1.0},
      "note": "Référence de la ligne."},
-    {"id": "suv", "label": "SUV hybride", "value_eur": 4000,
+    {"id": "suv", "keywords": ["suv", "hybride", "hybrides", "4x4"],
+     "label": "SUV hybride", "value_eur": 4000,
      "work_content": {"stamp": 1.05, "weld": 1.12, "paint": 1.10, "trim": 1.08, "marry": 1.08, "qc": 1.05},
      "note": "Caisse plus grande : plus de points de soudure, plus de surface à peindre, groupe hybride plus long à marier."},
-    {"id": "ev", "label": "Berline électrique", "value_eur": 3500,
+    {"id": "ev", "keywords": ["electrique", "electriques", "ev", "berline", "berlines", "batterie"],
+     "label": "Berline électrique", "value_eur": 3500,
      "work_content": {"stamp": 1.0, "weld": 1.05, "paint": 1.0, "trim": 1.05, "marry": 1.15, "qc": 1.12},
      "note": "Mariage de la batterie plus long, tests haute tension en contrôle final."},
-    {"id": "van", "label": "Utilitaire", "value_eur": 3000,
+    {"id": "van", "keywords": ["utilitaire", "utilitaires", "van", "vans", "fourgon", "fourgons", "camionnette", "camionnettes"],
+     "label": "Utilitaire", "value_eur": 3000,
      "work_content": {"stamp": 1.10, "weld": 1.15, "paint": 1.18, "trim": 0.90, "marry": 1.0, "qc": 0.95},
      "note": "Grande caisse, habillage intérieur réduit."}
   ],
@@ -69,5 +73,12 @@
     "overtime_grid_min": [0, 60, 120],
     "max_candidates": 8,
     "studies_kept": 10
+  },
+  "assistant": {
+    "_comment": "Conversations de planification. mode : auto (l'agent si un réveil OpenClaw est configuré, sinon l'assistant de démonstration), agent, builtin. Variable d'environnement TWIN_PLANNING_ASSISTANT prioritaire. L'assistant de démonstration est sans IA : règles simples et optimiseur de base.",
+    "mode": "auto",
+    "agent_timeout_s": 45,
+    "threads_kept": 20,
+    "messages_kept": 60
   }
 }

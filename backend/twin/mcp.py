@@ -19,7 +19,8 @@ INSTRUCTIONS = (
     "Le moteur calcule tous les chiffres : n'annonce jamais un nombre qui ne vient pas d'un outil "
     "(get_state, simulate, propose_action). Cite les variables par leur identifiant (ex. weld.water_flow). "
     "Boucle : get_state -> get_variables/get_history -> record_diagnosis -> simulate -> propose_action -> "
-    "send_chat à l'astreinte. Anticipe : aux points de veille et pré-alertes (early_warning), lis get_forecast et "
+    "send_chat à l'astreinte. Planification : planning_requests -> planning_catalog -> evaluate_plan / "
+    "optimize_plan (thread_id) -> planning_step -> planning_reply. Anticipe : aux points de veille et pré-alertes (early_warning), lis get_forecast et "
     "propose une action préventive si une simulation la justifie. "
     "Tu ne peux ni valider ni refuser : seul l'humain décide (console ou téléphone). "
     "Sans réponse, escalate (n'exécute rien). Quand tu es réveillé, l'horloge est en pause automatique "
@@ -28,6 +29,20 @@ INSTRUCTIONS = (
 )
 
 STATIONS = ["stamp", "weld", "paint", "trim", "marry", "qc"]
+THREAD_HINT = ("Conversation de planification (planning_requests) : la simulation s'y affiche comme une étape "
+               "de ton raisonnement.")
+ORDER_SCHEMA = {"type": "object", "description": "Ordre de production", "properties": {
+    "lines": {"type": "array", "items": {"type": "object", "properties": {
+        "model": {"type": "string", "description": "id de modèle (voir planning_catalog)"},
+        "qty": {"type": "integer", "minimum": 0}}, "required": ["model", "qty"]}},
+    "days": {"type": "number", "description": "Délai en jours"},
+    "shifts_per_day": {"type": "integer", "minimum": 1, "maximum": 3}}, "required": ["lines", "days"]}
+PLAN_CHOICE = {"type": "object", "properties": {
+    "label": {"type": "string"},
+    "params": {"type": "object", "properties": {
+        "rate_increase_pct": {"type": "number"}, "overtime_min": {"type": "integer"},
+        "station_speed_pct": {"type": "object", "additionalProperties": {"type": "number"}}}}},
+    "required": ["params"]}
 ACTION_ITEM = {
     "type": "object",
     "description": "Action de la liste fermée. Raccourcis de temps : 'now', 'next_break', 'until_next_break'.",
@@ -106,7 +121,8 @@ TOOLS = [
          "params": {"type": "object", "properties": {
              "rate_increase_pct": {"type": "number"}, "overtime_min": {"type": "integer"},
              "station_speed_pct": {"type": "object", "additionalProperties": {"type": "number"}}}},
-         "label": {"type": "string"}}, "required": ["order"]}},
+         "label": {"type": "string"},
+         "thread_id": {"type": "string", "description": THREAD_HINT}}, "required": ["order"]}},
     {"name": "optimize_plan", "title": "Planification : recherche de base",
      "description": "Optimiseur de base du moteur (balayage borné) : candidats classés, meilleur en tête. Point de "
                     "départ : affine ensuite avec evaluate_plan et explique ton choix.",
@@ -115,7 +131,33 @@ TOOLS = [
              "model": {"type": "string", "description": "id de modèle (voir planning_catalog)"},
              "qty": {"type": "integer", "minimum": 0}}, "required": ["model", "qty"]}},
          "days": {"type": "number", "description": "Délai en jours"},
-         "shifts_per_day": {"type": "integer", "minimum": 1, "maximum": 3}}, "required": ["lines", "days"]}}, "required": ["order"]}},
+         "shifts_per_day": {"type": "integer", "minimum": 1, "maximum": 3}}, "required": ["lines", "days"]},
+         "thread_id": {"type": "string", "description": THREAD_HINT}}, "required": ["order"]}},
+    {"name": "planning_requests", "title": "Planification : demandes à traiter",
+     "description": "Conversations de l'écran Planification en attente de réponse (status waiting ou working) avec leurs "
+                    "messages : l'humain y décrit la production voulue en langage naturel. Comprends la demande, "
+                    "simule (evaluate_plan / optimize_plan avec thread_id), commente (planning_step) et réponds "
+                    "(planning_reply). status='all' pour tout l'historique.",
+     "inputSchema": {"type": "object", "properties": {"status": {"type": "string", "enum": ["pending", "all"]}}},
+     "annotations": {"readOnlyHint": True}},
+    {"name": "planning_step", "title": "Planification : note de raisonnement",
+     "description": "Ajoute une étape visible en direct dans la conversation (ce que tu as compris, ce que tu vas "
+                    "tester et pourquoi). Pas de chiffre inventé : cite ceux des outils.",
+     "inputSchema": {"type": "object", "properties": {
+         "thread_id": {"type": "string"}, "title": {"type": "string"}, "text": {"type": "string"}},
+         "required": ["thread_id", "text"]}},
+    {"name": "planning_reply", "title": "Planification : répondre et proposer un réglage",
+     "description": "Répond dans la conversation. proposal = le réglage recommandé (params, label) : le moteur le "
+                    "chiffre lui-même et l'écran affiche ses résultats et le réglage machine figé. alternatives = "
+                    "jusqu'à 4 variantes à comparer. order = l'ordre compris (sinon celui de ta dernière simulation "
+                    "avec thread_id). done=false pour une réponse intermédiaire.",
+     "inputSchema": {"type": "object", "properties": {
+         "thread_id": {"type": "string"},
+         "text": {"type": "string", "description": "Réponse à l'humain (français, **gras** et listes '- ' acceptés)"},
+         "order": ORDER_SCHEMA,
+         "proposal": PLAN_CHOICE,
+         "alternatives": {"type": "array", "maxItems": 4, "items": PLAN_CHOICE},
+         "done": {"type": "boolean"}}, "required": ["thread_id", "text"]}},
     {"name": "propose_action", "title": "Proposer une action à l'astreinte",
      "description": "Soumet une option standard (option='B') ou une liste d'actions. Les actions sensibles restent "
                     "'pending' jusqu'à la décision humaine ; l'agent ne peut pas les valider. Une nouvelle proposition "
@@ -256,6 +298,15 @@ class McpServer:
 
     def _t_optimize_plan(self, a, role, token):
         return self.api.planning_optimize(self._ctx(role, token, body=a))
+
+    def _t_planning_requests(self, a, role, token):
+        return self.api.planning_requests(self._ctx(role, token, body=a))
+
+    def _t_planning_step(self, a, role, token):
+        return self.api.planning_step(self._ctx(role, token, body=a))
+
+    def _t_planning_reply(self, a, role, token):
+        return self.api.planning_reply(self._ctx(role, token, body=a))
 
     def _t_propose_action(self, a, role, token):
         return self.api.propose(self._ctx(role, token, body=a))

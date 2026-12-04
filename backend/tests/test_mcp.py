@@ -93,7 +93,8 @@ def test_tools_are_agent_only(base):
     names = {t["name"] for t in out["result"]["tools"]}
     assert names == {"get_state", "get_variables", "get_history", "get_forecast", "get_events", "simulate", "propose_action",
                      "escalate", "send_chat", "record_diagnosis", "record_trace", "clock",
-                     "planning_catalog", "evaluate_plan", "optimize_plan"}
+                     "planning_catalog", "evaluate_plan", "optimize_plan",
+                     "planning_requests", "planning_step", "planning_reply"}
     assert not any(w in n for n in names for w in ("approve", "reject", "inject", "reset", "sensor", "tick"))
     for t in out["result"]["tools"]:
         assert t["inputSchema"]["type"] == "object" and t["description"]
@@ -185,7 +186,8 @@ def test_journal_jsonl_and_timeseries_csv(base):
 
 def test_planning_tools_for_the_optimization_agent(base):
     names = {t["name"] for t in rpc(base, "tools/list")[1]["result"]["tools"]}
-    assert {"planning_catalog", "evaluate_plan", "optimize_plan"} <= names
+    assert {"planning_catalog", "evaluate_plan", "optimize_plan",
+                     "planning_requests", "planning_step", "planning_reply"} <= names
     cat = call_tool(base, "planning_catalog")["structuredContent"]["catalog"]
     assert cat["models"] and cat["levers"]["station_speed_pct"]["stations"]["marry"]["parameter"]
     order = {"lines": [{"model": "city", "qty": 300}, {"model": "ev", "qty": 100}], "days": 1}
@@ -195,3 +197,22 @@ def test_planning_tools_for_the_optimization_agent(base):
     assert code == 200 and out["studies"][-1]["by"] == "agent" and out["studies"][-1]["results"][0]["label"] == "essai agent"
     code, _ = http(base, "/api/v1/planning/evaluate", {"order": order}, key=None)[:2]
     assert code == 401  # chiffrer un plan demande un rôle (agent ou humain)
+
+
+def test_planning_conversation_between_human_and_agent(base, monkeypatch):
+    monkeypatch.setenv("TWIN_PLANNING_ASSISTANT", "agent")
+    code, out = http(base, "/api/v1/planning/threads", {"text": "300 citadines et 100 électriques en 1 jour"}, key=HUMAN)[:2]
+    assert code == 200 and out["mode"] == "agent" and out["thread"]["status"] == "waiting"
+    tid = out["thread"]["id"]
+    assert http(base, "/api/v1/planning/threads", {"text": "faux message humain"}, key=AGENT)[0] == 403
+    reqs = call_tool(base, "planning_requests")["structuredContent"]["requests"]
+    assert reqs[0]["id"] == tid
+    order = {"lines": [{"model": "city", "qty": 300}, {"model": "ev", "qty": 100}], "days": 1}
+    call_tool(base, "optimize_plan", {"order": order, "thread_id": tid})
+    call_tool(base, "planning_step", {"thread_id": tid, "text": "Le mariage est le goulot avec les électriques."})
+    reply = call_tool(base, "planning_reply", {"thread_id": tid, "text": "Cadence -5 %.",
+                                               "proposal": {"params": {"rate_increase_pct": -5}}})
+    assert not reply["isError"] and reply["structuredContent"]["message"]["proposal"]["params"]["rate_increase_pct"] == -5
+    code, out = http(base, f"/api/v1/planning/threads/{tid}", key=None)[:2]
+    assert code == 200 and out["thread"]["status"] == "answered"
+    assert [s["kind"] for s in out["thread"]["messages"][-1]["steps"]] == ["search", "note"]
