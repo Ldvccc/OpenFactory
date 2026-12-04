@@ -1,13 +1,15 @@
 "use client";
 
 // Vue « Backend » : pilotage du jumeau en version simple. Horloge, pannes, état des postes et
-// variables regroupées par bloc métier (un bloc par équipement), alertes et décision. Pas de
-// graphes : une valeur et un état par ligne. Même API que le synoptique.
+// variables regroupées par bloc métier (un bloc par équipement, avec sa vignette 3D), alertes et
+// décision. Une valeur et un état par ligne ; la courbe s'affiche au survol de l'icône. Même API.
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import AppNav from "@/components/AppNav";
 import { storedHumanToken, storeHumanToken, twinApi } from "@/lib/twinClient";
 import { EquipmentCard, RealDataBadge } from "@/components/EquipmentCard";
+import { IconChart } from "@/components/icons";
+import TimeSeriesChart from "@/components/TimeSeriesChart";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Raw = any;
@@ -254,7 +256,7 @@ export default function BackendPage() {
 
             <div className="grid grid-cols-1 items-start gap-2 lg:grid-cols-2">
               {st.machines.map((m: Raw) => (
-                <MachineBlock key={m.id} m={m} vars={vars} dsById={dsById} onlyIssues={onlyIssues} />
+                <MachineBlock key={m.id} stationId={st.id} m={m} vars={vars} dsById={dsById} onlyIssues={onlyIssues} />
               ))}
             </div>
 
@@ -500,7 +502,7 @@ export default function BackendPage() {
 }
 
 /** Un bloc métier = un équipement : ses mesures, puis ses états (contacts, sécurités). */
-function MachineBlock({ m, vars, dsById, onlyIssues }: { m: Raw; vars: Record<string, Raw>; dsById: Record<string, Raw>; onlyIssues: boolean }) {
+function MachineBlock({ stationId, m, vars, dsById, onlyIssues }: { stationId: string; m: Raw; vars: Record<string, Raw>; dsById: Record<string, Raw>; onlyIssues: boolean }) {
   // Les impulsions de cycle (signal) changent à chaque minute : bruit pour l'utilisateur, masquées.
   const all = m.variables.map((id: string) => vars[id]).filter((v: Raw) => v && !v.signal);
   const shown = onlyIssues ? all.filter(abnormal) : all;
@@ -508,6 +510,8 @@ function MachineBlock({ m, vars, dsById, onlyIssues }: { m: Raw; vars: Record<st
   const states = shown.filter((v: Raw) => v.type === "tor");
   const issues = all.filter(abnormal).length;
   const isPlc = m.id === "plc";
+  // Vignette générée depuis le synoptique 3D (scripts/machine_thumbs.py).
+  const thumb = isPlc ? "/machines/plc.png" : `/machines/${stationId}-${m.id}.png`;
   if (onlyIssues && issues === 0) return null;
 
   const body = (
@@ -519,8 +523,8 @@ function MachineBlock({ m, vars, dsById, onlyIssues }: { m: Raw; vars: Record<st
             const value = v.type === "enum" ? (v.values?.[v.value] ?? v.value) : fmt(v.value);
             const limits = v.direction ? `Seuils ${v.direction === "above" ? "max" : "min"} : alerte ${fmt(v.warn)}, critique ${fmt(v.crit)}` : "";
             return (
-              <li key={v.id} className="flex items-center justify-between gap-2 py-1 text-xs" title={`${v.tag} · ${v.id}${limits ? ` · ${limits}` : ""}`}>
-                <span className="flex min-w-0 items-center gap-1.5 text-slate-700">
+              <li key={v.id} className="flex items-center justify-between gap-2 py-1 text-xs">
+                <span className="flex min-w-0 flex-1 items-center gap-1.5 text-slate-700" title={`${v.tag} · ${v.id}${limits ? ` · ${limits}` : ""}`}>
                   <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${s.dot}`} />
                   <span className="truncate">{v.label}</span>
                   {v.dataset && dsById[v.dataset]?.available && <RealDataBadge dataset={dsById[v.dataset]} small />}
@@ -529,6 +533,7 @@ function MachineBlock({ m, vars, dsById, onlyIssues }: { m: Raw; vars: Record<st
                   {value}
                   {v.type === "analog" && v.unit && v.unit !== "-" && <span className="ml-1 font-normal text-slate-400">{v.unit}</span>}
                 </span>
+                {v.type === "analog" ? <TrendHover v={v} /> : <span className="w-5 shrink-0" />}
               </li>
             );
           })}
@@ -559,15 +564,21 @@ function MachineBlock({ m, vars, dsById, onlyIssues }: { m: Raw; vars: Record<st
       {isPlc && issues === 0 ? (
         <details>
           <summary className="flex cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-slate-800">
-            <span>{m.label}</span>
+            <span className="flex items-center gap-2">
+              <Thumb src={thumb} />
+              {m.label}
+            </span>
             <span className={issues ? "text-amber-700" : "font-normal text-slate-400"}>{issues ? `${issues} anomalie${issues > 1 ? "s" : ""}` : "tout est normal"}</span>
           </summary>
           <div className="mt-1.5">{body}</div>
         </details>
       ) : (
         <>
-          <div className="mb-1 flex items-center justify-between gap-2">
-            <h3 className="text-xs font-semibold text-slate-800">{m.label}</h3>
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <h3 className="flex items-center gap-2 text-xs font-semibold text-slate-800">
+              <Thumb src={thumb} />
+              {m.label}
+            </h3>
             {issues > 0 && <span className="text-[11px] font-semibold text-amber-700">{issues} anomalie{issues > 1 ? "s" : ""}</span>}
           </div>
           {body}
@@ -582,6 +593,75 @@ function MachineBlock({ m, vars, dsById, onlyIssues }: { m: Raw; vars: Record<st
         </>
       )}
     </div>
+  );
+}
+
+/** Vignette de l'équipement, même modèle 3D que le synoptique ; masquée si l'image manque. */
+function Thumb({ src }: { src: string }) {
+  const [ok, setOk] = useState(true);
+  if (!ok) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- petite image statique, pas besoin de next/image
+    <img src={src} alt="" width={64} height={48} onError={() => setOk(false)} className="h-12 w-16 shrink-0 rounded-md border border-slate-200 bg-white object-contain" />
+  );
+}
+
+/** Icône courbe : au survol, historique de la variable (60 dernières minutes, seuils en pointillés). */
+function TrendHover({ v }: { v: Raw }) {
+  const [open, setOpen] = useState(false);
+  const [points, setPoints] = useState<{ x: number; y: number }[] | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    const load = () =>
+      twinApi<{ history: { min: number; value: number }[] }>(`/history/${encodeURIComponent(v.id)}?last=60`)
+        .then((r) => alive && setPoints(r.history.filter((h) => typeof h.value === "number").map((h) => ({ x: h.min, y: h.value }))))
+        .catch(() => alive && setPoints([]));
+    load();
+    const id = setInterval(load, 2000);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, [open, v.id]);
+  const s = STATE[v.status] ?? STATE.unknown;
+  return (
+    <span className="relative shrink-0" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+      <button
+        type="button"
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        aria-label={`Courbe : ${v.label}`}
+        className={`flex h-5 w-5 items-center justify-center rounded text-slate-400 hover:bg-slate-100 hover:text-slate-700 ${open ? "bg-slate-100 text-slate-700" : ""}`}
+      >
+        <IconChart className="h-3.5 w-3.5" />
+      </button>
+      {open && (
+        <div className="absolute right-full top-1/2 z-50 mr-2 w-80 -translate-y-1/2 rounded-xl border border-slate-200 bg-white p-3 shadow-xl">
+          <div className="mb-1 flex items-baseline justify-between gap-2 text-xs">
+            <b className="truncate text-slate-800">{v.label}</b>
+            <span className={`shrink-0 tabular-nums ${s.text}`}>
+              {fmt(v.value)} {v.unit !== "-" ? v.unit : ""}
+            </span>
+          </div>
+          {points == null ? (
+            <p className="py-6 text-center text-[11px] text-slate-400">Chargement…</p>
+          ) : (
+            <TimeSeriesChart
+              series={[{ label: v.label, color: v.status === "critical" ? "#dc2626" : v.status === "warning" ? "#d97706" : "#334155", points }]}
+              unit={v.unit !== "-" ? v.unit : null}
+              warn={v.warn ?? null}
+              crit={v.crit ?? null}
+              height={110}
+            />
+          )}
+          <p className="mt-1 text-[10px] text-slate-400">
+            60 dernières minutes simulées
+            {v.direction ? ` · seuils ${v.direction === "above" ? "hauts" : "bas"} : alerte ${fmt(v.warn)}, critique ${fmt(v.crit)}` : ""}
+          </p>
+        </div>
+      )}
+    </span>
   );
 }
 

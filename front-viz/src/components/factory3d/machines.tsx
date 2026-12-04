@@ -24,6 +24,7 @@ export interface StationMachinesProps {
   selected: string | null; // machine sélectionnée
   onSelect: (machineId: string) => void;
   onHover: (key: string | null) => void;
+  only?: string | null; // n'afficher qu'une machine (vignettes de la vue Backend)
 }
 
 export function StationMachines(p: StationMachinesProps) {
@@ -98,6 +99,7 @@ function Machine({ id, p, at, lamp, ring = 1.2, children }: {
     if (lampMat.current) lampMat.current.emissiveIntensity = alarmed ? 0.6 + 1.6 * pulse : status === "unknown" ? 0.1 : 0.9;
     if (alarmRing.current) alarmRing.current.opacity = alarmed ? 0.25 + 0.55 * pulse : 0;
   });
+  if (p.only && p.only !== id) return null;
   return (
     <group
       position={at}
@@ -256,19 +258,23 @@ function Weld(p: StationMachinesProps) {
   const running = p.activity > 0;
   return (
     <group>
-      {/* Cellule protégée : barrières sur trois côtés, accès convoyeur ouvert */}
-      <Fence from={[-2.7, -2.7]} to={[2.7, -2.7]} />
-      <Fence from={[-2.7, 2.7]} to={[-0.9, 2.7]} />
-      <Fence from={[0.9, 2.7]} to={[2.7, 2.7]} />
-      <Fence from={[-2.7, -2.7]} to={[-2.7, -0.9]} />
-      <Fence from={[-2.7, 0.9]} to={[-2.7, 2.7]} />
-      <Fence from={[2.7, -2.7]} to={[2.7, -0.9]} />
-      <Fence from={[2.7, 0.9]} to={[2.7, 2.7]} />
+      {!p.only && (
+        <>
+          {/* Cellule protégée : barrières sur trois côtés, accès convoyeur ouvert */}
+          <Fence from={[-2.7, -2.7]} to={[2.7, -2.7]} />
+          <Fence from={[-2.7, 2.7]} to={[-0.9, 2.7]} />
+          <Fence from={[0.9, 2.7]} to={[2.7, 2.7]} />
+          <Fence from={[-2.7, -2.7]} to={[-2.7, -0.9]} />
+          <Fence from={[-2.7, 0.9]} to={[-2.7, 2.7]} />
+          <Fence from={[2.7, -2.7]} to={[2.7, -0.9]} />
+          <Fence from={[2.7, 0.9]} to={[2.7, 2.7]} />
 
-      {/* Gabarit et caisse en blanc en cours de soudage */}
-      <B args={[2.6, 0.6, 1.4]} pos={[0, 0.3, 0]} m={MAT.darkSteel} />
-      <B args={[2.2, 0.55, 1.1]} pos={[0, 0.95, 0]} m={MAT.coil} />
-      <B args={[1.2, 0.45, 1.02]} pos={[-0.15, 1.45, 0]} m={MAT.coil} />
+          {/* Gabarit et caisse en blanc en cours de soudage */}
+          <B args={[2.6, 0.6, 1.4]} pos={[0, 0.3, 0]} m={MAT.darkSteel} />
+          <B args={[2.2, 0.55, 1.1]} pos={[0, 0.95, 0]} m={MAT.coil} />
+          <B args={[1.2, 0.45, 1.02]} pos={[-0.15, 1.45, 0]} m={MAT.coil} />
+        </>
+      )}
 
       <Machine id="robots" p={p} at={[0, 0, 0]} lamp={[0, 3.3, 0]} ring={2.4}>
         {[
