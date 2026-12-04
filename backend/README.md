@@ -126,17 +126,27 @@ L'interface est aussi disponible sans Docker : `python -m twin web --live`.
 
 ## Installer le skill dans OpenClaw
 
-Ajouter le dépôt aux dossiers de skills (`skills.load.extraDirs`), ou copier `openclaw/`
-dans `<workspace>/skills/factory-twin/` en gardant `backend/` à côté
-(le skill appelle `{baseDir}/../backend`). Ensuite : `/new` ou `openclaw gateway restart`.
+L'agent ne touche jamais aux fichiers d'état. Il parle à l'API du conteneur (seule source de
+vérité) avec `openclaw/twinctl.py`, à l'aide d'une **clé agent** limitée : lecture,
+simulation, proposition, escalade, dialogue, pause de l'horloge.
 
-**Ne jamais** déclarer `TWIN_HUMAN_TOKEN` dans `skills.entries.*.env` ni dans l'environnement
-du gateway : OpenClaw injecte ces variables dans le processus de l'agent.
+1. Créer la clé agent (l'humain, une fois) :
+   `docker compose run --rm -e TWIN_HUMAN_TOKEN -e TWIN_AGENT_KEY twin init-agent-key`
+2. Copier `openclaw/` dans `<workspace>/skills/factory-twin/`, ou l'ajouter à
+   `skills.load.extraDirs`.
+3. Déclarer l'adresse et la clé dans la configuration OpenClaw :
+   ```json5
+   { skills: { entries: { "factory-twin": { env: {
+       TWIN_URL: "http://127.0.0.1:8080", TWIN_AGENT_KEY: "<clé agent>" } } } } }
+   ```
+4. `/new` ou `openclaw gateway restart`.
 
-## Limite de sécurité connue
+**Ne jamais** donner `TWIN_HUMAN_TOKEN` à OpenClaw : l'API refuse (403) toute validation,
+injection, réinitialisation, forçage de capteur ou avance du temps faite avec la clé agent.
 
-Le jeton protège la CLI : sans lui, l'agent ne peut ni approuver, ni rejeter, ni injecter,
-ni réinitialiser. En revanche, un agent qui a un shell complet sur la même machine et le même
-utilisateur OS pourrait effacer `backend/.twin/human_token.hash` ou modifier l'état
-directement. En production, faites tourner le moteur sous un autre utilisateur OS, ou
-l'agent dans un sandbox OpenClaw. Vous pouvez aussi restreindre `exec` (mode `allowlist`).
+## Sécurité : ce qui reste à la charge du déploiement
+
+Une clé agent ne permet pas de contourner la validation humaine par l'API. Mais un agent qui
+a accès à Docker, ou au volume `twin-data`, a tous les droits. Ne lui donne ni l'un ni
+l'autre ; seule l'URL de l'API suffit. La CLI locale `python -m twin` sert à l'humain et au
+développement, sur son propre état (`backend/.twin`).

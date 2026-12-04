@@ -1,11 +1,12 @@
+import importlib.util
 import json
 import re
 from pathlib import Path
 
-from twin.__main__ import build_parser
-
-SKILL = Path(__file__).resolve().parents[2] / "openclaw" / "SKILL.md"
-HUMAN_ONLY = {"approve", "reject", "inject", "reset", "sensor", "init-token"}
+ROOT = Path(__file__).resolve().parents[2]
+SKILL = ROOT / "openclaw" / "SKILL.md"
+TWINCTL = ROOT / "openclaw" / "twinctl.py"
+HUMAN_ONLY = {"approve", "reject", "inject", "reset", "sensor", "tick", "init-token", "init-agent-key"}
 
 
 def frontmatter():
@@ -16,6 +17,11 @@ def frontmatter():
     return fields, body
 
 
+def twinctl_commands() -> set[str]:
+    src = TWINCTL.read_text(encoding="utf-8")
+    return set(re.findall(r'sub\.add_parser\("([a-z-]+)"', src))
+
+
 def test_frontmatter_follows_openclaw_format():
     fields, _ = frontmatter()
     assert re.fullmatch(r"[a-z0-9-]+", fields["name"])
@@ -24,11 +30,18 @@ def test_frontmatter_follows_openclaw_format():
     assert "openclaw" in meta
 
 
-def test_skill_only_uses_existing_commands():
+def test_skill_uses_only_the_agent_client():
     _, body = frontmatter()
-    sub = next(a for a in build_parser()._actions if a.dest == "command")
-    used = set(re.findall(r"python -m twin ([a-z-]+)", body)) - {"<commande>"}
-    assert used <= set(sub.choices)
-    # L'agent n'exécute jamais de commande humaine : seules des mentions explicatives d'approve sont permises.
-    agent_cmds = set(re.findall(r"^python -m twin ([a-z-]+)", body, re.M))
-    assert not agent_cmds & HUMAN_ONLY
+    assert "python -m twin" not in body  # jamais la CLI locale : l'API est la seule source de vérité
+    used = set(re.findall(r"twinctl\.py ([a-z-]+)", body)) - {"<commande>"}
+    assert used and used <= twinctl_commands()
+
+
+def test_agent_client_has_no_human_command():
+    assert not twinctl_commands() & HUMAN_ONLY
+    spec = importlib.util.spec_from_file_location("twinctl", TWINCTL)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    src = TWINCTL.read_text(encoding="utf-8")
+    for route in ("/approve", "/reject", "/inject", "/reset", "/sensors", "/tick"):
+        assert route not in src

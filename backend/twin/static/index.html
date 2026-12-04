@@ -35,23 +35,23 @@
 <body>
 <div class="row"><strong>Jumeau numérique</strong> <span id="clock" class="muted"></span></div>
 <div class="row">
-  <button onclick="post('/api/clock',{mode: S && S.clock.paused ? 'resume' : 'pause'})" id="pp">Pause</button>
-  <button onclick="post('/api/tick',{minutes:1})">+1 min</button>
-  <button onclick="post('/api/tick',{minutes:10})">+10 min</button>
-  <button onclick="post('/api/tick',{minutes:60})">+60 min</button>
+  <button onclick="post('/clock',{mode: S && S.clock.paused ? 'resume' : 'pause'})" id="pp">Pause</button>
+  <button onclick="post('/tick',{minutes:1})">+1 min</button>
+  <button onclick="post('/tick',{minutes:10})">+10 min</button>
+  <button onclick="post('/tick',{minutes:60})">+60 min</button>
   <span id="kpis"></span>
 </div>
 <div class="row">
   <span class="muted">Humain :</span>
   <input id="token" type="password" placeholder="jeton humain" autocomplete="off" size="14">
-  <button onclick="post('/api/inject',{scenario:'wear',token:tok()})">Injecter wear</button>
+  <button onclick="post('/scenarios/wear/inject',{})">Injecter wear</button>
   <input id="x" type="number" value="10" min="0" max="20" style="width:4em">
-  <button onclick="post('/api/inject',{scenario:'overload',x:Number(val('x')),token:tok()})">Injecter overload +x %</button>
-  <button onclick="if(confirm('Réinitialiser l\'usine ?'))post('/api/reset',{token:tok()})">Reset</button>
+  <button onclick="post('/scenarios/overload/inject',{x:Number(val('x'))})">Injecter overload +x %</button>
+  <button onclick="if(confirm('Réinitialiser l\'usine ?'))post('/reset',{})">Reset</button>
   <span class="muted">· Terrain :</span>
   <select id="sensor"></select>
-  <button onclick="post('/api/sensor',{variable:val('sensor'),value:false,token:tok()})">forcer 0</button>
-  <button onclick="post('/api/sensor',{variable:val('sensor'),value:true,token:tok()})">forcer 1</button>
+  <button onclick="post('/sensors/' + val('sensor'),{value:false})">forcer 0</button>
+  <button onclick="post('/sensors/' + val('sensor'),{value:true})">forcer 1</button>
 </div>
 <div id="err"></div>
 
@@ -84,7 +84,9 @@ const rows = (head, list, fn) => `<tr>${head.map(h => `<th>${h}</th>`).join('')}
 const ANDON = {green:'green', orange:'orange', red:'red', blue:'blue'};
 
 async function api(path, body) {
-  const r = await fetch(path, body === undefined ? {} : {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  const headers = {'Content-Type': 'application/json'};
+  if (tok()) headers.Authorization = 'Bearer ' + tok();
+  const r = await fetch('/api/v1' + path, body === undefined ? {headers} : {method:'POST', headers, body:JSON.stringify(body)});
   const j = await r.json();
   if (!j.ok) throw new Error(j.error);
   return j;
@@ -131,12 +133,12 @@ function track(s) {
 async function simulate() {
   $('options').textContent = 'Simulation en cours…';
   try {
-    const sim = (await api('/api/simulate', {})).simulation;
+    const sim = (await api('/simulate', {})).simulation;
     $('options').innerHTML = `<table>${rows(['Option','Écart','Perdus','Coût','Net','Risque','Casses',''],
       sim.options, o => `<tr><td><b>${esc(o.id)}</b> ${esc(o.label)}</td><td class="num">${num(o.delta_veh,1)}</td><td class="num">${num(o.vehicles_lost,1)}</td>
       <td class="num">${num(o.total_cost_eur,0)} €</td><td class="num">${num(o.net_eur,0)} €</td><td>${cls(o.risk)}</td>
       <td>${o.breakdowns.map(b => `${esc(b.station)}@${b.min}`).join(', ') || '-'}</td>
-      <td><button onclick="post('/api/propose',{option:'${esc(o.id)}'})">Proposer</button></td></tr>`)}</table>
+      <td><button onclick="post('/actions',{option:'${esc(o.id)}'})">Proposer</button></td></tr>`)}</table>
       <div class="muted">Minute ${sim.from_min} → ${sim.horizon_min}, sur une copie.</div>`;
   } catch (e) { $('options').textContent = e.message; }
 }
@@ -181,8 +183,8 @@ function render(s) {
     pendingId = p && p.id;
     $('pending').innerHTML = p ? `<b>${esc(p.id)}</b> - ${esc(p.label)} : écart ${num(p.simulation.delta_veh,1)} véh, coût ${num(p.simulation.total_cost_eur,0)} €,
       risque ${cls(p.simulation.risk)} <div class="muted">${esc(p.rationale || '')}</div>
-      <div class="row"><button onclick="post('/api/approve',{action_id:'${esc(p.id)}',token:tok()})">Valider</button>
-      <input id="reason" placeholder="motif du refus"> <button onclick="post('/api/reject',{action_id:'${esc(p.id)}',token:tok(),reason:val('reason')})">Refuser</button></div>` : 'Aucune';
+      <div class="row"><button onclick="post('/actions/${esc(p.id)}/approve',{})">Valider</button>
+      <input id="reason" placeholder="motif du refus"> <button onclick="post('/actions/${esc(p.id)}/reject',{reason:val('reason')})">Refuser</button></div>` : 'Aucune';
   }
   $('alarms').innerHTML = rows(['Id','Min','Gravité','Titre'], s.alarms, a =>
     `<tr><td>${esc(a.id)}</td><td>${a.raised_at_min}</td><td>${cls(a.severity)}</td><td>${esc(a.title)}${a.escalated ? ' <span class="warning">(escaladée)</span>' : ''}<div class="muted">${a.variables.map(esc).join(', ')}</div></td></tr>`);
@@ -198,11 +200,11 @@ function fillSensors() {
   $('sensor').innerHTML = tors.map(v => `<option value="${esc(v.id)}">${esc(v.id)}</option>`).join('');
 }
 async function refresh() {
-  try { render((await api('/api/state?vars=all')).state); }
+  try { render((await api('/state?view=all')).state); }
   catch (e) { $('err').textContent = 'Serveur injoignable : ' + e.message; }
 }
 (async () => {
-  try { const full = (await api('/api/state?full=1')).state; seed(full); lastMinute = full.clock.sim_minute; } catch (e) {}
+  try { const full = (await api('/state?view=full')).state; seed(full); lastMinute = full.clock.sim_minute; } catch (e) {}
   await refresh(); fillSensors();
   setInterval(refresh, 1000);
 })();

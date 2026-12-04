@@ -1,30 +1,25 @@
-"""Interface web minimale de test (bibliothèque standard : http.server).
+"""API HTTP v1 du jumeau et page de test (bibliothèque standard : http.server).
 
-GET  /                      page de test
-GET  /api/health            vivacité
-GET  /api/state[?full=1]    état résumé (ou complet)
-GET  /api/variables?station=weld
-GET  /api/history?variable=weld.tip_temp
-POST /api/tick      {"minutes": 1}
-POST /api/simulate  {"options": [...]?}
-POST /api/propose   {"option": "B"} ou {"actions": [...], "label": "..."}
-POST /api/clock     {"mode": "pause"|"resume"}
-POST /api/approve   {"action_id": "act-001", "token": "..."}   (humain)
-POST /api/reject    {"action_id": "act-001", "token": "...", "reason": "..."}
-POST /api/inject    {"scenario": "wear"|"overload", "x": 10, "token": "..."}
-POST /api/reset     {"token": "..."}
-POST /api/sensor    {"variable": "weld.estop_ok", "value": false, "token": "..."}
+Le conteneur est la seule source de vérité : front, agent et Modbus lisent le même état.
+Authentification : en-tête `Authorization: Bearer <secret>`.
+  - lecture        : libre (sauf TWIN_PUBLIC_READ=0)
+  - rôle agent     : clé agent ou jeton humain
+  - rôle humain    : jeton humain uniquement
+Voir shared/API.md pour le détail des routes.
 """
 
 from __future__ import annotations
 
 import json
+import os
+import re
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
+from . import auth
 from . import export as export_mod
 from .engine import Engine
 from .errors import TwinError
@@ -33,6 +28,13 @@ from .store import Store
 
 STATIC = Path(__file__).parent / "static"
 MAX_BODY = 64 * 1024
+API = "/api/v1"
+
+
+class HttpError(Exception):
+    def __init__(self, status: int, message: str):
+        super().__init__(message)
+        self.status = status
 
 
 class TwinAPI:
@@ -42,162 +44,323 @@ class TwinAPI:
         self.store = store
         self.modbus_port = modbus_port
 
-    def _read(self) -> Engine:
+    # ------------------------------------------------------------ accès à l'état
+    def read(self) -> Engine:
         with self.store.locked():
             eng = self.store.load()
             if not self.store.state_path.exists():
                 self.store.save(eng)
             return eng
 
-    def _mutate(self, fn):
+    def mutate(self, fn):
         with self.store.locked():
             eng = self.store.load()
             result = fn(eng)
             self.store.save(eng)
             return eng, result
 
-    def state(self, full: bool = False, all_variables: bool = False) -> dict:
-        eng = self._read()
-        return {"state": export_mod.build(eng) if full else export_mod.build_summary(eng, all_variables)}
+    # ------------------------------------------------------------ lecture
+    def health(self, ctx) -> dict:
+        return {"status": "up"}
 
-    def modbus_map(self) -> dict:
-        from .modbus import build_map
-        return {"port": self.modbus_port, "units": build_map(self._read().cfg)}
+    def state(self, ctx) -> dict:
+        view = ctx["query"].get("view", "summary")
+        if view not in ("summary", "all", "full"):
+            raise TwinError("view : summary, all ou full.")
+        eng = self.read()
+        if view == "full":
+            return {"state": export_mod.build(eng)}
+        return {"state": export_mod.build_summary(eng, all_variables=view == "all")}
 
-    def variables(self, station: str | None) -> dict:
-        out = export_mod.build(self._read(), history=False)["variables"]
-        return {"variables": [v for v in out if not station or v["station"] == station]}
+    def variables(self, ctx) -> dict:
+        q = ctx["query"]
+        eng = self.read()
+        out = export_mod.build(eng, history=False)["variables"]
+        if q.get("station"):
+            out = [v for v in out if v["station"] == q["station"]]
+        if q.get("machine"):
+            out = [v for v in out if v["machine"] == q["machine"]]
+        if q.get("abnormal") == "1":
+            out = [v for v in out if v["status"] != "normal"]
+        return {"minute": eng.minute, "variables": out}
 
-    def history(self, variable: str) -> dict:
-        eng = self._read()
+    def history(self, ctx) -> dict:
+        variable = ctx["params"]["variable"]
+        eng = self.read()
         if variable not in eng.cfg["variable_defs"]:
-            raise TwinError(f"Variable inconnue : {variable}.")
-        return {"variable": variable, "history": eng.state["history"].get(variable, [])}
+            raise HttpError(404, f"Variable inconnue : {variable}.")
+        last = int(ctx["query"].get("last", 60))
+        d = eng.cfg["variable_defs"][variable]
+        return {"variable": variable, "unit": d.get("unit"), "history": eng.state["history"].get(variable, [])[-last:]}
 
-    def tick(self, body: dict) -> dict:
-        n = body.get("minutes", 1)
-        if not isinstance(n, int) or not 0 <= n <= 480:
-            raise TwinError("minutes : entier entre 0 et 480.")
-        eng, events = self._mutate(lambda e: e.tick(n))
-        return {"minute": eng.minute, "events": events}
+    def actions(self, ctx) -> dict:
+        eng = self.read()
+        return {"actions": [export_mod._action_view(a) for a in eng.state["actions"]]}
 
-    def simulate(self, body: dict) -> dict:
-        return {"simulation": self._read().simulate(body.get("options"), body.get("horizon"))}
+    def modbus_map(self, ctx) -> dict:
+        from .modbus import build_map
+        return {"port": self.modbus_port, "units": build_map(self.read().cfg)}
 
-    def propose(self, body: dict) -> dict:
-        if body.get("option"):
-            option = {"id": str(body["option"])}
-        elif isinstance(body.get("actions"), list):
-            option = {"id": "custom", "label": str(body.get("label") or "Option personnalisée"),
-                      "actions": body["actions"]}
+    # ------------------------------------------------------------ agent
+    def simulate(self, ctx) -> dict:
+        b = ctx["body"]
+        options = b.get("options")
+        if b.get("option_ids"):
+            options = (options or []) + [{"id": str(o)} for o in b["option_ids"]]
+        return {"simulation": self.read().simulate(options, b.get("horizon")),
+                "note": "Simulation sur copie : état réel inchangé."}
+
+    def propose(self, ctx) -> dict:
+        b = ctx["body"]
+        if b.get("option"):
+            option = {"id": str(b["option"])}
+        elif isinstance(b.get("actions"), list):
+            option = {"id": str(b.get("id") or "custom"), "label": str(b.get("label") or "Option personnalisée"),
+                      "actions": b["actions"]}
         else:
             raise TwinError("Indiquez 'option' (A, B, C) ou 'actions' (liste).")
-        _, rec = self._mutate(lambda e: e.propose(option, body.get("rationale")))
+        try:
+            comparison = self.read().simulate()["options"]
+        except TwinError:
+            comparison = None
+
+        def run(eng):
+            rec = eng.propose(option, b.get("rationale"))
+            if comparison is not None:
+                eng.state["agent"]["options"] = [
+                    {k: o[k] for k in ("id", "label", "actions", "delta_veh", "vehicles_lost", "extra_cost_eur",
+                                       "total_cost_eur", "net_eur", "risk", "risk_label", "breakdowns")}
+                    for o in comparison]
+            return rec
+        _, rec = self.mutate(run)
         return {"action": export_mod._action_view(rec)}
 
-    def clock(self, body: dict) -> dict:
-        if body.get("mode") not in ("pause", "resume"):
+    def escalate(self, ctx) -> dict:
+        reason = ctx["body"].get("reason")
+        action = {"type": "escalate", "reason": reason} if reason else {"type": "escalate"}
+        eng, rec = self.mutate(lambda e: e.apply(action))
+        roles = eng.cfg["line"]["escalation"]["roles"]
+        return {"action": export_mod._action_view(rec), "escalation_role": roles[eng.state["escalation_level"]]}
+
+    def chat(self, ctx) -> dict:
+        b = ctx["body"]
+        author = "human" if ctx["role"] == "human" else "agent"
+        relayed = ctx["role"] == "agent" and b.get("author") == "human"
+
+        def run(eng):
+            msg = eng.add_chat("human" if relayed else author, str(b.get("text", "")))
+            if relayed:
+                msg["relayed_by"] = "agent"  # message de l'astreinte recopié par l'agent
+            return msg
+        _, msg = self.mutate(run)
+        return {"message": msg}
+
+    def trace(self, ctx) -> dict:
+        b = ctx["body"]
+        _, item = self.mutate(lambda e: e.add_trace(str(b.get("step")), str(b.get("text", ""))))
+        return {"trace": item}
+
+    def diagnosis(self, ctx) -> dict:
+        b = ctx["body"]
+        _, diag = self.mutate(lambda e: e.set_diagnosis(str(b.get("root_cause", "")), float(b.get("confidence", -1)),
+                                                        [str(x) for x in b.get("evidence", [])]))
+        return {"diagnosis": diag}
+
+    def clock(self, ctx) -> dict:
+        b = ctx["body"]
+        if b.get("mode") not in ("pause", "resume"):
             raise TwinError("mode : pause ou resume.")
-        eng, _ = self._mutate(lambda e: e.set_paused(body["mode"] == "pause"))
-        return {"paused": eng.state["paused"]}
+        eng, _ = self.mutate(lambda e: e.set_paused(b["mode"] == "pause"))
+        return {"paused": eng.state["paused"], "minute": eng.minute}
 
-    def approve(self, body: dict) -> dict:
-        _, rec = self._mutate(lambda e: e.approve(str(body.get("action_id")), body.get("token")))
+    # ------------------------------------------------------------ humain
+    def approve(self, ctx) -> dict:
+        _, rec = self.mutate(lambda e: e.approve(ctx["params"]["action_id"], ctx["token"]))
         return {"action": export_mod._action_view(rec)}
 
-    def reject(self, body: dict) -> dict:
-        _, rec = self._mutate(lambda e: e.reject(str(body.get("action_id")), body.get("token"), body.get("reason")))
+    def reject(self, ctx) -> dict:
+        reason = ctx["body"].get("reason")
+        _, rec = self.mutate(lambda e: e.reject(ctx["params"]["action_id"], ctx["token"], reason))
         return {"action": export_mod._action_view(rec)}
 
-    def inject(self, body: dict) -> dict:
-        params = {"x": body["x"]} if body.get("x") is not None else {}
+    def tick(self, ctx) -> dict:
+        n = ctx["body"].get("minutes", 1)
+        if not isinstance(n, int) or not 0 <= n <= 480:
+            raise TwinError("minutes : entier entre 0 et 480.")
+        eng, events = self.mutate(lambda e: e.tick(n))
+        return {"minute": eng.minute, "events": events}
+
+    def inject(self, ctx) -> dict:
+        b = ctx["body"]
+        params = b.get("params") or ({"x": b["x"]} if b.get("x") is not None else {})
 
         def run(e):
-            e.require_human(body.get("token"))
-            return e.inject(str(body.get("scenario")), params)
-        _, sc = self._mutate(run)
+            e.require_human(ctx["token"])
+            return e.inject(ctx["params"]["scenario"], params)
+        _, sc = self.mutate(run)
         return {"scenario": sc}
 
-    def reset(self, body: dict) -> dict:
+    def reset(self, ctx) -> dict:
         with self.store.locked():
             eng = Engine()
-            eng.require_human(body.get("token"))
+            eng.require_human(ctx["token"])
             self.store.save(eng)
         return {"minute": 0}
 
-    def sensor(self, body: dict) -> dict:
-        _, _ = self._mutate(lambda e: e.force_sensor(str(body.get("variable")), body.get("value"), body.get("token")))
-        return {"variable": body.get("variable"), "value": body.get("value")}
+    def sensor(self, ctx) -> dict:
+        value = ctx["body"].get("value")
+        variable = ctx["params"]["variable"]
+        self.mutate(lambda e: e.force_sensor(variable, value, ctx["token"]))
+        return {"variable": variable, "value": value}
 
 
-def make_handler(api: TwinAPI):
-    posts = {"/api/tick": api.tick, "/api/simulate": api.simulate, "/api/propose": api.propose,
-             "/api/clock": api.clock, "/api/approve": api.approve, "/api/reject": api.reject,
-             "/api/inject": api.inject, "/api/reset": api.reset, "/api/sensor": api.sensor}
+def build_routes(api: TwinAPI) -> list:
+    v = r"(?P<variable>[A-Za-z0-9_.]+)"
+    a = r"(?P<action_id>[A-Za-z0-9_-]+)"
+    table = [
+        ("GET", "/health", None, api.health),
+        ("GET", "/state", "read", api.state),
+        ("GET", "/variables", "read", api.variables),
+        ("GET", f"/history/{v}", "read", api.history),
+        ("GET", "/actions", "read", api.actions),
+        ("GET", "/modbus-map", "read", api.modbus_map),
+        ("POST", "/simulate", "agent", api.simulate),
+        ("POST", "/actions", "agent", api.propose),
+        ("POST", f"/actions/{a}/approve", "human", api.approve),
+        ("POST", f"/actions/{a}/reject", "human", api.reject),
+        ("POST", "/escalate", "agent", api.escalate),
+        ("POST", "/chat", "agent", api.chat),
+        ("POST", "/agent/trace", "agent", api.trace),
+        ("POST", "/agent/diagnosis", "agent", api.diagnosis),
+        ("POST", "/clock", "agent", api.clock),
+        ("POST", "/tick", "human", api.tick),
+        ("POST", r"/scenarios/(?P<scenario>[a-z_]+)/inject", "human", api.inject),
+        ("POST", "/reset", "human", api.reset),
+        ("POST", f"/sensors/{v}", "human", api.sensor),
+    ]
+    return [(m, re.compile(f"^{re.escape(API)}{p}$"), role, fn) for m, p, role, fn in table]
+
+
+def make_handler(api: TwinAPI, routes: list | None = None):
+    routes = routes or build_routes(api)
+    public_read = os.environ.get("TWIN_PUBLIC_READ", "1") != "0"
+    cors = {o.strip() for o in os.environ.get("TWIN_CORS_ORIGINS", "").split(",") if o.strip()}
 
     class Handler(BaseHTTPRequestHandler):
-        server_version = "TwinWeb/1.0"
+        server_version = "TwinAPI/1.0"
+        protocol_version = "HTTP/1.1"
 
-        def log_message(self, fmt, *args):  # journal discret
+        def log_message(self, fmt, *args):
             sys.stderr.write("%s %s\n" % (self.address_string(), fmt % args))
+
+        # -------------------------------------------------------- réponses
+        def _headers(self, code: int, content_type: str, length: int | None = None):
+            self.send_response(code)
+            self.send_header("Content-Type", content_type)
+            if length is not None:
+                self.send_header("Content-Length", str(length))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            origin = self.headers.get("Origin")
+            if origin and (origin in cors or "*" in cors):
+                self.send_header("Access-Control-Allow-Origin", origin)
+                self.send_header("Vary", "Origin")
+            self.end_headers()
 
         def _send(self, code: int, payload, content_type="application/json; charset=utf-8"):
             data = payload if isinstance(payload, bytes) else json.dumps(payload, ensure_ascii=False).encode("utf-8")
-            self.send_response(code)
-            self.send_header("Content-Type", content_type)
-            self.send_header("Content-Length", str(len(data)))
-            self.send_header("Cache-Control", "no-store")
-            self.send_header("X-Content-Type-Options", "nosniff")
-            self.end_headers()
+            self._headers(code, content_type, len(data))
             self.wfile.write(data)
 
-        def _guard(self, fn):
-            try:
-                self._send(200, {"ok": True, **fn()})
-            except TwinError as e:
-                self._send(400, {"ok": False, "error": str(e)})
-            except Exception as e:  # erreur inattendue : on la renvoie sans tuer le serveur
-                self._send(500, {"ok": False, "error": f"{type(e).__name__} : {e}"})
+        def _error(self, code: int, message: str):
+            self._send(code, {"ok": False, "error": message})
 
-        def do_GET(self):
+        # -------------------------------------------------------- authentification
+        def _token(self) -> str | None:
+            h = self.headers.get("Authorization", "")
+            return h[7:].strip() if h.lower().startswith("bearer ") else None
+
+        def _authorize(self, need: str | None):
+            token = self._token()
+            role = auth.role_for(token) if token else None
+            if token and role is None:
+                raise HttpError(401, "Jeton ou clé invalide.")
+            if need is None or (need == "read" and public_read):
+                return role, token
+            if role is None:
+                raise HttpError(401, "Authentification requise (Authorization: Bearer <clé>).")
+            if need == "human" and role != "human":
+                raise HttpError(403, "Réservé à l'humain (astreinte) : l'agent ne peut pas faire cette action.")
+            return role, token
+
+        # -------------------------------------------------------- routage
+        def _dispatch(self, method: str):
             url = urlparse(self.path)
-            q = {k: v[0] for k, v in parse_qs(url.query).items()}
-            if url.path in ("/", "/index.html"):
-                self._send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
-            elif url.path == "/api/health":
-                self._send(200, {"ok": True})
-            elif url.path == "/api/state":
-                self._guard(lambda: api.state(q.get("full") == "1", q.get("vars") == "all"))
-            elif url.path == "/api/modbus-map":
-                self._guard(api.modbus_map)
-            elif url.path == "/api/variables":
-                self._guard(lambda: api.variables(q.get("station")))
-            elif url.path == "/api/history":
-                self._guard(lambda: api.history(q.get("variable", "")))
-            else:
-                self._send(404, {"ok": False, "error": "Route inconnue."})
+            path = unquote(url.path)
+            if method == "GET" and path in ("/", "/index.html"):
+                return self._send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
+            if method == "GET" and getattr(self.server, "extra_get", None) and path in self.server.extra_get:
+                return self.server.extra_get[path](self)
+            allowed = False
+            for m, rx, need, fn in routes:
+                match = rx.match(path)
+                if not match:
+                    continue
+                allowed = True
+                if m != method:
+                    continue
+                try:
+                    role, token = self._authorize(need)
+                    body = self._read_body() if method == "POST" else {}
+                    ctx = {"query": {k: v[0] for k, v in parse_qs(url.query).items()}, "params": match.groupdict(),
+                           "body": body, "role": role, "token": token}
+                    return self._send(200, {"ok": True, **fn(ctx)})
+                except HttpError as e:
+                    return self._error(e.status, str(e))
+                except TwinError as e:
+                    status = 403 if str(e).startswith("Refusé") else 400
+                    return self._error(status, str(e))
+                except Exception as e:  # erreur inattendue : renvoyée sans tuer le serveur
+                    return self._error(500, f"{type(e).__name__} : {e}")
+            self._error(405 if allowed else 404, "Méthode non autorisée." if allowed else "Route inconnue.")
 
-        def do_POST(self):
-            fn = posts.get(urlparse(self.path).path)
-            if fn is None:
-                return self._send(404, {"ok": False, "error": "Route inconnue."})
+        def _read_body(self) -> dict:
             length = int(self.headers.get("Content-Length") or 0)
             if length > MAX_BODY:
-                return self._send(413, {"ok": False, "error": "Requête trop volumineuse."})
+                raise HttpError(413, "Requête trop volumineuse.")
             try:
                 body = json.loads(self.rfile.read(length) or b"{}")
-                if not isinstance(body, dict):
-                    raise ValueError
             except ValueError:
-                return self._send(400, {"ok": False, "error": "Corps JSON invalide."})
-            self._guard(lambda: fn(body))
+                raise HttpError(400, "Corps JSON invalide.") from None
+            if not isinstance(body, dict):
+                raise HttpError(400, "Le corps doit être un objet JSON.")
+            return body
+
+        def do_GET(self):
+            self._dispatch("GET")
+
+        def do_POST(self):
+            self._dispatch("POST")
+
+        def do_OPTIONS(self):
+            self.send_response(204)
+            origin = self.headers.get("Origin")
+            if origin and (origin in cors or "*" in cors):
+                self.send_header("Access-Control-Allow-Origin", origin)
+                self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+                self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
+                self.send_header("Access-Control-Max-Age", "600")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
 
     return Handler
 
 
 def serve(store: Store, host: str = "127.0.0.1", port: int = 8000, live: bool = False, speed: float = 60.0,
           until: int = 480, waker: Waker | None = None, ready=None, modbus_port: int | None = None) -> None:
-    server = ThreadingHTTPServer((host, port), make_handler(TwinAPI(store, modbus_port)))
+    api = TwinAPI(store, modbus_port)
+    server = ThreadingHTTPServer((host, port), make_handler(api))
+    server.daemon_threads = True
     stop = threading.Event()
     mb = None
     if modbus_port:
@@ -207,7 +370,7 @@ def serve(store: Store, host: str = "127.0.0.1", port: int = 8000, live: bool = 
     if live:
         threading.Thread(target=run_loop, args=(store, speed, until, waker), kwargs={"stop": stop},
                          daemon=True).start()
-    print(json.dumps({"ok": True, "message": f"Interface de test sur http://{host}:{server.server_port}/",
+    print(json.dumps({"ok": True, "message": f"API et page de test sur http://{host}:{server.server_port}/",
                       "live": live, "speed": speed, "modbus_port": modbus_port}, ensure_ascii=False), flush=True)
     if ready:
         ready(server)

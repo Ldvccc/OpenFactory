@@ -225,6 +225,11 @@ def cmd_init_token(store: Store, args) -> dict:
     return {"message": f"Empreinte du jeton humain enregistrée dans {auth.token_file()}."}
 
 
+def cmd_init_agent_key(store: Store, args) -> dict:
+    auth.init_agent_key(os.environ.get(auth.AGENT_ENV), human_token())
+    return {"message": f"Empreinte de la clé agent enregistrée dans {auth.secret_file('agent')}."}
+
+
 def cmd_export(store: Store, args) -> dict:
     with store.locked():
         eng = store.load()
@@ -356,6 +361,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     c = sub.add_parser("init-token", help="[humain] Enregistre l'empreinte de TWIN_HUMAN_TOKEN.")
     c.set_defaults(func=cmd_init_token)
+
+    c = sub.add_parser("init-agent-key", help="[humain] Enregistre l'empreinte de TWIN_AGENT_KEY (jeton humain requis).")
+    c.set_defaults(func=cmd_init_agent_key)
 
     c = sub.add_parser("export", help="Réécrit shared/factory_state.json.")
     c.set_defaults(func=cmd_export)
