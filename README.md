@@ -1,5 +1,16 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Jumeau numérique — vue 3D et repli 2D
+
+- `npm run dev` puis http://localhost:3000. Le jumeau est attendu sur `NEXT_PUBLIC_TWIN_URL` (`.env.local`) ;
+  sans lui, le front passe en **mode démo** (badge orange, données générées localement, aucune décision ni journal).
+- **Vue 3D** par défaut. Bouton « Vue 2D (repli) » en haut à droite : le choix est mémorisé dans le navigateur.
+- Forcer une vue par l'URL (utile pour tester le repli avant la démo) : `/?view=2d` ou `/?view=3d`.
+- Repli automatique en 2D si WebGL est absent ou si le contexte WebGL est perdu.
+- Toujours visibles, quelle que soit la vue : barre de KPI (dont « pertes depuis l'incident »),
+  panneau « Décision en cours » (options A/B/C, Valider / Refuser) et journal des agents (`GET /events`).
+- `next.config.ts` contient un correctif pour Node 24.18 (`turbopackPluginRuntimeStrategy`) : ne pas le retirer.
+
 ## Getting Started
 
 First, run the development server:
