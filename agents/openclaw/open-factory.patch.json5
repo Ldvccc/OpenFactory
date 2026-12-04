@@ -10,7 +10,7 @@
         workspace: "{{WS_ROOT}}/of-chief",
         identity: { name: "Chef d'usine", emoji: "🏭", theme: "factuel, chiffré, bref" },
         model: "anthropic/claude-sonnet-5-5",
-        skills: ["twin-api", "factory-ops"],
+        skills: ["factory-twin", "twin-api", "factory-ops"],
         subagents: { allowAgents: ["of-market", "of-critic", "of-coach"] },
         tools: {
           // Only allowlisted binaries (curl) run; anything else is denied without prompting.
@@ -51,7 +51,7 @@
         workspace: "{{WS_ROOT}}/of-critic",
         identity: { name: "Avocat du diable", emoji: "⚖️", theme: "sceptique, chiffré, bref" },
         model: "anthropic/claude-sonnet-5-5",
-        skills: ["twin-api"],
+        skills: ["factory-twin", "twin-api"],
         subagents: { allowAgents: [] },
         tools: {
           exec: { security: "allowlist", ask: "off" },

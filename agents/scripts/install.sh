@@ -103,6 +103,11 @@ for agent in $AGENTS; do
     rm -rf "$WS_ROOT/$agent/skills/$skill"
     cp -R "$RENDER/$agent/skills/$skill" "$WS_ROOT/$agent/skills/$skill"
   done
+  # Ludo's twin skill (repo openclaw/), used by the agents that read the twin through MCP.
+  case "$agent" in of-chief|of-critic)
+    rm -rf "$WS_ROOT/$agent/skills/factory-twin"
+    cp -R "$REPO/openclaw" "$WS_ROOT/$agent/skills/factory-twin" ;;
+  esac
 done
 echo "   $WS_ROOT"
 
