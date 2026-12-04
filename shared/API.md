@@ -107,7 +107,8 @@ Raccourcis de temps : `"now"`, `"next_break"`, `"until_next_break"`.
 
 ## Horloge et pause automatique
 
-L'horloge **se fige toute seule** quand l'agent est réveillé : alarme, aggravation, casse,
+Si un agent est branché (réveil configuré ; variable `TWIN_AUTO_PAUSE`, `auto` par défaut,
+`clock.auto_pause_enabled`), l'horloge **se fige toute seule** quand l'agent est réveillé : alarme, aggravation, casse,
 verrouillage, garde-fou, demande de cadence ou action en attente. Elle est alors marquée
 `clock.paused = true` et `clock.pause_reason = "auto"`, et `clock.auto_resume_in_s` donne le
 temps restant avant reprise. Elle repart à la décision de l'humain, sinon automatiquement au

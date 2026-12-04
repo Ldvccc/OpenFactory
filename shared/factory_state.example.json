@@ -9,6 +9,7 @@
     "paused_at_min": null,
     "pause_event": null,
     "auto_resume_in_s": null,
+    "auto_pause_enabled": false,
     "on_break": false,
     "next_break_at_min": 100,
     "next_break_in_min": 90,

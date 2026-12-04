@@ -82,8 +82,22 @@ class Waker:
         return True
 
 
+def auto_pause_enabled(waker: "Waker | None") -> bool:
+    """Pause automatique : utile seulement si un agent est réveillé pour analyser.
+
+    TWIN_AUTO_PAUSE = auto (défaut : active si un réveil d'agent est configuré) | on | off.
+    """
+    mode = os.environ.get("TWIN_AUTO_PAUSE", "auto").strip().lower()
+    if mode in ("on", "1", "true", "oui"):
+        return True
+    if mode in ("off", "0", "false", "non"):
+        return False
+    return bool(waker and waker.enabled)
+
+
 def run_loop(store: Store, speed: float | None, until: int, waker: Waker | None = None,
-             max_steps: int | None = None, stop: threading.Event | None = None, emit=None) -> dict:
+             max_steps: int | None = None, stop: threading.Event | None = None, emit=None,
+             auto_pause: bool | None = None) -> dict:
     """Une minute simulée toutes les 60/vitesse secondes, sauf horloge en pause.
 
     La vitesse vit dans l'état (réglable à chaud par l'humain) ; `speed` l'initialise.
@@ -91,16 +105,23 @@ def run_loop(store: Store, speed: float | None, until: int, waker: Waker | None 
     configuré. Sans `stop` (mode CLI), la boucle s'arrête à `until`. Avec `stop` (mode
     serveur), elle attend : un reset relance la production.
     """
-    if speed is not None:
-        with store.locked():
-            eng = store.load(auto_pause=True)
+    if auto_pause is None:
+        auto_pause = auto_pause_enabled(waker)
+    with store.locked():
+        eng = store.load(auto_pause=auto_pause)
+        if speed is not None:
             eng.set_speed(speed)
-            store.save(eng)
+        pause = eng.state.get("pause") or {}
+        if not auto_pause and eng.state["paused"] and pause.get("reason") == "auto":
+            # Pause automatique héritée d'une session où un agent était branché : on relance.
+            eng.state["paused"], eng.state["pause"] = False, None
+            eng.log("clock", "Horloge relancée : pas d'agent à réveiller, pause automatique désactivée.")
+        store.save(eng)
     steps = wakes = 0
     minute = None
     while not (stop and stop.is_set()):
         with store.locked():
-            eng = store.load(auto_pause=True)
+            eng = store.load(auto_pause=auto_pause)
             first = eng.state["seq"]["event"]
             changed = eng.resume_if_expired()
             minute = eng.minute

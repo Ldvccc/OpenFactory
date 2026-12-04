@@ -48,6 +48,7 @@
         "paused_at_min": {"type": ["integer", "null"]},
         "pause_event": {"type": ["string", "null"]},
         "auto_resume_in_s": {"type": ["integer", "null"], "minimum": 0},
+        "auto_pause_enabled": {"type": "boolean", "description": "Pause automatique active (un agent est branché)."},
         "on_break": {"type": "boolean"},
         "next_break_at_min": {"type": ["integer", "null"]},
         "next_break_in_min": {"type": ["integer", "null"]},

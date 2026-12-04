@@ -10,6 +10,7 @@ import AgentJournal from "@/components/AgentJournal";
 import StatusLegend from "@/components/StatusLegend";
 import ViewErrorBoundary, { webglAvailable } from "@/components/factory3d/ViewErrorBoundary";
 import { useTwin } from "@/lib/useTwin";
+import AppNav from "@/components/AppNav";
 
 // three.js lit `window` : la scène n'est chargée que dans le navigateur.
 const Factory3D = dynamic(() => import("@/components/factory3d/Factory3D"), {
@@ -114,6 +115,7 @@ export default function Home() {
         </div>
 
         <div className="flex items-center gap-2">
+          <AppNav />
           <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5" role="group" aria-label="Type de vue">
             {(["3d", "2d"] as const).map((v) => (
               <button

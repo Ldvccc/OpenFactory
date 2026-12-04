@@ -128,6 +128,7 @@ def build(engine, history: bool = True) -> dict:
             "paused_at_min": (s.get("pause") or {}).get("at_min"),
             "pause_event": (s.get("pause") or {}).get("event"),
             "auto_resume_in_s": _auto_resume_in(engine),
+            "auto_pause_enabled": bool(engine.auto_pause),
             "on_break": on_break,
             "next_break_at_min": brk["start_min"] if brk else None,
             "next_break_in_min": (0 if on_break else brk["start_min"] - m) if brk else None,

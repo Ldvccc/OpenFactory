@@ -31,6 +31,7 @@
             "paused_at_min": 10,
             "pause_event": "Alarme warning : Refroidissement insuffisant (weld.tip_temp = 71 °C, weld.water_flow = 4.8 L/min, weld.flow_ok = False).",
             "auto_resume_in_s": 120,
+            "auto_pause_enabled": true,
             "on_break": false,
             "next_break_at_min": 100,
             "next_break_in_min": 90,

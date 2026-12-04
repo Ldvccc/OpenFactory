@@ -135,8 +135,10 @@ export interface LiveTwinState {
   scenario?: { id: string | null; active: boolean; label?: string | null };
 }
 
-const TWIN_URL = (process.env.NEXT_PUBLIC_TWIN_URL ?? "http://127.0.0.1:8080").replace(/\/$/, "");
-const API = `${TWIN_URL}/api/v1`;
+// Par défaut, même origine : Next.js relaie /api/v1 vers le jumeau (next.config.ts), un seul lien.
+// NEXT_PUBLIC_TWIN_URL permet encore de viser directement un jumeau (ex. http://127.0.0.1:8080).
+const TWIN_URL = (process.env.NEXT_PUBLIC_TWIN_URL ?? "").replace(/\/$/, "");
+export const API = `${TWIN_URL}/api/v1`;
 const STATION_IDS = new Set(STATIONS.map((s) => s.id));
 
 /** Poste concerné par un incident (`details.station` renvoyé par le jumeau). */
@@ -439,6 +441,40 @@ export async function fetchEvents(since: number): Promise<TwinEvent[] | null> {
 
 // ------------------------------------------------------------------ décision humaine
 const TOKEN_KEY = "openfactory.humanToken";
+
+/** Jeton humain mémorisé pour la session (partagé entre le synoptique et la page backend). */
+export function storedHumanToken(): string {
+  try {
+    return typeof window === "undefined" ? "" : window.sessionStorage.getItem(TOKEN_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function storeHumanToken(token: string): void {
+  try {
+    if (token) window.sessionStorage.setItem(TOKEN_KEY, token);
+    else window.sessionStorage.removeItem(TOKEN_KEY);
+  } catch {
+    /* stockage indisponible */
+  }
+}
+
+/** Appel à l'API du jumeau. Lève une erreur avec le message français renvoyé par le moteur. */
+export async function twinApi<T = Record<string, unknown>>(path: string, body?: unknown, token?: string): Promise<T> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await fetch(`${API}${path}`, {
+    method: body === undefined ? "GET" : "POST",
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+    cache: "no-store",
+    signal: AbortSignal.timeout(60000),
+  });
+  const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
+  if (!res.ok || data.ok === false) throw new Error(data.error ?? `HTTP ${res.status}`);
+  return data as T;
+}
 
 /** Jeton humain de l'astreinte : demandé une fois, gardé pour la session du navigateur, jamais dans le code. */
 function humanToken(forceAsk = false): string | null {

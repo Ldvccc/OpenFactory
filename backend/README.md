@@ -70,12 +70,14 @@ python -m twin reject act-001 --reason "Je préfère A"
 
 ## Maîtrise du temps (démo)
 
-Dans le service (`web --live`, `run`, API), l'horloge **se fige automatiquement** quand
-l'agent est réveillé : alarme, aggravation, casse, verrouillage, garde-fou, demande de
+**Seulement si un agent est branché** (réveil configuré par `TWIN_WAKE_URL` ou `TWIN_WAKE_CMD`),
+l'horloge du service (`web --live`, `run`, API) **se fige automatiquement** quand l'agent est réveillé : alarme, aggravation, casse, verrouillage, garde-fou, demande de
 cadence, action en attente. Elle repart à la décision de l'astreinte, ou après
 `auto_pause.max_real_s` secondes réelles sans suite (120 s par défaut, `line.json`) ; le délai
 d'escalade reprend alors. Une pause posée par l'humain n'est jamais levée automatiquement.
 L'humain règle la vitesse à chaud (`POST /api/v1/clock {"speed": 30}`, de 1 à 600).
+`TWIN_AUTO_PAUSE` : `auto` (défaut : active seulement si un agent est réveillé), `on` (toujours,
+pour tester sans agent) ou `off`. Sans agent, l'usine ne s'arrête donc jamais toute seule.
 
 Répétition reproductible (usine neuve, vitesse, panne, horloge en marche) :
 `POST /api/v1/demo {"scenario": "wear", "speed": 30}`, ou les boutons « Démo » de la console,

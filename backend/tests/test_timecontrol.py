@@ -79,7 +79,7 @@ def test_runner_stops_clock_at_early_warning(tmp_path):
     eng = Engine()
     eng.inject("wear")
     store.save(eng)
-    run_loop(store, 600, 480, max_steps=30)
+    run_loop(store, 600, 480, max_steps=30, auto_pause=True)
     eng = store.load()
     assert eng.minute == 5 and eng.state["paused"] and eng.state["pause"]["reason"] == "auto"
     assert eng.state["events"][-1]["type"] == "early_warning"
@@ -88,6 +88,7 @@ def test_runner_stops_clock_at_early_warning(tmp_path):
 @pytest.fixture
 def server(tmp_path, monkeypatch):
     monkeypatch.setenv("TWIN_HOME", str(tmp_path))
+    monkeypatch.setenv("TWIN_AUTO_PAUSE", "on")  # comme si un agent était branché
     auth.init_token(TOKEN)
     auth.init_agent_key(AGENT, TOKEN)
     holder, ready = {}, threading.Event()
@@ -121,3 +122,28 @@ def test_api_speed_is_human_only_and_demo_is_reproducible(server):
     with urllib.request.urlopen(server + "/state") as r:
         clock = json.loads(r.read())["state"]["clock"]
     assert clock["pause_reason"] == "auto" and clock["auto_resume_in_s"] > 0
+
+
+def test_no_agent_means_no_auto_pause(tmp_path, monkeypatch):
+    """Sans agent à réveiller (TWIN_WAKE_URL vide), l'usine ne se fige pas toute seule."""
+    from twin.runner import Waker, auto_pause_enabled
+    for var in ("TWIN_AUTO_PAUSE", "TWIN_WAKE_URL", "TWIN_WAKE_CMD"):
+        monkeypatch.delenv(var, raising=False)
+    assert auto_pause_enabled(Waker()) is False
+    assert auto_pause_enabled(Waker(url="http://127.0.0.1:18789/hooks/wake")) is True
+    monkeypatch.setenv("TWIN_AUTO_PAUSE", "on")
+    assert auto_pause_enabled(Waker()) is True
+    monkeypatch.setenv("TWIN_AUTO_PAUSE", "off")
+    assert auto_pause_enabled(Waker(url="http://x/hooks/wake")) is False
+
+
+def test_runner_without_agent_runs_through_alarms_and_clears_inherited_pause(tmp_path):
+    store = Store(tmp_path, export_path=None)
+    eng = Engine(auto_pause=True)
+    eng.inject("wear")
+    eng.tick(10)  # pause automatique héritée (pré-alerte)
+    assert eng.state["paused"]
+    store.save(eng)
+    run_loop(store, 600, 480, max_steps=30, auto_pause=False)
+    eng = store.load()
+    assert not eng.state["paused"] and eng.minute > 30  # a traversé pré-alerte et alarme sans s'arrêter
