@@ -4,6 +4,6 @@
 **/*.pyc
 **/.pytest_cache
 backend/.twin
-shared
+shared/factory_state.json
 docs
 *.tmp

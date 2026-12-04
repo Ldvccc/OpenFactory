@@ -210,10 +210,20 @@ async function refresh() {
   try { render((await api('/state?view=all')).state); }
   catch (e) { $('err').textContent = 'Serveur injoignable : ' + e.message; }
 }
+let poller = null;
+function startPolling() { if (!poller) poller = setInterval(refresh, 1000); }
+function startStream() {
+  // Flux poussé par le serveur (SSE) ; repli sur une interrogation chaque seconde en cas d'échec.
+  if (!window.EventSource) return startPolling();
+  const es = new EventSource('/api/v1/stream?view=all');
+  es.addEventListener('state', m => { $('err').textContent = ''; render(JSON.parse(m.data)); });
+  es.onerror = () => { $('err').textContent = 'Flux interrompu : reconnexion…'; startPolling(); };
+  es.onopen = () => { if (poller) { clearInterval(poller); poller = null; } };
+}
 (async () => {
   try { const full = (await api('/state?view=full')).state; seed(full); lastMinute = full.clock.sim_minute; } catch (e) {}
   await refresh(); fillSensors();
-  setInterval(refresh, 1000);
+  startStream();
 })();
 </script>
 </body>

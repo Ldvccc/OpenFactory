@@ -11,6 +11,7 @@ services:
       TWIN_SPEED: "${TWIN_SPEED:-60}"              # minutes simulées par minute réelle
       TWIN_WAKE_URL: "${TWIN_WAKE_URL:-}"          # ex. http://host.docker.internal:18789/hooks/wake
       TWIN_WAKE_TOKEN: "${TWIN_WAKE_TOKEN:-}"      # jeton hooks OpenClaw (pas le jeton humain)
+      TWIN_CORS_ORIGINS: "${TWIN_CORS_ORIGINS:-}"  # ex. http://localhost:5173 pour un front en développement
     volumes:
       - twin-data:/data          # état persisté + empreinte du jeton humain
       - ./shared:/app/shared     # export factory_state.json

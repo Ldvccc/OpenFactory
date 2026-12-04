@@ -1,0 +1,232 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openfactory.local/schema/factory_state.schema.json",
+  "title": "FactoryState",
+  "description": "État du jumeau numérique exposé par GET /api/v1/state (view=full) et shared/factory_state.json. Contrat v2.0 : les ajouts de champs sont compatibles ; tout retrait ou changement de type incrémente la version majeure. Les vues summary et all ne contiennent pas 'history' ; summary ne garde que les variables hors nominal.",
+  "type": "object",
+  "required": ["schema_version", "clock", "scenario", "kpis", "stations", "buffers", "variables", "alarms",
+               "context", "agent", "pending_action", "actions", "chat", "events"],
+  "properties": {
+    "schema_version": {"type": "string", "enum": ["2.0"]},
+    "clock": {"$ref": "#/$defs/clock"},
+    "scenario": {"$ref": "#/$defs/scenario"},
+    "kpis": {"$ref": "#/$defs/kpis"},
+    "stations": {"type": "array", "items": {"$ref": "#/$defs/station"}},
+    "buffers": {"type": "array", "items": {"$ref": "#/$defs/buffer"}},
+    "variables": {"type": "array", "items": {"$ref": "#/$defs/variable"}},
+    "alarms": {"type": "array", "items": {"$ref": "#/$defs/alarm"}},
+    "context": {"$ref": "#/$defs/context"},
+    "agent": {"$ref": "#/$defs/agent"},
+    "pending_action": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/action"}]},
+    "actions": {"type": "array", "items": {"$ref": "#/$defs/action"}},
+    "chat": {"type": "array", "items": {"$ref": "#/$defs/chat_message"}},
+    "events": {"type": "array", "items": {"$ref": "#/$defs/event"}},
+    "history": {
+      "type": "object",
+      "description": "60 dernières valeurs par variable (vue full uniquement).",
+      "additionalProperties": {"type": "array", "items": {
+        "type": "object", "required": ["min", "value"],
+        "properties": {"min": {"type": "integer", "minimum": 0}, "value": {"$ref": "#/$defs/value"}}}}
+    }
+  },
+  "$defs": {
+    "value": {"type": ["number", "string", "boolean", "null"]},
+    "severity": {"type": "string", "enum": ["info", "warning", "critical"]},
+    "var_status": {"type": "string", "enum": ["normal", "warning", "critical", "unknown"]},
+    "station_id": {"type": "string", "enum": ["stamp", "weld", "paint", "trim", "marry", "qc"]},
+    "clock": {
+      "type": "object",
+      "required": ["sim_minute", "speed", "paused", "pause_reason", "paused_by", "on_break", "next_break_at_min",
+                   "next_break_in_min", "break_duration_min", "shift_duration_min", "auto_resume_in_s"],
+      "properties": {
+        "sim_minute": {"type": "integer", "minimum": 0},
+        "speed": {"type": "number", "minimum": 1, "maximum": 600, "description": "Minutes simulées par minute réelle."},
+        "paused": {"type": "boolean"},
+        "pause_reason": {"type": ["string", "null"], "enum": ["auto", "manual", null]},
+        "paused_by": {"type": ["string", "null"], "enum": ["engine", "agent", "human", null]},
+        "paused_at_min": {"type": ["integer", "null"]},
+        "pause_event": {"type": ["string", "null"]},
+        "auto_resume_in_s": {"type": ["integer", "null"], "minimum": 0},
+        "on_break": {"type": "boolean"},
+        "next_break_at_min": {"type": ["integer", "null"]},
+        "next_break_in_min": {"type": ["integer", "null"]},
+        "break_duration_min": {"type": "integer"},
+        "shift_duration_min": {"type": "integer"}
+      }
+    },
+    "scenario": {
+      "type": "object",
+      "required": ["id", "active"],
+      "properties": {
+        "id": {"type": ["string", "null"], "enum": ["wear", "overload", null]},
+        "label": {"type": ["string", "null"]},
+        "injected_at_min": {"type": ["integer", "null"]},
+        "active": {"type": "boolean"},
+        "params": {"type": ["object", "null"]},
+        "resolved_at_min": {"type": ["integer", "null"]},
+        "request_open": {"type": ["boolean", "null"]}
+      }
+    },
+    "kpis": {
+      "type": "object",
+      "required": ["throughput_vph", "target_rate_vph", "target_increase_pct", "oee_pct", "vehicles_produced",
+                   "reference_veh", "delta_veh", "vehicles_lost", "shift_target_veh", "vehicle_value_eur",
+                   "downtime_eur_per_min", "lost_value_eur", "extra_costs_eur", "cumulated_cost_eur"],
+      "properties": {
+        "throughput_vph": {"type": "number"}, "target_rate_vph": {"type": "number"},
+        "target_increase_pct": {"type": "number", "minimum": 0, "maximum": 20}, "oee_pct": {"type": "number"},
+        "vehicles_produced": {"type": "number"}, "reference_veh": {"type": "number"},
+        "delta_veh": {"type": "number", "description": "Produits - référence (négatif = perte)."},
+        "vehicles_lost": {"type": "number", "minimum": 0}, "shift_target_veh": {"type": "number"},
+        "elapsed_production_min": {"type": "number"}, "vehicle_value_eur": {"type": "number"},
+        "downtime_eur_per_min": {"type": "number"}, "lost_value_eur": {"type": "number"},
+        "extra_costs_eur": {"type": "number"}, "cumulated_cost_eur": {"type": "number"}
+      }
+    },
+    "station": {
+      "type": "object",
+      "required": ["id", "name", "status", "reason", "capacity_vph", "throughput_vph", "flow_state", "load_pct",
+                   "health_pct", "availability_pct", "running", "fault", "buffer_out_veh", "plc_state", "andon",
+                   "interlock", "machines"],
+      "properties": {
+        "id": {"$ref": "#/$defs/station_id"},
+        "name": {"type": "string"},
+        "status": {"type": "string", "enum": ["normal", "warning", "critical", "stopped"]},
+        "reason": {"type": ["string", "null"]},
+        "capacity_vph": {"type": "number"}, "max_capacity_vph": {"type": "number"},
+        "capacity_limit_vph": {"type": ["number", "null"]}, "capacity_limit_until_min": {"type": ["integer", "null"]},
+        "throughput_vph": {"type": "number", "minimum": 0},
+        "flow_state": {"type": "string", "enum": ["running", "starved", "blocked", "down", "break"]},
+        "load_pct": {"type": "number"}, "damage": {"type": "number", "minimum": 0, "maximum": 1},
+        "health_pct": {"type": "number", "minimum": 0, "maximum": 100},
+        "availability_pct": {"type": "number"}, "last_maintenance_h": {"type": "number"},
+        "running": {"type": "boolean"}, "fault": {"type": "boolean"},
+        "down_reason": {"type": ["string", "null"], "enum": ["stop", "repair", "maintenance", "breakdown", null]},
+        "down_until_min": {"type": ["integer", "null"]},
+        "buffer_out_veh": {"type": ["number", "null"]},
+        "plc_state": {"type": "string", "enum": ["running", "starved", "blocked", "break", "stopped", "repair",
+                                                 "maintenance", "breakdown", "interlock", "safety"]},
+        "andon": {"type": "string", "enum": ["green", "orange", "red", "blue"]},
+        "interlock": {"type": ["object", "null"], "required": ["kind", "variables", "labels"], "properties": {
+          "kind": {"type": "string", "enum": ["safety", "process"]},
+          "variables": {"type": "array", "items": {"type": "string"}},
+          "labels": {"type": "array", "items": {"type": "string"}}}},
+        "machines": {"type": "array", "items": {"type": "object", "required": ["id", "label", "variables"],
+          "properties": {"id": {"type": "string"}, "label": {"type": "string"},
+                         "variables": {"type": "array", "items": {"type": "string"}}}}}
+      }
+    },
+    "buffer": {
+      "type": "object", "required": ["id", "from", "to", "level_veh", "max_veh"],
+      "properties": {"id": {"type": "string"}, "from": {"$ref": "#/$defs/station_id"}, "to": {"$ref": "#/$defs/station_id"},
+                     "level_veh": {"type": "number", "minimum": 0}, "max_veh": {"type": "number"}}
+    },
+    "variable": {
+      "type": "object",
+      "required": ["id", "station", "machine", "machine_label", "label", "type", "value", "unit", "status",
+                   "editable", "safety", "prio"],
+      "properties": {
+        "id": {"type": "string"}, "station": {"$ref": "#/$defs/station_id"},
+        "machine": {"type": "string"}, "machine_label": {"type": "string"}, "label": {"type": "string"},
+        "type": {"type": "string", "enum": ["analog", "enum", "tor"]},
+        "value": {"$ref": "#/$defs/value"}, "unit": {"type": ["string", "null"]},
+        "status": {"$ref": "#/$defs/var_status"},
+        "editable": {"type": "boolean"}, "safety": {"type": "boolean"}, "prio": {"type": "integer"},
+        "nominal": {"$ref": "#/$defs/value"},
+        "direction": {"type": ["string", "null"], "enum": ["above", "below", "deviation_pct", "deviation_abs", "enum", null]},
+        "warn": {"$ref": "#/$defs/value"}, "crit": {"$ref": "#/$defs/value"},
+        "values": {"type": "object", "additionalProperties": {"type": "string"}},
+        "normal": {"type": ["boolean", "null"]},
+        "severity": {"type": ["string", "null"], "enum": ["warning", "critical", null]},
+        "signal": {"type": "boolean", "description": "TOR de cycle : bat pendant la production, jamais d'alarme."}
+      }
+    },
+    "alarm": {
+      "type": "object",
+      "required": ["id", "key", "raised_at_min", "station", "severity", "title", "variables", "owner_role", "handling",
+                   "status", "escalate_after_min", "escalated", "resolved_at_min"],
+      "properties": {
+        "id": {"type": "string"}, "key": {"type": "string"}, "raised_at_min": {"type": "integer"},
+        "station": {"type": ["string", "null"]}, "severity": {"$ref": "#/$defs/severity"}, "title": {"type": "string"},
+        "variables": {"type": "array", "items": {"type": "string"}}, "owner_role": {"type": "string"},
+        "handling": {"type": "string", "enum": ["human_approval", "agent_analysis"]},
+        "status": {"type": "string", "enum": ["open", "resolved"]}, "escalate_after_min": {"type": "integer"},
+        "escalated": {"type": "boolean"}, "resolved_at_min": {"type": ["integer", "null"]}
+      }
+    },
+    "context": {
+      "type": "object",
+      "required": ["escalation_role", "escalation_level", "escalation_delay_min", "scheduled_interventions",
+                   "active_guardrails", "past_incidents"],
+      "properties": {
+        "technicians_available": {"type": "integer"}, "technician_eta_min": {"type": "integer"},
+        "spare_parts": {"type": "object"}, "on_call": {"type": "object"},
+        "escalation_role": {"type": "string"}, "escalation_level": {"type": "integer", "minimum": 0},
+        "escalation_delay_min": {"type": "integer"},
+        "scheduled_interventions": {"type": "array", "items": {"type": "object"}},
+        "active_guardrails": {"type": "array", "items": {"type": "object"}},
+        "past_incidents": {"type": "array", "items": {"type": "object"}}
+      }
+    },
+    "agent": {
+      "type": "object", "required": ["step", "diagnosis", "recommendation", "trace"],
+      "properties": {
+        "step": {"type": "string"},
+        "diagnosis": {"type": ["object", "null"], "required": ["root_cause", "confidence", "evidence"], "properties": {
+          "root_cause": {"type": "string"}, "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+          "evidence": {"type": "array", "items": {"type": "string"}}, "at_min": {"type": "integer"}}},
+        "recommendation": {"type": ["string", "null"]},
+        "options": {"type": "array", "items": {"$ref": "#/$defs/option_result"}},
+        "trace": {"type": "array", "items": {"type": "object", "required": ["min", "step", "text"]}}
+      }
+    },
+    "option_result": {
+      "type": "object",
+      "required": ["id", "label", "actions", "delta_veh", "vehicles_lost", "extra_cost_eur", "total_cost_eur",
+                   "net_eur", "risk", "breakdowns"],
+      "properties": {
+        "id": {"type": "string"}, "label": {"type": ["string", "null"]},
+        "actions": {"type": "array", "items": {"$ref": "#/$defs/engine_action"}},
+        "delta_veh": {"type": "number"}, "vehicles_lost": {"type": "number"},
+        "extra_cost_eur": {"type": "number"}, "total_cost_eur": {"type": "number"}, "net_eur": {"type": "number"},
+        "risk": {"type": "string", "enum": ["low", "medium", "high", "failure"]}, "risk_label": {"type": "string"},
+        "breakdowns": {"type": "array", "items": {"type": "object", "required": ["station", "min"]}}
+      }
+    },
+    "engine_action": {
+      "type": "object", "required": ["type"],
+      "properties": {
+        "type": {"type": "string", "enum": ["stop_station", "set_capacity", "set_target_increase", "schedule_repair",
+                                             "schedule_maintenance", "escalate"]},
+        "station": {"$ref": "#/$defs/station_id"}
+      }
+    },
+    "action": {
+      "type": "object",
+      "required": ["id", "option_id", "label", "actions", "requires_approval", "status", "created_at_min",
+                   "decided_at_min", "decided_by", "rationale", "reason", "guardrails", "escalated", "simulation"],
+      "properties": {
+        "id": {"type": "string"}, "option_id": {"type": "string"}, "label": {"type": "string"},
+        "actions": {"type": "array", "items": {"$ref": "#/$defs/engine_action"}},
+        "requires_approval": {"type": "boolean"},
+        "status": {"type": "string", "enum": ["pending", "approved", "rejected", "superseded", "executed"]},
+        "created_at_min": {"type": "integer"}, "decided_at_min": {"type": ["integer", "null"]},
+        "decided_by": {"type": ["string", "null"], "enum": ["human", "engine", null]},
+        "rationale": {"type": ["string", "null"]}, "reason": {"type": ["string", "null"]},
+        "guardrails": {"type": "array", "items": {"type": "object", "required": ["variable", "op", "value"]}},
+        "escalated": {"type": "boolean"},
+        "simulation": {"type": "object", "required": ["delta_veh", "vehicles_lost", "total_cost_eur", "risk"]}
+      }
+    },
+    "chat_message": {
+      "type": "object", "required": ["min", "author", "text"],
+      "properties": {"min": {"type": "integer"}, "author": {"type": "string", "enum": ["agent", "human"]},
+                     "text": {"type": "string"}, "relayed_by": {"type": "string", "enum": ["agent"]}}
+    },
+    "event": {
+      "type": "object", "required": ["seq", "min", "type", "text", "notify"],
+      "properties": {"seq": {"type": "integer"}, "min": {"type": "integer"}, "type": {"type": "string"},
+                     "text": {"type": "string"}, "notify": {"type": "boolean"}}
+    }
+  }
+}

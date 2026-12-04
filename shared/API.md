@@ -1,0 +1,127 @@
+# API du jumeau numérique (v1)
+
+Contrat entre le moteur, le front et l'agent. Le conteneur `twin` est la **seule source de
+vérité** : le front, l'agent OpenClaw et les clients Modbus lisent tous la même usine.
+
+- Base : `http://localhost:8080/api/v1` (port hôte réglable avec `TWIN_PORT`)
+- Format : JSON UTF-8. Toute réponse contient `"ok": true|false` ; en cas d'erreur, `"error"`
+  donne un message en français, prêt à afficher.
+- État : [`schema/factory_state.schema.json`](schema/factory_state.schema.json) (JSON Schema
+  2020-12, contrat **v2.0**). Exemple de référence :
+  [`factory_state.example.json`](factory_state.example.json) (ferrage en alerte à la minute 10,
+  option B en attente de validation).
+- Types TypeScript : `npx json-schema-to-typescript shared/schema/factory_state.schema.json > factoryState.d.ts`
+
+## Authentification et rôles
+
+En-tête `Authorization: Bearer <secret>`.
+
+| Rôle | Secret | Peut faire |
+|---|---|---|
+| lecture | aucun (sauf `TWIN_PUBLIC_READ=0`) | `GET` : état, variables, historique, actions, flux, table Modbus |
+| agent | clé agent (`TWIN_AGENT_KEY`) | lecture + simuler, proposer, escalader, chat, trace, diagnostic, pause et reprise de l'horloge |
+| humain | jeton humain (`TWIN_HUMAN_TOKEN`) | tout : valider, refuser, injecter, réinitialiser, démo, forcer un capteur, avancer le temps, régler la vitesse |
+
+Codes d'erreur :
+- `401` : secret absent ou invalide.
+- `403` : rôle insuffisant, par exemple l'agent qui tente de valider.
+- `400` : requête refusée par le moteur (action hors liste, borne dépassée...).
+- `404` : route ou variable inconnue.
+- `405` : méthode non autorisée.
+
+CORS : origines autorisées dans `TWIN_CORS_ORIGINS` (liste séparée par des virgules, par
+exemple `http://localhost:5173`).
+
+## Lecture
+
+| Méthode et route | Réponse |
+|---|---|
+| `GET /health` | `{"status": "up"}` |
+| `GET /state?view=summary\|all\|full` | `{"state": FactoryState}`. `summary` (défaut) : variables hors nominal seulement, sans historique ; `all` : toutes les variables ; `full` : tout, avec `history` |
+| `GET /variables?station=weld&machine=cooling&abnormal=1` | `{"minute", "variables": [Variable]}` |
+| `GET /history/{variable}?last=60` | `{"variable", "unit", "history": [{"min", "value"}]}` |
+| `GET /actions` | `{"actions": [Action]}` (50 dernières) |
+| `GET /modbus-map` | table d'adresses Modbus (unités 1-6 = automates, 100 = ligne) |
+| `GET /stream?view=all\|summary\|full` | flux **Server-Sent Events**, voir ci-dessous |
+
+### Flux temps réel (SSE)
+
+```js
+const es = new EventSource('http://localhost:8080/api/v1/stream?view=all');
+es.addEventListener('state', e => render(JSON.parse(e.data)));               // FactoryState complet à chaque changement
+es.addEventListener('engine_event', e => toast(JSON.parse(e.data).text));    // chaque événement moteur (alarme, casse, décision...)
+```
+- `state` : envoyé à la connexion, puis à chaque modification de l'usine (en général une fois
+  par minute simulée).
+- `engine_event` : `{seq, min, type, text, notify, ...}`. `notify: true` signale un événement
+  important.
+- Un commentaire `: ping` est envoyé toutes les 15 s. `EventSource` se reconnecte seul.
+
+## Agent (clé agent ou jeton humain)
+
+| Méthode et route | Corps | Réponse |
+|---|---|---|
+| `POST /simulate` | `{}` pour les options standard du scénario actif, ou `{"options": [{"id","label","actions":[...]}], "option_ids": ["B"], "horizon": 480}` | `{"simulation": {"from_min", "horizon_min", "options": [OptionResult]}}`. Calcul sur une copie, l'état réel ne change pas |
+| `POST /actions` | `{"option": "B", "rationale": "..."}` ou `{"actions": [...], "label": "...", "rationale": "..."}` | `{"action": Action}` : `pending` si une validation est nécessaire, `executed` sinon (escalade, « ne rien faire ») |
+| `POST /escalate` | `{"reason": "..."}` | `{"action", "escalation_role"}`. N'exécute **aucune** action |
+| `POST /chat` | `{"text": "..."}`. Avec la clé agent, `"author": "human"` recopie un message de l'astreinte (marqué `relayed_by: "agent"`) | `{"message"}` |
+| `POST /agent/trace` | `{"step": "observe\|diagnose\|simulate\|recommend\|notify\|monitor\|escalate", "text": "..."}` | `{"trace"}` |
+| `POST /agent/diagnosis` | `{"root_cause", "confidence": 0..1, "evidence": ["..."]}` | `{"diagnosis"}` |
+| `POST /clock` | `{"mode": "pause"\|"resume"}` | `{"paused", "speed", "minute"}` |
+
+Actions possibles (liste fermée, bornes vérifiées par le moteur) :
+- `stop_station` : `station`, `duration_min` 1–240.
+- `set_capacity` : `station`, `capacity_vph` 50–100 % du nominal, `duration_min` optionnel.
+- `set_target_increase` : `pct` 0–20.
+- `schedule_repair` : `station`, `at_min` (défaut `"now"`), `duration_min` 5–120.
+- `schedule_maintenance` : `station`, `at_min` (défaut `"next_break"`), `duration_min` 5–60 ; coûte 5 000 €.
+- `escalate` : `reason` optionnel.
+
+Raccourcis de temps : `"now"`, `"next_break"`, `"until_next_break"`.
+
+## Humain (jeton humain)
+
+| Méthode et route | Corps | Effet |
+|---|---|---|
+| `POST /actions/{id}/approve` | `{}` | applique l'action en attente ; relance l'horloge si elle était en pause automatique |
+| `POST /actions/{id}/reject` | `{"reason": "..."}` | refuse ; rien n'est exécuté |
+| `POST /scenarios/{wear\|overload}/inject` | `{}` ou `{"x": 10}` | injecte une panne |
+| `POST /demo` | `{"scenario": "wear"\|"overload"\|null, "x": 10, "speed": 30}` | usine neuve, vitesse, panne, horloge en marche (répétition reproductible) |
+| `POST /reset` | `{}` | usine neuve |
+| `POST /sensors/{variable}` | `{"value": true\|false}` | force un signal terrain TOR (`weld.pump_on`, `weld.estop_ok`...) ; l'automate applique ses verrouillages |
+| `POST /tick` | `{"minutes": 1..480}` | avance le temps à la main |
+| `POST /clock` | `{"speed": 1..600}` et/ou `{"mode": ...}` | règle la vitesse (minutes simulées par minute réelle) |
+
+## Horloge et pause automatique
+
+L'horloge **se fige toute seule** quand l'agent est réveillé : alarme, aggravation, casse,
+verrouillage, garde-fou, demande de cadence ou action en attente. Elle est alors marquée
+`clock.paused = true` et `clock.pause_reason = "auto"`, et `clock.auto_resume_in_s` donne le
+temps restant avant reprise. Elle repart à la décision de l'humain, sinon automatiquement au
+bout de `auto_pause.max_real_s` secondes réelles (120 par défaut) : le délai d'escalade
+reprend alors. Une pause posée par l'humain (`paused_by = "human"`) n'est jamais levée
+automatiquement. Le front doit afficher cet état, car c'est lui qui explique pourquoi l'usine
+« ne bouge plus ».
+
+## Repères pour l'affichage
+
+- `stations[].andon` (`green` / `orange` / `red` / `blue` pendant la pause) et
+  `stations[].plc_state` résument chaque poste.
+- `stations[].machines[]` donne l'ordre d'affichage des variables par machine.
+- `variables[].type` : `analog`, `enum` (libellés dans `values`) ou `tor`.
+- `variables[].status` : `normal` / `warning` / `critical` / `unknown` ; les seuils sont dans
+  `direction`, `warn` et `crit`.
+- TOR avec `signal: true` : signal de cycle qui bat pendant la production, jamais un défaut.
+  TOR avec `safety: true` : sécurité, en lecture seule.
+- `kpis.delta_veh` : écart avec la référence de 60 véh/h hors pauses (négatif = perte).
+  `cumulated_cost_eur` = pertes × 3 000 € + coûts engagés.
+- `pending_action` : ce que l'astreinte doit valider. Les chiffres de `simulation` viennent
+  tous du moteur.
+
+## Évolution du contrat
+
+- Ajouter un champ ou une route : version mineure, compatible.
+- Retirer, renommer ou changer un type : version majeure (`schema_version`), annoncée au
+  front.
+- Les tests `backend/tests/test_contract.py` valident chaque vue contre le schéma et
+  vérifient que l'exemple de référence est à jour (`python -m twin export-example`).

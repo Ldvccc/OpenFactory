@@ -245,6 +245,12 @@ def cmd_demo(store: Store, args) -> dict:
     return {"minute": eng.minute, "speed": eng.state["speed"], "scenario": sc}
 
 
+def cmd_export_example(store: Store, args) -> dict:
+    data = export_mod.example()
+    Path(args.out).write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    return {"written": args.out}
+
+
 def cmd_export(store: Store, args) -> dict:
     with store.locked():
         eng = store.load()
@@ -389,6 +395,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     c = sub.add_parser("export", help="Réécrit shared/factory_state.json.")
     c.set_defaults(func=cmd_export)
+
+    c = sub.add_parser("export-example", help="Écrit l'état de référence du contrat (déterministe).")
+    c.add_argument("--out", default=str(Path(__file__).resolve().parents[2] / "shared" / "factory_state.example.json"))
+    c.set_defaults(func=cmd_export_example)
 
     c = sub.add_parser("run", help="Exécuteur temps réel : 1 minute simulée toutes les 60/speed secondes.")
     c.add_argument("--speed", type=float, help="Vitesse initiale (défaut : celle de l'état, 60)")

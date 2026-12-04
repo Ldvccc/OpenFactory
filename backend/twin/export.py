@@ -5,7 +5,7 @@ from __future__ import annotations
 from . import line as line_mod
 from .alarms import EXCLUDED_KEYS
 
-SCHEMA_VERSION = "1.1"
+SCHEMA_VERSION = "2.0"
 
 
 def _r(x, nd=1):
@@ -179,6 +179,27 @@ def build(engine, history: bool = True) -> dict:
     if history:
         out["history"] = s["history"]
     return out
+
+
+def example() -> dict:
+    """État de référence pour le front : wear à la minute 10, diagnostic posé, option B en attente."""
+    from .engine import Engine
+
+    eng = Engine()
+    eng.inject("wear")
+    eng.tick(10)
+    eng.add_trace("observe", "Débit 4,8 L/min, pince 71 °C, eau en entrée 20 °C")
+    eng.set_diagnosis("Circuit de refroidissement partiellement bouché", 0.85,
+                      ["weld.water_flow en baisse : 8,0 -> 4,8 L/min",
+                       "weld.water_in_temp stable à 20 °C : le groupe froid n'est pas en cause"])
+    eng.add_trace("simulate", "3 options comparées par le moteur")
+    keys = ("id", "label", "actions", "delta_veh", "vehicles_lost", "extra_cost_eur", "total_cost_eur", "net_eur",
+            "risk", "risk_label", "breakdowns")
+    eng.state["agent"]["options"] = [{k: o[k] for k in keys} for o in eng.simulate()["options"]]
+    eng.propose({"id": "B"}, "0 véhicule perdu pour 4 000 €, réparation pendant la pause")
+    eng.add_chat("agent", "Alerte ferrage : débit 4,8 L/min, pince 71 °C. Cause probable : circuit bouché. "
+                          "Je recommande B (0 véhicule perdu, 4 000 €). Casse estimée dans 30 min sans action.")
+    return build(eng)
 
 
 def _auto_resume_in(engine) -> int | None:

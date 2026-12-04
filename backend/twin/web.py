@@ -15,6 +15,7 @@ import os
 import re
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
@@ -319,10 +320,67 @@ def make_handler(api: TwinAPI, routes: list | None = None):
                 raise HttpError(403, "Réservé à l'humain (astreinte) : l'agent ne peut pas faire cette action.")
             return role, token
 
+        # -------------------------------------------------------- flux temps réel (SSE)
+        def _stream(self, query: dict):
+            try:
+                self._authorize("read")
+            except HttpError as e:
+                return self._error(e.status, str(e))
+            view = query.get("view", "all")
+            self.close_connection = True
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("X-Accel-Buffering", "no")
+            origin = self.headers.get("Origin")
+            if origin and (origin in cors or "*" in cors):
+                self.send_header("Access-Control-Allow-Origin", origin)
+            self.end_headers()
+            stop = getattr(self.server, "stop_event", None) or threading.Event()
+            last_mtime = last_seq = None
+            last_write = time.monotonic()
+            try:
+                while not stop.is_set():
+                    try:
+                        mtime = os.stat(api.store.state_path).st_mtime_ns
+                    except OSError:
+                        mtime = None
+                    if mtime is None or mtime != last_mtime:
+                        eng = api.read()
+                        last_mtime = os.stat(api.store.state_path).st_mtime_ns
+                        if last_seq is not None:
+                            for ev in eng.state["events"]:
+                                if ev["seq"] > last_seq:
+                                    self._sse("engine_event", ev, ev["seq"])
+                        last_seq = eng.state["seq"]["event"]
+                        if view == "full":
+                            state = export_mod.build(eng)
+                        else:
+                            state = export_mod.build_summary(eng, all_variables=view == "all")
+                        self._sse("state", state, last_seq)
+                        last_write = time.monotonic()
+                    elif time.monotonic() - last_write > 15:
+                        self.wfile.write(b": ping\n\n")
+                        self.wfile.flush()
+                        last_write = time.monotonic()
+                    stop.wait(0.25)
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError, ValueError):
+                pass  # client parti ou serveur arrêté
+
+        def _sse(self, event: str, data, event_id=None):
+            chunk = f"event: {event}\n"
+            if event_id is not None:
+                chunk += f"id: {event_id}\n"
+            chunk += f"data: {json.dumps(data, ensure_ascii=False)}\n\n"
+            self.wfile.write(chunk.encode("utf-8"))
+            self.wfile.flush()
+
         # -------------------------------------------------------- routage
         def _dispatch(self, method: str):
             url = urlparse(self.path)
             path = unquote(url.path)
+            if method == "GET" and path == f"{API}/stream":
+                return self._stream({k: v[0] for k, v in parse_qs(url.query).items()})
             if method == "GET" and path in ("/", "/index.html"):
                 return self._send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
             if method == "GET" and getattr(self.server, "extra_get", None) and path in self.server.extra_get:
@@ -388,6 +446,7 @@ def serve(store: Store, host: str = "127.0.0.1", port: int = 8000, live: bool = 
     server = ThreadingHTTPServer((host, port), make_handler(api))
     server.daemon_threads = True
     stop = threading.Event()
+    server.stop_event = stop
     mb = None
     if modbus_port:
         from .modbus import make_server
