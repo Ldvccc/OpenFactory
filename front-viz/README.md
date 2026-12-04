@@ -11,12 +11,16 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
   panneau « Décision en cours » (options A/B/C, Valider / Refuser) et journal des agents (`GET /events`).
 - `next.config.ts` contient un correctif pour Node 24.18 (`turbopackPluginRuntimeStrategy`) : ne pas le retirer.
 
-## Trois pages, un seul lien
+## Pages (un seul lien, connexion nominative)
 
-- `/` **Synoptique** (vue 3D ou 2D, KPI, décision en cours, journal des agents) et `/backend` **Backend**
-  (pilotage de l'horloge, pannes, alertes, validation, variables par bloc métier avec vignette 3D de l'équipement
-  et courbe au survol),
-  `/planning` **Planification** (conversation avec l'agent d'optimisation : on décrit la production voulue, il simule et propose le réglage des machines, affiché figé).
+- Menu : **Chat** (`/chat`, agents + recherche web Exa, `/sources`), **Supervision** (`/supervision`, onglets
+  Performance `/dashboard` et Backend `/backend`), **Console** (`/console`, onglets Planning `/planning` et
+  Workflows `/workflows`), **Agents** (`/agents`), **Alarms** (`/alarms`), **Compte** (`/account`).
+- Connexion : `/login`, session signée (`AUTH_SECRET`), comptes `OF_ACCOUNTS` (scrypt, `scripts/hash_password.mjs`).
+  `src/proxy.ts` protège toutes les pages. Les actions humaines passent par `/api/human/*` : le serveur ajoute
+  `TWIN_HUMAN_TOKEN` et le nom de la personne (`X-Twin-Actor`), le navigateur ne voit jamais le jeton.
+- Chat : `/api/chat` fait la recherche Exa (`EXA_API_KEY`) puis interroge l'agent OpenClaw choisi ; le processus
+  OpenClaw ne reçoit aucun secret de la web app (`src/lib/openclaw.ts`).
 - `next.config.ts` relaie `/api/v1/*` vers le jumeau (`TWIN_API_URL`, par défaut `http://127.0.0.1:8080` ;
   `http://twin:8000` dans docker compose) : le navigateur n'appelle que le port 3000, sans CORS.
 - Image Docker : `docker compose --profile front up -d --build` (service `front`).

@@ -5,8 +5,7 @@
 // propose un réglage machine, affiché figé (lecture seule). En attendant l'agent, un assistant de
 // démonstration (règles simples, sans IA) répond par les mêmes canaux. Le moteur calcule tous les chiffres.
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { storedHumanToken, storeHumanToken } from "@/lib/twinClient";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AssistantInfo,
   ChatMessage,
@@ -22,7 +21,6 @@ import {
   planningApi,
 } from "@/lib/planning";
 
-const noSubscribe = () => () => {};
 const eur = (v: number) => `€${Math.round(v).toLocaleString("en-GB")}`;
 const hhmm = (iso: string) => {
   const d = new Date(iso);
@@ -61,10 +59,6 @@ interface SettingView {
 }
 
 export default function PlanningPage() {
-  const storedToken = useSyncExternalStore(noSubscribe, storedHumanToken, () => "");
-  const [typedToken, setToken] = useState<string | null>(null);
-  const token = typedToken ?? storedToken;
-
   const [catalog, setCatalog] = useState<PlanCatalog | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [info, setInfo] = useState<AssistantInfo | null>(null);
@@ -156,14 +150,10 @@ export default function PlanningPage() {
   const send = async (text: string) => {
     const t = text.trim();
     if (!t || sending) return;
-    if (!token) {
-      setError("Enter the human token (top right) to write to the assistant.");
-      return;
-    }
     setSending(true);
     setError(null);
     try {
-      const r = await planningApi.send(t, token, threadId);
+      const r = await planningApi.send(t, threadId);
       setDraft("");
       setThread(r.thread);
       setThreadId(r.thread.id);
@@ -178,9 +168,9 @@ export default function PlanningPage() {
   };
 
   const fallback = async () => {
-    if (!threadId || !token) return;
+    if (!threadId) return;
     try {
-      const r = await planningApi.fallback(threadId, token);
+      const r = await planningApi.fallback(threadId);
       setThread(r.thread);
     } catch (e) {
       setError((e as Error).message);
@@ -208,19 +198,6 @@ export default function PlanningPage() {
             Describe the production you want: the agent reasons, simulates on the twin and proposes the machine settings. The real plant does not
             change.
           </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <input
-            type="password"
-            value={token}
-            onChange={(e) => {
-              setToken(e.target.value);
-              storeHumanToken(e.target.value);
-            }}
-            placeholder="Human token"
-            className="w-36 rounded-md border border-slate-300 px-2 py-1 text-xs"
-            aria-label="Human token"
-          />
         </div>
       </header>
 

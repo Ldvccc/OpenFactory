@@ -3,7 +3,7 @@
 // l'assistant de démonstration) raisonne, lance des simulations et propose un réglage machine.
 // Le moteur calcule tous les chiffres.
 
-import { twinApi } from "@/lib/twinClient";
+import { humanApi, twinApi } from "@/lib/twinClient";
 
 export interface PlanModel {
   id: string;
@@ -204,13 +204,12 @@ export const planningApi = {
   studies: () => twinApi<{ studies: PlanStudy[] }>("/planning/studies").then((r) => r.studies),
   threads: () => twinApi<AssistantInfo & { threads: ChatThreadSummary[] }>("/planning/threads"),
   thread: (id: string) => twinApi<AssistantInfo & { thread: ChatThread }>(`/planning/threads/${encodeURIComponent(id)}`),
-  send: (text: string, token: string, threadId?: string | null) =>
-    twinApi<AssistantInfo & { thread: ChatThread }>("/planning/threads", { text, thread_id: threadId ?? undefined }, token),
-  fallback: (id: string, token: string) =>
-    twinApi<{ thread: ChatThread }>(`/planning/threads/${encodeURIComponent(id)}/fallback`, {}, token),
-  evaluate: (order: PlanOrder, params: PlanParams, token: string, label?: string) =>
-    twinApi<{ study_id: string; result: PlanResult }>("/planning/evaluate", { order, params, label }, token),
-  optimize: (order: PlanOrder, token: string) => twinApi<PlanOptimization>("/planning/optimize", { order }, token),
+  send: (text: string, threadId?: string | null) =>
+    humanApi<AssistantInfo & { thread: ChatThread }>("/planning/threads", { text, thread_id: threadId ?? undefined }),
+  fallback: (id: string) => humanApi<{ thread: ChatThread }>(`/planning/threads/${encodeURIComponent(id)}/fallback`, {}),
+  evaluate: (order: PlanOrder, params: PlanParams, label?: string) =>
+    humanApi<{ study_id: string; result: PlanResult }>("/planning/evaluate", { order, params, label }),
+  optimize: (order: PlanOrder) => humanApi<PlanOptimization>("/planning/optimize", { order }),
 };
 
 /** Valeur du paramètre physique d'une machine pour une vitesse en % (temps de cycle : inverse). */

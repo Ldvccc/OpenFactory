@@ -4,9 +4,8 @@
 // variables regroupées par bloc métier (un bloc par équipement, avec sa vignette 3D), alertes et
 // décision. Une valeur et un état par ligne ; la courbe s'affiche au survol de l'icône. Même API.
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import Link from "next/link";
-import { storedHumanToken, storeHumanToken, twinApi } from "@/lib/twinClient";
+import { useCallback, useEffect, useState } from "react";
+import { humanApi, twinApi } from "@/lib/twinClient";
 import { EquipmentCard, RealDataBadge } from "@/components/EquipmentCard";
 import { IconChart } from "@/components/icons";
 import { reasonLabel } from "@/lib/labels";
@@ -15,7 +14,6 @@ import TimeSeriesChart from "@/components/TimeSeriesChart";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Raw = any;
 
-const noSubscribe = () => () => {};
 const fmt = (v: unknown, d = 2) =>
   typeof v === "number" ? v.toLocaleString("en-GB", { maximumFractionDigits: d }) : v == null ? "—" : String(v);
 
@@ -73,10 +71,6 @@ function Card({ title, children, extra }: { title: string; children: React.React
 export default function BackendPage() {
   const [state, setState] = useState<Raw | null>(null);
   const [error, setError] = useState<string>("");
-  // Jeton mémorisé pour la session (lu côté navigateur), remplacé dès qu'on en saisit un.
-  const storedToken = useSyncExternalStore(noSubscribe, storedHumanToken, () => "");
-  const [typedToken, setToken] = useState<string | null>(null);
-  const token = typedToken ?? storedToken;
   const [speed, setSpeed] = useState(60);
   const [x, setX] = useState(10);
   const [station, setStation] = useState("weld");
@@ -114,7 +108,7 @@ export default function BackendPage() {
       setBusy(label);
       setError("");
       try {
-        const out = await twinApi(path, body, token || undefined);
+        const out = await humanApi(path, body);
         await refresh();
         return out;
       } catch (e) {
@@ -124,7 +118,7 @@ export default function BackendPage() {
         setBusy("");
       }
     },
-    [token, refresh],
+    [refresh],
   );
 
   const simulate = async () => {
@@ -176,18 +170,6 @@ export default function BackendPage() {
         </Btn>
         <span className="ml-auto flex items-center gap-2">
           {busy && <span className="text-slate-400">{busy}…</span>}
-          <input
-            type="password"
-            value={token}
-            onChange={(e) => {
-              setToken(e.target.value);
-              storeHumanToken(e.target.value);
-            }}
-            placeholder="Human token"
-            aria-label="Human token"
-            autoComplete="off"
-            className="w-36 rounded-md border border-slate-300 px-2 py-1"
-          />
         </span>
       </div>
       {error && <p className="bg-red-50 px-4 py-1.5 text-xs text-red-700">{error}</p>}
@@ -262,7 +244,7 @@ export default function BackendPage() {
             </div>
 
             <details className="mt-3 text-xs">
-              <summary className="cursor-pointer text-slate-500">Force a field sensor (test, human token)</summary>
+              <summary className="cursor-pointer text-slate-500">Force a field sensor (test)</summary>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <select value={sensor} onChange={(e) => setSensor(e.target.value)} className="rounded-md border border-slate-300 px-2 py-1">
                   <option value="">choose a sensor…</option>
@@ -692,7 +674,6 @@ function Header({ state }: { state: Raw | null }) {
           </span>
         )}
       </div>
-      <Link href="/console" className="rounded-md border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">← Console</Link>
     </header>
   );
 }

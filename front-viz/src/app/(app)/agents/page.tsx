@@ -2,21 +2,16 @@
 
 import { useEffect, useState } from "react";
 import AgentJournal from "@/components/AgentJournal";
-import ConnectAgent from "@/components/ConnectAgent";
+import Link from "next/link";
 import { AgentAvatar } from "@/components/shell/Pixel";
 import { Card, Chip, EmptyState, PageHeader } from "@/components/ui";
 import { useTwinData } from "@/lib/TwinProvider";
 import { useOps as useOpsFeed } from "@/lib/useOps";
 import { INCIDENT_LABEL, INCIDENT_STATUS_LABEL } from "@/lib/status";
+import { AGENTS, COMING_AGENTS } from "@/lib/agentRoster";
 
-// The OpenClaw team, as installed by agents/scripts/install.sh (see docs/architecture.md).
-const TEAM: { id: string; name: string; role: string; owner: string; twin?: boolean; planned?: boolean }[] = [
-  { id: "of-chief", name: "Agent C · CEO", role: "Prioritises by simulated cost, proposes, sends instructions to the badges.", owner: "Sacha", twin: true },
-  { id: "of-market", name: "Agent A · Market", role: "Material prices and alternative suppliers, always sourced (Exa).", owner: "Sacha" },
-  { id: "of-machines", name: "Agent B · Machines", role: "State of the 6 stations, dynamic criticality from the buffers.", owner: "Antoine", twin: true },
-  { id: "of-critic", name: "Devil's advocate", role: "Challenges risky decisions before human approval.", owner: "Sacha" },
-  { id: "of-coach", name: "Coach", role: "Scores each incident and writes lessons for next time.", owner: "Sacha" },
-];
+// The OpenClaw team (agents/, installed by agents/scripts/install.sh) shown with its display names.
+const TWIN_AGENTS = new Set(["of-chief", "of-machines"]);
 
 const OPS_URL = (process.env.NEXT_PUBLIC_OPS_URL ?? "http://127.0.0.1:8001").replace(/\/$/, "");
 
@@ -66,33 +61,49 @@ export default function AgentsPage() {
 
   return (
     <div className="pb-10">
-      <PageHeader eyebrow="OpenClaw" title="Agents & Alerts">
-        <Chip tone={openCount ? "bad" : "ok"}>{openCount} open alert{openCount > 1 ? "s" : ""}</Chip>
+      <PageHeader eyebrow="OpenClaw · agent team" title="Agents">
+        <Chip tone={openCount ? "bad" : "ok"}>{openCount} open incident{openCount > 1 ? "s" : ""}</Chip>
+        <Link href="/chat" className="bg-acid px-3.5 py-2 text-[13px] font-medium text-on-acid hover:bg-acid/85">Talk to an agent →</Link>
       </PageHeader>
 
       <div className="grid grid-cols-1 gap-4 px-8 sm:grid-cols-2 2xl:grid-cols-5">
-        {TEAM.map((a) => {
-          const active = a.twin && live && lastChief;
+        {AGENTS.map((a) => {
+          const active = TWIN_AGENTS.has(a.id ?? "") && live && lastChief;
           return (
-            <div
-              key={a.id}
-              className={`flex flex-col border bg-white p-5 ${a.planned ? "border-dashed border-ink/25 bg-white/50" : "border-line"}`}
-            >
+            <div key={a.code} className="flex flex-col border border-line bg-white p-5">
               <div className="flex items-center justify-between">
-                <AgentAvatar seed={a.id} size={44} color={a.planned ? "#b8b2a6" : "var(--color-acid)"} />
-                {a.planned ? <Chip>to create</Chip> : active ? <Chip tone="acid">active · t={lastChief.t}</Chip> : <Chip>idle</Chip>}
+                <AgentAvatar seed={a.id ?? a.code} size={44} color="var(--color-acid)" />
+                {active ? <Chip tone="acid">active · t={lastChief.t}</Chip> : <Chip>idle</Chip>}
               </div>
-              <p className="mt-4 font-medium">{a.name}</p>
-              <p className="font-mono text-[11px] text-muted">{a.id}</p>
-              <p className="mt-2 flex-1 text-sm text-muted">{a.role}</p>
-              <p className="mt-3 font-mono text-[10px] uppercase tracking-wider text-muted">Responsable · {a.owner}</p>
+              <p className="mt-4 text-[17px] font-semibold tracking-tight">{a.code}</p>
+              <p className="text-[13px] font-medium text-ink-soft">{a.title}</p>
+              <p className="mt-2 flex-1 text-sm text-muted">{a.mission}</p>
+              <p className="mt-3 font-mono text-[10px] uppercase tracking-wider text-muted">
+                {a.id} · owner {a.owner}
+                {a.web ? " · web (Exa)" : ""}
+              </p>
             </div>
           );
         })}
       </div>
 
+      <div className="mt-4 px-8">
+        <p className="eyebrow mb-2">Coming next</p>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-6">
+          {COMING_AGENTS.map((a) => (
+            <div key={a.code} className="border border-dashed border-ink/25 bg-white/50 p-4">
+              <p className="flex items-center justify-between text-[14px] font-semibold text-ink-soft">
+                {a.code} <Chip>soon</Chip>
+              </p>
+              <p className="text-[12px] font-medium text-muted">{a.title}</p>
+              <p className="mt-1 text-[12px] text-muted">{a.mission}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
       <div className="mt-4 grid grid-cols-1 gap-4 px-8 xl:grid-cols-2">
-        <Card title="Alerts" bodyClassName="p-0">
+        <Card title="Incidents handled by the agents" bodyClassName="p-0">
           {alerts.length === 0 ? (
             <EmptyState>No alert since the start of the run.</EmptyState>
           ) : (
@@ -138,9 +149,6 @@ export default function AgentsPage() {
         </Card>
       </div>
 
-      <div className="mt-4 px-8">
-        <ConnectAgent />
-      </div>
 
       <div className="mt-4 h-[460px] px-8">
         <AgentJournal events={events} opsEvents={opsEvents} connected={live} />

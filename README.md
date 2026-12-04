@@ -46,16 +46,26 @@ cd site && npm ci && npm run dev -- --port 3002     # site vitrine : http://loca
 # ou tout en Docker (jumeau + web app) : docker compose --profile front up -d --build
 ```
 
-On arrive par le site vitrine (« Sign in », compte de démo dans `site/.env.local`, voir `site/.env.example`),
-puis la web app (thème sombre « data pro ») ouvre ses pages sur le même lien :
-- **`/dashboard`** : TRS décomposé (disponibilité × performance × qualité) face au repère world class, MTTR/MTBF, production contre plan, valeur perdue, tableau des postes, décision en attente ;
-- **`/console`** : commandes de l'astreinte (démos, vitesse, pause), variables, prévisions, flux d'événements ;
-  l'instrumentation avancée de Ludo (pannes, capteurs terrain, simulation, courbes) est sur **`/backend`** ;
-- **`/supervision`** : vue 3D / 2D, KPI, panne et propagation, décision A/B/C, journal des agents ;
-- **`/planning`** : une conversation où l'on décrit la production voulue (« 300 SUV et 200 électriques en 1 jour ») ; l'agent d'optimisation simule sur le jumeau et propose le réglage des machines, chiffré par le moteur (outils MCP `planning_*`) ;
-- **`/copilot`** : on pose une question à un agent OpenClaw (of-chief, of-machines, of-market, of-critic) ; il lit le jumeau et la mémoire, simule et rend un compte rendu (mode lecture seule, `OPENCLAW_COPILOT=1`) ;
-- **`/workflows`** : tests automatiques des agents (injection de scénario, délai de réaction, option choisie contre meilleure option simulée, relectures conditionnelles, rapport) et éditeur de workflows ;
-- **`/agents`** : équipe d'agents OpenClaw (dont of-machines d'Antoine), alertes, consignes aux badges, journal, carte « Connecter votre agent » (MCP pour OpenClaw, Claude Code ou tout client MCP).
+On se connecte avec un compte nominatif (`prénom.hack@bid.com` : Antoine, Ludovic, Mathieu, Sacha).
+La personne connectée agit comme astreinte : plus de jeton à saisir, et chaque action (validation,
+acquittement, panne, horloge) est signée de son nom dans le jumeau (journal d'audit `GET /api/v1/audit`).
+Configuration (une fois) dans `front-viz/.env.local`, voir `front-viz/.env.local.example` :
+`AUTH_SECRET`, `OF_ACCOUNTS` (mots de passe hachés par `node scripts/hash_password.mjs`),
+`TWIN_HUMAN_TOKEN` (côté serveur uniquement), `EXA_API_KEY` (recherche web du Chat), `OPENCLAW_COPILOT=1`.
+
+La web app (en anglais) :
+- **Chat** : on parle aux agents (ATLAS par défaut), avec recherche web Exa côté serveur ; les sources sont
+  citées sous chaque réponse, commandes `/sources`, `/web <requête>`, `/help` ;
+- **Supervision** : synoptique de ligne simplifié et vue 3D (détail de chaque machine, données en temps réel),
+  onglets **Performance** (TRS, production, fiabilité) et **Backend** (instrumentation, pannes, variables par machine) ;
+- **Console** : le jumeau numérique (commandes, variables, flux d'événements) où humains et agents travaillent
+  ensemble (décision en attente, activité des agents, actions signées de l'équipe), onglets **Planning**
+  (production décrite en conversation) et **Workflows** (tests automatiques des agents) ;
+- **Agents** : ATLAS (directeur d'usine), MERCURY (achats, web Exa), TITAN (opérations machines), SENTINEL
+  (risques), ORACLE (amélioration continue) ; à venir : VIGIL, PULSE, LOGOS, NEXUS, FORGE, MEDIC.
+  Noms d'affichage : les identifiants OpenClaw (`of-chief`…) ne changent pas ;
+- **Alarms** : liste ISA-18.2, acquittement signé ;
+- **Compte** (menu en bas à gauche) : paramètres, documentation, API & MCP, mes actions récentes.
 
 Le site vitrine (port 3002) est en FR / EN / 中文 (icône planète), avec une page **`/docs`** et des compteurs lus en direct sur le jumeau.
 

@@ -23,5 +23,5 @@ export async function signIn(_prev: SignInState, form: FormData): Promise<SignIn
   if (!ok) return { error: "bad_credentials" };
 
   const appUrl = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
-  redirect(`${appUrl}/supervision`);
+  redirect(`${appUrl}/chat`);
 }

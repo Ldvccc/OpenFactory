@@ -339,7 +339,7 @@ export default function SupervisionPage() {
             <button type="button" onClick={toggleCenter} className="flex items-center justify-between px-3 py-2 text-left" aria-expanded={centerOpen}>
               <span>
                 <span className="block text-sm font-semibold text-slate-900">Supervision center</span>
-                <span className="block font-mono text-[9px] uppercase tracking-wider text-slate-500">Agents A · B · C and hardware</span>
+                <span className="block font-mono text-[9px] uppercase tracking-wider text-slate-500">ATLAS · MERCURY · TITAN and hardware</span>
               </span>
               <IconChevronDown className={`size-4 text-slate-500 transition-transform ${centerOpen ? "" : "-rotate-90"}`} />
             </button>

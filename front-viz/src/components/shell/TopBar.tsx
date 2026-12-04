@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useTwinData } from "@/lib/TwinProvider";
-import { ALL_NAV } from "./nav";
+import { ALL_NAV, isActive } from "./nav";
 import { PixelIcon } from "./Pixel";
 import ThemeToggle from "./ThemeToggle";
 
@@ -28,7 +28,7 @@ export default function TopBar() {
 
   const q = query.trim().toLowerCase();
   const results = q ? ALL_NAV.filter((n) => `${n.label} ${n.hint}`.toLowerCase().includes(q)) : [];
-  const current = ALL_NAV.find((n) => !n.external && pathname.startsWith(n.href.split("#")[0]));
+  const current = ALL_NAV.find((n) => !n.external && isActive(pathname, { href: n.href.split("#")[0] }));
   const c = state?.clock;
   const status = c?.onBreak ? "shift break" : c?.paused ? (c.pauseReason === "auto" ? "agent analysing" : "paused") : "running";
 

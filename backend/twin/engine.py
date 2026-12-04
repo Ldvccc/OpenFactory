@@ -27,6 +27,7 @@ class Engine:
                  authorizer=None, auto_pause: bool = False):
         self.cfg = cfg or load_config()
         self.light = light  # mode allégé pour les simulations (pas d'historique ni d'alarmes)
+        self.actor: str | None = None  # personne connectée qui agit (signée par l'API), non persistée
         self.authorizer = authorizer  # vérifie le jeton humain (par défaut : auth.verify_token)
         self.auto_pause = auto_pause  # service temps réel : pause automatique sur réveil de l'agent
         self.flow_only = False  # planification : flux, usure et casses seulement (pas de capteurs ni d'automates)
@@ -87,6 +88,8 @@ class Engine:
         s["seq"]["event"] += 1
         ev = {"seq": s["seq"]["event"], "min": self.minute, "type": kind, "text": text, "notify": notify}
         ev.update(data)
+        if self.actor and "actor" not in ev and kind not in AUTO_EVENTS:
+            ev["actor"] = self.actor  # journal d'audit : qui a fait quoi (pas ce que l'usine fait seule)
         s["events"].append(ev)
         limit = self.cfg["line"]["event_log_length"]
         if len(s["events"]) > limit:
@@ -565,6 +568,7 @@ class Engine:
         rec["status"] = "approved"
         rec["decided_at_min"] = self.minute
         rec["decided_by"] = "human"
+        rec["decided_by_name"] = self.actor
         self.state["agent"]["step"] = "monitoring"
         self._close_request()
         self.log("action_approved", f"Action {rec['id']} approved by the on-call operator and applied: {rec['label']}.",
@@ -579,6 +583,7 @@ class Engine:
         rec["status"] = "rejected"
         rec["decided_at_min"] = self.minute
         rec["decided_by"] = "human"
+        rec["decided_by_name"] = self.actor
         rec["reason"] = reason
         self.state["agent"]["step"] = "rejected"
         self._close_request()
@@ -645,6 +650,13 @@ class Engine:
         k = self.state["kpis"]
         return k["produced"] - k["reference"]
 
+
+# Événements produits par l'usine elle-même (jamais signés par la personne dont la commande les a déclenchés).
+AUTO_EVENTS = {
+    "alarm_raised", "alarm_worsened", "alarm_resolved", "breakdown", "early_warning", "digest", "station_restarted",
+    "capacity_restored", "interlock", "interlock_cleared", "guardrail_triggered", "scenario_resolved",
+    "clock_auto_resumed", "escalation", "intervention_started",
+}
 
 REASON_LABELS = {
     "stop": "stop",

@@ -22,6 +22,10 @@ En-tête `Authorization: Bearer <secret>`.
 | agent | clé agent (`TWIN_AGENT_KEY`) | lecture + simuler, proposer, escalader, chat, trace, diagnostic, pause et reprise de l'horloge |
 | humain | jeton humain (`TWIN_HUMAN_TOKEN`) | tout : valider, refuser, injecter, réinitialiser, démo, forcer un capteur, avancer le temps, régler la vitesse |
 
+**Actions signées** : avec le jeton humain, l'en-tête `X-Twin-Actor: <Nom> <email>` (posé par le relais
+`/api/human` de la web app pour la personne connectée) signe les événements produits par la requête
+(`actor`) et les décisions (`decided_by_name`, `acked_by`). Il est ignoré avec une clé agent.
+
 Codes d'erreur :
 - `401` : secret absent ou invalide.
 - `403` : rôle insuffisant, par exemple l'agent qui tente de valider.
@@ -48,6 +52,7 @@ exemple `http://localhost:5173`).
 | `GET /runs` | répétitions enregistrées (`run_id`, `current`, fichiers) |
 | `GET /planning/catalog` | `{"catalog"}` : espace de décision de la planification (modèles et contenu de travail par poste, leviers et bornes, paramètre physique de chaque machine, calendrier, coûts) |
 | `GET /planning/studies` | `{"studies": [...]}` : 10 dernières études de planification (qui, ordre, résumé des réglages) |
+| `GET /audit` | `{"events": [...]}` : journal d'audit, événements signés par une personne connectée (`actor`) ; `?actor=<nom>` pour filtrer. Les événements produits par l'usine elle-même (alarmes, casses…) ne sont jamais signés |
 | `GET /alarms` | `{"alarms": [...], "counts", "minute"}` : liste des alarmes avec leur état ISA-18.2 (`active_unack`, `active_ack`, `rtn_unack`, `cleared`), actives et non acquittées d'abord ; `?scope=all` pour l'historique. `counts` = actives, non acquittées, revenues à la normale non acquittées, critiques actives (aussi dans l'état : `alarm_counts`) |
 | `GET /planning/threads` | `{"mode", "mode_label", "agent_timeout_s", "threads": [...]}` : conversations de planification, plus récentes d'abord. `mode` : `agent` (OpenClaw répond) ou `builtin` (assistant de démonstration, sans IA) |
 | `GET /planning/threads/<id>` | `{"thread"}` : fil complet. Messages `user` / `assistant` ; une réponse porte `steps` (raisonnement et simulations), `proposal` (PlanResult du réglage proposé), `alternatives`, `done`. `status` : `waiting`, `working`, `answered` |

@@ -56,6 +56,7 @@ class TwinAPI:
         self.waker = waker  # réveil d'OpenClaw (alarmes, demandes de planification)
         self.assistant_async = assistant_async
         self.threads_path = store.home / "planning_threads.json"
+        self._local = threading.local()  # personne qui agit, par requête (en-tête X-Twin-Actor, rôle humain)
 
     # ------------------------------------------------------------ accès à l'état
     def read(self) -> Engine:
@@ -65,9 +66,17 @@ class TwinAPI:
                 self.store.save(eng)
             return eng
 
+    @property
+    def actor(self) -> str | None:
+        return getattr(self._local, "actor", None)
+
+    def set_actor(self, actor: str | None) -> None:
+        self._local.actor = actor
+
     def mutate(self, fn):
         with self.store.locked():
             eng = self.store.load(auto_pause=self.auto_pause)
+            eng.actor = self.actor
             result = fn(eng)
             self.store.save(eng)
             return eng, result
@@ -268,7 +277,7 @@ class TwinAPI:
         mode = self._assistant_mode(cfg)
         b = ctx["body"]
         thread = self.threads_mutate(lambda d: assistant.post_user_message(
-            d, cfg, b.get("text"), "human", mode, b.get("thread_id")))
+            d, cfg, b.get("text"), "human", mode, b.get("thread_id"), self.actor))
         if mode == "builtin":
             self._start_builtin(thread["id"])
         elif self.waker and self.waker.enabled:
@@ -490,6 +499,15 @@ class TwinAPI:
         _, rec = self.mutate(lambda e: e.reject(ctx["params"]["action_id"], ctx["token"], reason))
         return {"action": export_mod._action_view(rec)}
 
+    # ------------------------------------------------------------ audit
+    def audit(self, ctx) -> dict:
+        """Journal d'audit : événements signés par une personne connectée (?actor= pour filtrer)."""
+        who = (ctx["query"].get("actor") or "").strip().lower()
+        events = [e for e in self.read().state["events"] if e.get("actor")]
+        if who:
+            events = [e for e in events if who in e["actor"].lower()]
+        return {"events": events[-200:]}
+
     # ------------------------------------------------------------ alarmes (ISA-18.2)
     def alarms(self, ctx) -> dict:
         """Liste des alarmes avec leur état ; ?scope=active (actives et non acquittées, défaut) ou all."""
@@ -504,13 +522,13 @@ class TwinAPI:
 
     def ack_alarm(self, ctx) -> dict:
         from . import alarms as alarms_mod
-        _, alarm = self.mutate(lambda e: alarms_mod.acknowledge(e, ctx["params"]["alarm_id"], "human",
+        _, alarm = self.mutate(lambda e: alarms_mod.acknowledge(e, ctx["params"]["alarm_id"], self.actor or "human",
                                                                 ctx["body"].get("note")))
         return {"alarm": {**alarm, "state": alarms_mod.state_of(alarm)}}
 
     def ack_all_alarms(self, ctx) -> dict:
         from . import alarms as alarms_mod
-        _, acked = self.mutate(lambda e: alarms_mod.acknowledge_all(e, "human"))
+        _, acked = self.mutate(lambda e: alarms_mod.acknowledge_all(e, self.actor or "human"))
         return {"acknowledged": [a["id"] for a in acked]}
 
     def tick(self, ctx) -> dict:
@@ -601,6 +619,7 @@ def build_routes(api: TwinAPI) -> list:
         ("POST", f"/planning/threads/{th}/reply", "agent", api.planning_reply),
         ("POST", "/actions", "agent", api.propose),
         ("GET", "/alarms", "read", api.alarms),
+        ("GET", "/audit", "read", api.audit),
         ("POST", "/alarms/ack-all", "human", api.ack_all_alarms),
         ("POST", r"/alarms/(?P<alarm_id>al-[0-9]+)/ack", "human", api.ack_alarm),
         ("POST", f"/actions/{a}/approve", "human", api.approve),
@@ -754,6 +773,9 @@ def make_handler(api: TwinAPI, routes: list | None = None):
                     # (RST) avant que le client ne reçoive la réponse.
                     body = self._read_body() if method == "POST" else {}
                     role, token = self._authorize(need)
+                    # Nom de la personne connectée (relais de la web app) : accepté seulement avec le jeton humain.
+                    actor = (self.headers.get("X-Twin-Actor") or "").strip()[:80] if role == "human" else ""
+                    api.set_actor(re.sub(r"[^\w .@'-]", "", actor) or None)
                     ctx = {"query": {k: v[0] for k, v in parse_qs(url.query).items()}, "params": match.groupdict(),
                            "body": body, "role": role, "token": token}
                     result = fn(ctx)

@@ -30,7 +30,7 @@ const TABS = {
   --header "Authorization: Bearer $TWIN_AGENT_KEY"`,
   },
   any: {
-    label: "Tout client MCP",
+    label: "Any MCP client",
     lang: "json",
     code: `{
   "mcpServers": {
@@ -58,11 +58,11 @@ export default function ConnectAgent() {
   return (
     <div id="connect" className="scroll-mt-6">
       <Card
-        title="Connecter votre agent"
+        title="Connect your agent"
         action={
           <div className="flex gap-2">
             <Chip tone={gw?.ok ? "acid" : "neutral"}><span className={`size-1.5 ${gw?.ok ? "bg-acid" : "bg-slate-400"}`} />OpenClaw gateway {gw == null ? "…" : gw.ok ? "online" : "not found"}</Chip>
-            <Chip tone={gw?.copilot ? "acid" : "neutral"}>copilote {gw?.copilot ? "actif" : "inactif"}</Chip>
+            <Chip tone={gw?.copilot ? "acid" : "neutral"}>agents chat {gw?.copilot ? "on" : "off"}</Chip>
           </div>
         }
       >
@@ -95,7 +95,7 @@ export default function ConnectAgent() {
             <div className="mt-2 flex flex-wrap gap-1.5">
               {TOOLS.map((t) => <span key={t} className="border border-line px-1.5 py-0.5 font-mono text-[11px] text-ink-soft">{t}</span>)}
             </div>
-            <p className="eyebrow mt-5 !text-[10px]">Ensuite</p>
+            <p className="eyebrow mt-5 !text-[10px]">Then</p>
             <ul className="mt-2 flex flex-col gap-2 text-[12.5px] text-ink-soft">
               <li className="flex gap-2"><PixelIcon name="check" size={12} className="mt-0.5 shrink-0 text-acid" />The twin wakes your agent on alarm (webhook <code className="font-mono text-[11px]">/hooks/wake</code>).</li>
               <li className="flex gap-2"><PixelIcon name="check" size={12} className="mt-0.5 shrink-0 text-acid" />Its proposals land here, awaiting human approval.</li>

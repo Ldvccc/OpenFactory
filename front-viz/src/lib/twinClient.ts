@@ -623,25 +623,27 @@ export async function fetchEvents(since: number): Promise<TwinEvent[] | null> {
   }
 }
 
-// ------------------------------------------------------------------ décision humaine
-const TOKEN_KEY = "openfactory.humanToken";
-
-/** Jeton humain mémorisé pour la session (partagé entre le synoptique et la page backend). */
-export function storedHumanToken(): string {
-  try {
-    return typeof window === "undefined" ? "" : window.sessionStorage.getItem(TOKEN_KEY) ?? "";
-  } catch {
-    return "";
+// ------------------------------------------------------------------ actions humaines
+/**
+ * Human action (approve, acknowledge, inject, clock…) through the web app's server relay /api/human:
+ * the logged-in person acts as the on-call operator, the human token never reaches the browser and the
+ * twin records the person's name. Not logged in: back to the login page.
+ */
+export async function humanApi<T = Record<string, unknown>>(path: string, body: unknown = {}): Promise<T> {
+  const res = await fetch(`/api/human${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body ?? {}),
+    cache: "no-store",
+    signal: AbortSignal.timeout(60000),
+  });
+  if (res.status === 401 && typeof window !== "undefined") {
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- session lost: full reload to the login page
+    window.location.href = `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
   }
-}
-
-export function storeHumanToken(token: string): void {
-  try {
-    if (token) window.sessionStorage.setItem(TOKEN_KEY, token);
-    else window.sessionStorage.removeItem(TOKEN_KEY);
-  } catch {
-    /* stockage indisponible */
-  }
+  const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
+  if (!res.ok || data.ok === false) throw new Error(data.error ?? `HTTP ${res.status}`);
+  return data as T;
 }
 
 /** Appel à l'API du jumeau. Lève une erreur avec le message français renvoyé par le moteur. */
@@ -660,53 +662,13 @@ export async function twinApi<T = Record<string, unknown>>(path: string, body?: 
   return data as T;
 }
 
-/** Jeton humain de l'astreinte : demandé une fois, gardé pour la session du navigateur, jamais dans le code. */
-export function humanToken(forceAsk = false): string | null {
-  if (typeof window === "undefined") return null;
-  let token: string | null = null;
-  try {
-    token = forceAsk ? null : window.sessionStorage.getItem(TOKEN_KEY);
-  } catch {
-    token = null;
-  }
-  if (!token) {
-    token = window.prompt("Human token (on-call operator):")?.trim() || null;
-    if (token) {
-      try {
-        window.sessionStorage.setItem(TOKEN_KEY, token);
-      } catch {
-        /* stockage indisponible : le jeton sera redemandé */
-      }
-    }
-  }
-  return token;
-}
-
 /** Validation ou refus humain d'une action en attente (`POST /api/v1/actions/{id}/approve|reject`). */
 export async function answerDecision(
   decisionId: string,
   answer: "approve" | "reject",
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const send = async (token: string) =>
-    fetch(`${API}/actions/${encodeURIComponent(decisionId)}/${answer}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify(answer === "reject" ? { reason: "Rejected from the supervisor screen" } : {}),
-      signal: AbortSignal.timeout(5000),
-    });
   try {
-    let token = humanToken();
-    if (!token) return { ok: false, error: "jeton humain requis" };
-    let res = await send(token);
-    if (res.status === 401 || res.status === 403) {
-      token = humanToken(true); // jeton refusé : on le redemande une fois
-      if (!token) return { ok: false, error: "human token refused" };
-      res = await send(token);
-    }
-    if (!res.ok) {
-      const body = await res.json().catch(() => null);
-      return { ok: false, error: body?.error ?? `HTTP ${res.status}` };
-    }
+    await humanApi(`/actions/${encodeURIComponent(decisionId)}/${answer}`, answer === "reject" ? { reason: "Rejected from the supervisor screen" } : {});
     return { ok: true };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "twin unreachable" };

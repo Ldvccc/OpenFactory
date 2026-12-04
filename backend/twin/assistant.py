@@ -92,7 +92,8 @@ def _append(t: dict, msg: dict, keep: int) -> dict:
     return msg
 
 
-def post_user_message(doc: dict, cfg: dict, text: str, by: str, mode: str, thread_id: str | None = None) -> dict:
+def post_user_message(doc: dict, cfg: dict, text: str, by: str, mode: str, thread_id: str | None = None,
+                      name: str | None = None) -> dict:
     """Ajoute une demande (nouveau fil ou suite d'un fil) ; le fil passe en attente de l'assistant."""
     text = (text or "").strip()
     if not text:
@@ -110,7 +111,7 @@ def post_user_message(doc: dict, cfg: dict, text: str, by: str, mode: str, threa
              "status": "waiting", "handler": mode, "order": None, "messages": [], "msg_seq": 0}
         doc["threads"].append(t)
         del doc["threads"][:-st["threads_kept"]]
-    _append(t, {"role": "user", "author": by, "text": text}, st["messages_kept"])
+    _append(t, {"role": "user", "author": by, "text": text, **({"name": name} if name else {})}, st["messages_kept"])
     t["status"], t["handler"] = "waiting", mode
     return t
 
