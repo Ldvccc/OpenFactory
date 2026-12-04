@@ -114,14 +114,21 @@ function demoState(tSeed: number): LiveTwinState {
   // sans backend branché. Les valeurs suivent le scénario phare du dossier v3 (ferrage).
   const t = tSeed;
   const stations: Record<string, LiveStationState> = {};
-  STATIONS.forEach((s) => {
+  // Files d'ENTRÉE (même sémantique que le jumeau) : tampon initial du poste amont. Ferrage arrêté
+  // => les tôles s'accumulent avant lui et l'aval se vide.
+  const weldStop = t > 40 ? t - 40 : 0;
+  STATIONS.forEach((s, i) => {
     const isWeld = s.id === "weld";
     const status: StationStatus = isWeld && t > 10 ? (t > 40 ? "down" : "warning") : "ok";
+    const upstream = STATIONS[i - 1];
+    let queue = upstream?.bufferInitial ?? null;
+    if (queue != null && s.id === "weld") queue = Math.min(upstream.bufferMax ?? queue, queue + weldStop);
+    if (queue != null && s.id === "paint") queue = Math.max(0, queue - weldStop);
     stations[s.id] = {
       status,
       rawStatus: status,
       sourceStation: null,
-      queue: s.bufferInitial,
+      queue,
       bufferMax: s.bufferMax,
       throughputVph: isWeld && t > 10 ? Math.max(0, s.capacityVph * (t > 40 ? 0 : 0.68)) : s.capacityVph,
     };
