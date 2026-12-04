@@ -47,10 +47,16 @@ class Engine:
         s.setdefault("replay", {})
         s.setdefault("impacts", [])
         s.setdefault("planning", {"studies": [], "seq": 0})
-        for st in s["stations"].values():
+        names = {c["id"]: c["name"] for c in self.cfg["line"]["stations"]}
+        for sid, st in s["stations"].items():
             st.pop("safety_stop", None)
             st.setdefault("interlock", None)
             st.setdefault("damage_peak", st.get("damage", 0.0))
+            st["name"] = names.get(sid, st["name"])  # libellés suivis depuis la configuration (ex. passage en anglais)
+        for al in s.get("alarms", []):
+            al.setdefault("acknowledged", al["status"] == "resolved")  # alarmes antérieures : résolues = vues
+            al.setdefault("acked_by", None)
+            al.setdefault("acked_at_min", None)
         if set(s.get("variables", {})) != set(self.cfg["variable_defs"]):
             self.refresh()
 
@@ -123,20 +129,20 @@ class Engine:
         self.state["paused"] = bool(paused)
         self.state["pause"] = ({"reason": "manual", "by": by, "since": time.time(), "at_min": self.minute,
                                 "event": None} if paused else None)
-        self.log("clock", ("Horloge en pause (dialogue)." if paused else "Horloge relancée.") + f" ({by})")
+        self.log("clock", ("Clock paused (dialogue)." if paused else "Clock resumed.") + f" ({by})")
 
     def set_speed(self, speed: float) -> None:
         if isinstance(speed, bool) or not isinstance(speed, (int, float)) or not 1 <= speed <= 600:
-            raise TwinError("Vitesse : entre 1 et 600 minutes simulées par minute réelle.")
+            raise TwinError("Speed: between 1 and 600 simulated minutes per real minute.")
         self.state["speed"] = float(speed)
-        self.log("clock", f"Vitesse de simulation : x{speed:g}.")
+        self.log("clock", f"Simulation speed: x{speed:g}.")
 
     def _resume_after_decision(self) -> None:
         pause = self.state.get("pause")
         if self.state["paused"] and pause and pause.get("reason") == "auto":
             self.state["paused"] = False
             self.state["pause"] = None
-            self.log("clock", "Horloge relancée après la décision de l'astreinte.")
+            self.log("clock", "Clock resumed after the on-call decision.")
 
     def resume_if_expired(self, now: float | None = None) -> bool:
         """Reprise automatique d'une pause automatique ou de l'agent restée sans suite."""
@@ -149,15 +155,15 @@ class Engine:
             return False
         self.state["paused"] = False
         self.state["pause"] = None
-        self.log("clock_auto_resumed", f"Reprise automatique de l'horloge : aucune décision depuis {limit:g} s réelles. "
-                 "Le délai d'escalade reprend.", notify=True)
+        self.log("clock_auto_resumed", f"Clock resumed automatically: no decision for {limit:g} real seconds. "
+                 "The escalation delay resumes.", notify=True)
         return True
 
     # ================================================================== tick
     def tick(self, n: int = 1) -> list[dict]:
         """Avance de n minutes simulées. Retourne les événements produits."""
         if n < 0:
-            raise TwinError("Le nombre de minutes doit être positif.")
+            raise TwinError("The number of minutes must be positive.")
         first_seq = self.state["seq"]["event"]
         paused_before = self.state["paused"]
         for _ in range(int(n)):
@@ -243,7 +249,7 @@ class Engine:
                 # Une seule pré-alerte réveille l'agent par poste et par fenêtre : les suivantes sont journalisées.
                 last_woke = woke.get(it["station"], -10_000)
                 recent = last_woke != self.minute and self.minute - last_woke <= p["station_cooldown_min"]
-                self.log("early_warning", f"Prévision : {it['text']}", notify=not recent, variable=it["variable"],
+                self.log("early_warning", f"Forecast: {it['text']}", notify=not recent, variable=it["variable"],
                          level=it["level"], eta_min=it["eta_min"], at_min=it["at_min"], station=it["station"])
                 if not recent:
                     woke[it["station"]] = self.minute
@@ -263,11 +269,11 @@ class Engine:
         not_green = [f"{st['name']} ({s['variables'].get(sid + '.andon')})" for sid, st in s["stations"].items()
                      if s["variables"].get(f"{sid}.andon") not in ("green", "blue")]
         fc = s.get("forecasts", [])
-        text = (f"Point de veille minute {self.minute} : sortie {k['output_last'] * 60:.0f} véh/h, écart "
-                f"{k['produced'] - k['reference']:+.1f} véh, {len(alarms)} alarme(s) ouverte(s), {len(fc)} prévision(s)"
-                + (f" ({'; '.join(f['variable'] + ' dans ~' + format(f['eta_min'], '.0f') + ' min' for f in fc[:3])})"
+        text = (f"Watch point minute {self.minute}: output {k['output_last'] * 60:.0f} veh/h, gap "
+                f"{k['produced'] - k['reference']:+.1f} veh, {len(alarms)} open alarm(s), {len(fc)} forecast(s)"
+                + (f" ({'; '.join(f['variable'] + ' in ~' + format(f['eta_min'], '.0f') + ' min' for f in fc[:3])})"
                    if fc else "")
-                + (f". Postes à surveiller : {', '.join(not_green)}." if not_green else ". Tous les postes sont au vert."))
+                + (f". Stations to watch: {', '.join(not_green)}." if not_green else ". All stations are green."))
         self.log("digest", text, notify=True, alarms=len(alarms), forecasts=len(fc))
 
     def _record_history(self) -> None:
@@ -297,7 +303,7 @@ class Engine:
             if until is not None and t >= until:
                 st["capacity_limit_vph"] = None
                 st["capacity_limit_until"] = None
-                self.log("capacity_restored", f"{st['name']} : fin de la limitation de cadence.", station=st["id"])
+                self.log("capacity_restored", f"{st['name']}: rate limitation ended.", station=st["id"])
 
     def _end_timers(self) -> None:
         for st in self.state["stations"].values():
@@ -309,7 +315,7 @@ class Engine:
                 st["restore_on_end"] = False
                 if restore:
                     self._restore_station(st["id"])
-                self.log("station_restarted", f"{st['name']} : redémarrage après {REASON_LABELS.get(reason, reason)}.",
+                self.log("station_restarted", f"{st['name']}: restarted after {REASON_LABELS.get(reason, reason)}.",
                          notify=True, station=st["id"], reason=reason)
 
     def _restore_station(self, sid: str) -> None:
@@ -358,17 +364,17 @@ class Engine:
     def expand_option(self, option: dict) -> dict:
         """Option standard référencée par son id, ou option libre {id, label, actions}."""
         if not isinstance(option, dict):
-            raise TwinError("Une option doit être un objet JSON.")
+            raise TwinError("An option must be a JSON object.")
         if "actions" not in option:
             std = {o["id"]: o for o in self.standard_options()}
             if option.get("id") not in std:
-                raise TwinError(f"Option standard inconnue : {option.get('id')!r} (possibles : {', '.join(std)}).")
+                raise TwinError(f"Unknown standard option: {option.get('id')!r} (possible: {', '.join(std)}).")
             return std[option["id"]]
         # Option libre : le moteur ignore tout coût ou garde-fou fourni par l'appelant.
         acts = option["actions"]
         if not isinstance(acts, list):
-            raise TwinError("'actions' doit être une liste.")
-        return {"id": str(option.get("id", "custom")), "label": str(option.get("label", "Option personnalisée")),
+            raise TwinError("'actions' must be a list.")
+        return {"id": str(option.get("id", "custom")), "label": str(option.get("label", "Custom option")),
                 "actions": acts}
 
     def apply_option(self, option: dict, source: str) -> list[dict]:
@@ -379,7 +385,7 @@ class Engine:
         extra = option.get("extra_cost_eur", 0)
         if extra:
             self.state["kpis"]["extra_costs_eur"] += extra
-            self.log("cost", f"{option.get('extra_cost_label', 'Coût supplémentaire')} : {extra} €.", source=source)
+            self.log("cost", f"{option.get('extra_cost_label', 'Extra cost')}: €{extra}.", source=source)
         until = option.get("guardrails_until")
         until = actions_mod.resolve_template(self, until) if until is not None else None
         for g in option.get("guardrails", []):
@@ -402,8 +408,8 @@ class Engine:
         s["scheduled"] = [x for x in s["scheduled"] if x["source"] != src]
         self.set_capacity_limit(hit["station"], None)
         value = s["variables"].get(hit["variable"])
-        self.log("guardrail_triggered", f"Garde-fou déclenché : {hit['variable']} = {value} ({hit['op']} {hit['value']}). "
-                 f"Repli sur l'option {hit['fallback_option']}.", notify=True, variable=hit["variable"],
+        self.log("guardrail_triggered", f"Guardrail triggered: {hit['variable']} = {value} ({hit['op']} {hit['value']}). "
+                 f"Falling back to option {hit['fallback_option']}.", notify=True, variable=hit["variable"],
                  value=value, source=src)
         if hit["fallback_option"]:
             fallback = next(o for o in self.standard_options() if o["id"] == hit["fallback_option"])
@@ -486,14 +492,14 @@ class Engine:
     def reset(self) -> None:
         self.state = new_state(self.cfg)
         self.refresh()
-        self.log("reset", "Usine remise à l'état initial.")
+        self.log("reset", "Plant reset to its initial state.")
 
     # ================================================================== validation humaine
     def require_human(self, token: str | None) -> None:
         check = self.authorizer or auth_mod.verify_token
         if not token or not check(token):
-            raise TwinError("Refusé : jeton humain absent ou invalide. Seule l'astreinte peut valider, rejeter, "
-                            "injecter une panne ou réinitialiser l'usine.")
+            raise TwinError("Refused: human token missing or invalid. Only the on-call operator can approve, reject, "
+                            "inject a fault or reset the plant.")
 
     def propose(self, option: dict, rationale: str | None = None) -> dict:
         """Prépare une action : simule, puis la met en attente de validation humaine si nécessaire."""
@@ -518,15 +524,15 @@ class Engine:
                     other["decided_at_min"] = self.minute
             s["agent"]["step"] = "awaiting_approval"
             s["agent"]["recommendation"] = opt["id"]
-            self.log("approval_requested", f"Action {rec['id']} en attente de validation humaine : {rec['label']}.",
+            self.log("approval_requested", f"Action {rec['id']} awaiting human approval: {rec['label']}.",
                      action_id=rec["id"])
         else:
             self.apply_option(opt, source=rec["id"])
             rec["decided_at_min"] = self.minute
             rec["decided_by"] = "engine"
             self._close_request()
-            self.log("action_recorded", f"Action {rec['id']} appliquée sans validation (aucune action "
-                     f"sensible) : {rec['label']}.", action_id=rec["id"])
+            self.log("action_recorded", f"Action {rec['id']} applied without approval (no sensitive "
+                     f"action): {rec['label']}.", action_id=rec["id"])
         s["actions"].append(rec)
         if len(s["actions"]) > 50:
             del s["actions"][: len(s["actions"]) - 50]
@@ -536,16 +542,16 @@ class Engine:
     def apply(self, action: dict, rationale: str | None = None) -> dict:
         """Applique une action unique : exécutée si elle est libre, sinon mise en attente de validation."""
         if not isinstance(action, dict) or action.get("type") not in actions_mod.action_specs(self.cfg):
-            raise TwinError(f"Action non autorisée : {action!r}.")
+            raise TwinError(f"Action not allowed: {action!r}.")
         label = actions_mod.action_specs(self.cfg)[action["type"]]["label"]
         return self.propose({"id": "custom", "label": label, "actions": [action]}, rationale)
 
     def _find_action(self, action_id: str) -> dict:
         rec = next((r for r in self.state["actions"] if r["id"] == action_id), None)
         if rec is None:
-            raise TwinError(f"Action inconnue : {action_id}.")
+            raise TwinError(f"Unknown action: {action_id}.")
         if rec["status"] != "pending":
-            raise TwinError(f"L'action {action_id} n'est pas en attente (statut : {rec['status']}).")
+            raise TwinError(f"Action {action_id} is not pending (status: {rec['status']}).")
         return rec
 
     def approve(self, action_id: str, token: str | None = None) -> dict:
@@ -561,7 +567,7 @@ class Engine:
         rec["decided_by"] = "human"
         self.state["agent"]["step"] = "monitoring"
         self._close_request()
-        self.log("action_approved", f"Action {rec['id']} validée par l'astreinte et appliquée : {rec['label']}.",
+        self.log("action_approved", f"Action {rec['id']} approved by the on-call operator and applied: {rec['label']}.",
                  notify=True, action_id=rec["id"])
         self._resume_after_decision()
         self.refresh()
@@ -576,8 +582,8 @@ class Engine:
         rec["reason"] = reason
         self.state["agent"]["step"] = "rejected"
         self._close_request()
-        self.log("action_rejected", f"Action {rec['id']} refusée par l'astreinte"
-                 f"{' : ' + reason if reason else ''}.", notify=True, action_id=rec["id"])
+        self.log("action_rejected", f"Action {rec['id']} rejected by the on-call operator"
+                 f"{': ' + reason if reason else ''}.", notify=True, action_id=rec["id"])
         self._resume_after_decision()
         self.refresh()
         return rec
@@ -593,18 +599,18 @@ class Engine:
         self.require_human(token)
         d = self.cfg["variable_defs"].get(variable)
         if d is None or d["type"] != "tor" or not isinstance(value, bool):
-            raise TwinError("Seules les variables TOR peuvent être forcées, avec true ou false.")
+            raise TwinError("Only digital (on/off) variables can be forced, with true or false.")
         overrides = self.state["sensor_overrides"]
         if value == d["normal"]:
             overrides.pop(variable, None)
         else:
             overrides[variable] = value
-        self.log("sensor_forced", f"Signal terrain {variable} = {str(value).lower()}.", variable=variable, value=value)
+        self.log("sensor_forced", f"Field signal forced: {d['label']} ({variable}) = {'yes' if value else 'no'}.", variable=variable, value=value)
         self.refresh()
 
     def add_chat(self, author: str, text: str) -> dict:
         if author not in ("agent", "human") or not isinstance(text, str) or not text.strip() or len(text) > 2000:
-            raise TwinError("Message invalide (auteur agent ou human, texte de 1 à 2000 caractères).")
+            raise TwinError("Invalid message (author agent or human, text of 1 to 2000 characters).")
         msg = {"min": self.minute, "author": author, "text": text.strip()}
         self.state["chat"].append(msg)
         del self.state["chat"][:-100]
@@ -615,7 +621,7 @@ class Engine:
     def add_trace(self, step: str, text: str) -> dict:
         allowed = ("observe", "diagnose", "simulate", "recommend", "notify", "monitor", "escalate")
         if step not in allowed or not text or len(text) > 1000:
-            raise TwinError(f"Étape invalide (possibles : {', '.join(allowed)}) ou texte trop long.")
+            raise TwinError(f"Invalid step (possible: {', '.join(allowed)}) or text too long.")
         item = {"min": self.minute, "step": step, "text": text}
         agent = self.state["agent"]
         agent["trace"].append(item)
@@ -627,12 +633,12 @@ class Engine:
 
     def set_diagnosis(self, root_cause: str, confidence: float, evidence: list[str]) -> dict:
         if not root_cause or not 0 <= float(confidence) <= 1:
-            raise TwinError("Diagnostic invalide : cause requise et confiance entre 0 et 1.")
+            raise TwinError("Invalid diagnosis: root cause required and confidence between 0 and 1.")
         diag = {"root_cause": root_cause, "confidence": float(confidence), "evidence": list(evidence)[:10],
                 "at_min": self.minute}
         self.state["agent"]["diagnosis"] = diag
-        self.log("agent_diagnosis", f"Diagnostic : {root_cause} (confiance {round(100 * float(confidence))} %)."
-                 + (f" Preuves : {' ; '.join(diag['evidence'])}." if diag["evidence"] else ""), step="diagnose")
+        self.log("agent_diagnosis", f"Diagnosis: {root_cause} (confidence {round(100 * float(confidence))} %)."
+                 + (f" Evidence: {'; '.join(diag['evidence'])}." if diag["evidence"] else ""), step="diagnose")
         return diag
 
     def delta_veh(self) -> float:
@@ -641,15 +647,15 @@ class Engine:
 
 
 REASON_LABELS = {
-    "stop": "arrêt",
-    "repair": "réparation",
+    "stop": "stop",
+    "repair": "repair",
     "maintenance": "maintenance",
-    "breakdown": "casse",
+    "breakdown": "breakdown",
 }
 
 RISK_LABELS = {
-    "failure": "Casse certaine dans ce scénario",
-    "high": "Garde-fou déclenché : repli nécessaire",
-    "medium": "Surveillance requise",
-    "low": "Faible",
+    "failure": "Breakdown certain in this scenario",
+    "high": "Guardrail triggered: fallback needed",
+    "medium": "Monitoring required",
+    "low": "Low",
 }

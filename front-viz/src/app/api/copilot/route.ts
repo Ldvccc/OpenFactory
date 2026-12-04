@@ -12,7 +12,7 @@ type Body = { question?: string; agent?: string; session?: string; mode?: "copil
 
 export async function POST(req: Request) {
   if (process.env.OPENCLAW_COPILOT !== "1") {
-    return Response.json({ ok: false, error: "Copilote désactivé : ajoute OPENCLAW_COPILOT=1 dans front-viz/.env.local." }, { status: 503 });
+    return Response.json({ ok: false, error: "Copilot disabled: add OPENCLAW_COPILOT=1 to front-viz/.env.local." }, { status: 503 });
   }
   const body = (await req.json().catch(() => ({}))) as Body;
   const question = String(body.question ?? "").trim().slice(0, MAX_QUESTION);
@@ -31,7 +31,7 @@ export async function POST(req: Request) {
     );
   });
   if (!result.ok) {
-    return Response.json({ ok: false, error: "L'agent n'a pas répondu (gateway OpenClaw démarrée ?).", detail: result.err.slice(-400) }, { status: 502 });
+    return Response.json({ ok: false, error: "The agent did not answer (is the OpenClaw gateway running?).", detail: result.err.slice(-400) }, { status: 502 });
   }
   try {
     const json = JSON.parse(result.out);
@@ -46,6 +46,6 @@ export async function POST(req: Request) {
       runId: json.runId ?? null,
     });
   } catch {
-    return Response.json({ ok: false, error: "Réponse illisible de l'agent." }, { status: 502 });
+    return Response.json({ ok: false, error: "Unreadable answer from the agent." }, { status: 502 });
   }
 }

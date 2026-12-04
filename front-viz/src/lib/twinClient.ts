@@ -383,7 +383,7 @@ function toDecisions(raw: Raw, incidents: TwinIncident[]): TwinDecision[] {
         projected: {
           cost_added: o.total_cost_eur,
           cars_ok_gained: o.delta_veh,
-          "véh. perdus": o.vehicles_lost,
+          "veh. lost": o.vehicles_lost,
           risque: o.risk_label ?? o.risk,
         },
       }),
@@ -589,12 +589,12 @@ export async function fetchHistory(variable: string, last = 60): Promise<{ unit:
 // ------------------------------------------------------------------ journal
 const AGENT_STEP: Record<string, string> = {
   observe: "Observation",
-  diagnose: "Diagnostic",
+  diagnose: "Diagnosis",
   simulate: "Simulation",
-  recommend: "Recommandation",
+  recommend: "Recommendation",
   notify: "Notification",
-  monitor: "Surveillance",
-  escalate: "Escalade",
+  monitor: "Monitoring",
+  escalate: "Escalation",
 };
 
 function toEvent(e: Raw): TwinEvent {
@@ -670,7 +670,7 @@ export function humanToken(forceAsk = false): string | null {
     token = null;
   }
   if (!token) {
-    token = window.prompt("Jeton humain (astreinte) :")?.trim() || null;
+    token = window.prompt("Human token (on-call operator):")?.trim() || null;
     if (token) {
       try {
         window.sessionStorage.setItem(TOKEN_KEY, token);
@@ -691,7 +691,7 @@ export async function answerDecision(
     fetch(`${API}/actions/${encodeURIComponent(decisionId)}/${answer}`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify(answer === "reject" ? { reason: "Refusé depuis l'écran superviseur" } : {}),
+      body: JSON.stringify(answer === "reject" ? { reason: "Rejected from the supervisor screen" } : {}),
       signal: AbortSignal.timeout(5000),
     });
   try {
@@ -700,7 +700,7 @@ export async function answerDecision(
     let res = await send(token);
     if (res.status === 401 || res.status === 403) {
       token = humanToken(true); // jeton refusé : on le redemande une fois
-      if (!token) return { ok: false, error: "jeton humain refusé" };
+      if (!token) return { ok: false, error: "human token refused" };
       res = await send(token);
     }
     if (!res.ok) {
@@ -709,6 +709,6 @@ export async function answerDecision(
     }
     return { ok: true };
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "jumeau injoignable" };
+    return { ok: false, error: e instanceof Error ? e.message : "twin unreachable" };
   }
 }

@@ -47,7 +47,7 @@ class Store:
                 except FileNotFoundError:
                     continue
                 if time.monotonic() > deadline:
-                    raise TwinError("État verrouillé par un autre processus, réessayez.")
+                    raise TwinError("State locked by another process, try again.")
                 time.sleep(0.05)
         try:
             yield
@@ -90,7 +90,7 @@ def atomic_write(path: Path, text: str) -> None:
         except PermissionError:
             time.sleep(0.05)
     os.remove(tmp)
-    raise TwinError(f"Impossible d'écrire {path} (fichier occupé).")
+    raise TwinError(f"Cannot write {path} (file busy).")
 
 
 # ---------------------------------------------------------------- journal de répétition

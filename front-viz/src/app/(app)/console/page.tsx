@@ -7,6 +7,7 @@ import { useTwinData } from "@/lib/TwinProvider";
 import { humanPost } from "@/lib/humanApi";
 import { STATIONS } from "@/lib/stations";
 import type { LiveVariable } from "@/lib/twinClient";
+import { STATUS_LABEL } from "@/lib/labels";
 
 const SPEEDS = [1, 10, 30, 60];
 
@@ -21,7 +22,7 @@ export default function ConsolePage() {
     setBusy(true);
     const res = await humanPost(path, body);
     setBusy(false);
-    setFeedback(res.ok ? { ok: true, text: `${label} : fait.` } : { ok: false, text: `${label} : ${res.error}` });
+    setFeedback(res.ok ? { ok: true, text: `${label}: done.` } : { ok: false, text: `${label}: ${res.error}` });
   };
 
   const variables = useMemo(() => {
@@ -31,47 +32,47 @@ export default function ConsolePage() {
 
   return (
     <div className="pb-10">
-      <PageHeader eyebrow="Jumeau numérique" title="Console">
+      <PageHeader eyebrow="Digital twin" title="Console">
         <Chip tone={clock?.paused ? "warn" : "acid"}>
-          {clock?.paused ? (clock.pauseReason === "auto" ? "horloge figée · agent en analyse" : "horloge en pause") : "horloge en marche"}
+          {clock?.paused ? (clock.pauseReason === "auto" ? "clock frozen · agent analysing" : "clock paused") : "clock running"}
         </Chip>
         <Chip>t = {state?.t ?? 0} min · ×{clock?.speed ?? 1}</Chip>
         <Link href="/backend" className="rounded-xl border border-line bg-white px-3.5 py-2 text-sm font-medium hover:border-ink/30">
-          Instrumentation avancée →
+          Advanced instrumentation →
         </Link>
       </PageHeader>
 
       <div className="grid grid-cols-1 gap-4 px-8 xl:grid-cols-[380px_minmax(0,1fr)]">
         <div className="flex flex-col gap-4">
-          <Card title="Commandes de l'astreinte">
+          <Card title="On-call commands">
             <div className="flex flex-col gap-5">
-              <Group label="Scénario">
-                <Button tone="ink" disabled={busy} onClick={() => run("Démo usure", "/demo", { scenario: "wear", speed: 30 })}>
-                  ▶ Démo usure
+              <Group label="Scenario">
+                <Button tone="ink" disabled={busy} onClick={() => run("Wear demo", "/demo", { scenario: "wear", speed: 30 })}>
+                  ▶ Wear demo
                 </Button>
-                <Button disabled={busy} onClick={() => run("Démo surcadence", "/demo", { scenario: "overload", x: 10, speed: 30 })}>
-                  ▶ Démo surcadence
+                <Button disabled={busy} onClick={() => run("Overspeed demo", "/demo", { scenario: "overload", x: 10, speed: 30 })}>
+                  ▶ Overspeed demo
                 </Button>
-                <Button tone="danger" disabled={busy} onClick={() => run("Réinitialisation", "/reset")}>
-                  Réinitialiser
+                <Button tone="danger" disabled={busy} onClick={() => run("Reset", "/reset")}>
+                  Reset
                 </Button>
               </Group>
-              <Group label="Horloge">
-                <Button disabled={busy} onClick={() => run(clock?.paused ? "Reprise" : "Pause", "/clock", { mode: clock?.paused ? "resume" : "pause" })}>
-                  {clock?.paused ? "▶ Reprendre" : "❚❚ Pause"}
+              <Group label="Clock">
+                <Button disabled={busy} onClick={() => run(clock?.paused ? "Resume" : "Pause", "/clock", { mode: clock?.paused ? "resume" : "pause" })}>
+                  {clock?.paused ? "▶ Resume" : "❚❚ Pause"}
                 </Button>
-                <Button disabled={busy} onClick={() => run("Avance de 10 min", "/tick", { minutes: 10 })}>
+                <Button disabled={busy} onClick={() => run("Advance 10 min", "/tick", { minutes: 10 })}>
                   +10 min
                 </Button>
               </Group>
-              <Group label="Vitesse (min simulées par min réelle)">
+              <Group label="Speed (simulated min per real min)">
                 <div className="inline-flex rounded-xl border border-line bg-paper p-1">
                   {SPEEDS.map((s) => (
                     <button
                       key={s}
                       type="button"
                       disabled={busy}
-                      onClick={() => run(`Vitesse ×${s}`, "/clock", { speed: s })}
+                      onClick={() => run(`Speed ×${s}`, "/clock", { speed: s })}
                       className={`rounded-lg px-3 py-1.5 font-mono text-xs ${clock?.speed === s ? "bg-white text-ink shadow-sm ring-1 ring-line" : "text-muted hover:text-ink"}`}
                     >
                       ×{s}
@@ -83,21 +84,21 @@ export default function ConsolePage() {
                 <p className={`rounded-xl px-3 py-2 font-mono text-xs ${feedback.ok ? "bg-acid/25 text-acid-deep" : "bg-red-50 text-red-700"}`}>{feedback.text}</p>
               )}
               <p className="text-xs text-muted">
-                Réservé à l&apos;astreinte : le jeton humain est demandé au premier clic et gardé pour la session du navigateur. Les agents n&apos;y ont pas accès.
+                On-call only: the human token is asked on the first click and kept for the browser session. Agents have no access to it.
               </p>
             </div>
           </Card>
 
-          <Card title="Prévisions du moteur">
+          <Card title="Engine forecasts">
             {(state?.forecasts ?? []).length === 0 ? (
-              <EmptyState>Aucune dérive prévue.</EmptyState>
+              <EmptyState>No drift forecast.</EmptyState>
             ) : (
               <ul className="flex flex-col gap-3">
                 {state!.forecasts!.map((f, i) => (
                   <li key={i} className="text-sm">
                     <div className="flex items-center gap-2">
                       <Chip tone={f.level === "critical" ? "bad" : "warn"}>{f.variable}</Chip>
-                      <span className="font-mono text-[11px] text-muted">dans ~{Math.round(f.eta_min)} min</span>
+                      <span className="font-mono text-[11px] text-muted">in ~{Math.round(f.eta_min)} min</span>
                     </div>
                     <p className="mt-1.5 text-muted">{f.text}</p>
                   </li>
@@ -114,7 +115,7 @@ export default function ConsolePage() {
               <div className="inline-flex rounded-lg border border-line bg-paper p-0.5 font-mono text-[11px]">
                 {[true, false].map((v) => (
                   <button key={String(v)} type="button" onClick={() => setOnlyAbnormal(v)} className={`rounded-md px-2 py-1 ${onlyAbnormal === v ? "bg-white text-ink shadow-sm" : "text-muted"}`}>
-                    {v ? "hors nominal" : "toutes"}
+                    {v ? "off nominal" : "all"}
                   </button>
                 ))}
               </div>
@@ -122,17 +123,17 @@ export default function ConsolePage() {
             bodyClassName="p-0"
           >
             {variables.length === 0 ? (
-              <EmptyState>Toutes les variables sont dans leur plage nominale.</EmptyState>
+              <EmptyState>All variables are within their nominal range.</EmptyState>
             ) : (
               <div className="max-h-[360px] overflow-auto">
                 <table className="w-full text-left text-sm">
                   <thead className="sticky top-0 bg-white">
                     <tr className="eyebrow border-b border-line">
-                      <th className="px-5 py-2.5 font-normal">Poste</th>
+                      <th className="px-5 py-2.5 font-normal">Station</th>
                       <th className="px-3 py-2.5 font-normal">Variable</th>
-                      <th className="px-3 py-2.5 text-right font-normal">Valeur</th>
-                      <th className="px-3 py-2.5 text-right font-normal">Seuils</th>
-                      <th className="px-5 py-2.5 font-normal">État</th>
+                      <th className="px-3 py-2.5 text-right font-normal">Value</th>
+                      <th className="px-3 py-2.5 text-right font-normal">Thresholds</th>
+                      <th className="px-5 py-2.5 font-normal">Status</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -166,7 +167,7 @@ const STATUS_TONE = { normal: "ok", warning: "warn", critical: "bad", unknown: "
 function VariableRow({ v }: { v: LiveVariable }) {
   const stationId = v.id.split(".")[0];
   const station = STATIONS.find((s) => s.id === stationId)?.name ?? stationId;
-  const fmt = (x: unknown) => (typeof x === "boolean" ? (x ? "1" : "0") : x == null ? "–" : String(x));
+  const fmt = (x: unknown) => (typeof x === "boolean" ? (x ? "yes" : "no") : x == null ? "–" : String(x));
   const value = v.type === "enum" && v.values ? (v.values[String(v.value)] ?? fmt(v.value)) : fmt(v.value);
   return (
     <tr className="border-b border-line/70 last:border-0">
@@ -183,7 +184,7 @@ function VariableRow({ v }: { v: LiveVariable }) {
         {v.warn != null ? `${fmt(v.warn)} / ${fmt(v.crit)}` : "–"}
       </td>
       <td className="px-5 py-2.5">
-        <Chip tone={STATUS_TONE[v.status] ?? "neutral"}>{v.status}</Chip>
+        <Chip tone={STATUS_TONE[v.status] ?? "neutral"}>{STATUS_LABEL[v.status] ?? v.status}</Chip>
       </td>
     </tr>
   );
@@ -198,7 +199,7 @@ function Terminal({ lines }: { lines: { id: number; t: number; type: string; tex
   return (
     <section className="overflow-hidden border border-line bg-[#08090b] text-[#e9e6dc]">
       <div className="flex items-center justify-between border-b border-line px-5 py-3">
-        <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">Flux d&apos;événements · /api/v1/events</p>
+        <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">Event stream · /api/v1/events</p>
         <span className="flex gap-1.5">
           <span className="size-2 bg-slate-300" />
           <span className="size-2 bg-slate-300" />

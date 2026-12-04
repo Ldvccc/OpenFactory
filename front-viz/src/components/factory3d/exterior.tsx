@@ -548,7 +548,7 @@ function EntranceSign({ x, z, mats }: { x: number; z: number; mats: Mats }) {
     g.fillText("OpenFactory", 70, 100);
     g.font = "26px system-ui, sans-serif";
     g.fillStyle = "#d6e0f3";
-    g.fillText("Usine d'assemblage automobile", 72, 142);
+    g.fillText("Car assembly plant", 72, 142);
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     return t;

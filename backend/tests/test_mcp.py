@@ -113,7 +113,7 @@ def test_full_agent_loop_over_mcp(base):
     state = call_tool(base, "get_state")
     assert not state["isError"]
     s = state["structuredContent"]["state"]
-    assert s["clock"]["sim_minute"] == 10 and s["alarms"][0]["title"] == "Refroidissement insuffisant"
+    assert s["clock"]["sim_minute"] == 10 and s["alarms"][0]["title"] == "Insufficient cooling"
     assert json.loads(state["content"][0]["text"]) == state["structuredContent"]
     hist = call_tool(base, "get_history", {"variable": "weld.water_flow", "last": 3})["structuredContent"]
     assert [p["value"] for p in hist["history"]][-1] == 4.8
@@ -133,7 +133,7 @@ def test_full_agent_loop_over_mcp(base):
 
 def test_tool_errors_are_reported_not_raised(base):
     bad = call_tool(base, "propose_action", {"actions": [{"type": "open_valve"}], "rationale": "x"})
-    assert bad["isError"] and "non autorisée" in bad["structuredContent"]["error"]
+    assert bad["isError"] and "not allowed" in bad["structuredContent"]["error"]
     bad = call_tool(base, "get_history", {"variable": "weld.nope"})
     assert bad["isError"]
     _, out, _ = rpc(base, "tools/call", {"name": "approve_action", "arguments": {}})

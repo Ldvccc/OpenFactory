@@ -11,11 +11,11 @@ import { INCIDENT_LABEL, INCIDENT_STATUS_LABEL } from "@/lib/status";
 
 // The OpenClaw team, as installed by agents/scripts/install.sh (see docs/architecture.md).
 const TEAM: { id: string; name: string; role: string; owner: string; twin?: boolean; planned?: boolean }[] = [
-  { id: "of-chief", name: "Agent C · CEO", role: "Priorise par le coût simulé, propose, envoie les consignes aux badges.", owner: "Sacha", twin: true },
-  { id: "of-market", name: "Agent A · Marché", role: "Prix des matières et fournisseurs alternatifs, toujours sourcés (Exa).", owner: "Sacha" },
-  { id: "of-machines", name: "Agent B · Machines", role: "État des 6 postes, criticité dynamique par les tampons.", owner: "Antoine", twin: true },
-  { id: "of-critic", name: "Avocat du diable", role: "Conteste les décisions à risque avant la validation humaine.", owner: "Sacha" },
-  { id: "of-coach", name: "Coach", role: "Note chaque incident et écrit des leçons pour la fois suivante.", owner: "Sacha" },
+  { id: "of-chief", name: "Agent C · CEO", role: "Prioritises by simulated cost, proposes, sends instructions to the badges.", owner: "Sacha", twin: true },
+  { id: "of-market", name: "Agent A · Market", role: "Material prices and alternative suppliers, always sourced (Exa).", owner: "Sacha" },
+  { id: "of-machines", name: "Agent B · Machines", role: "State of the 6 stations, dynamic criticality from the buffers.", owner: "Antoine", twin: true },
+  { id: "of-critic", name: "Devil's advocate", role: "Challenges risky decisions before human approval.", owner: "Sacha" },
+  { id: "of-coach", name: "Coach", role: "Scores each incident and writes lessons for next time.", owner: "Sacha" },
 ];
 
 const OPS_URL = (process.env.NEXT_PUBLIC_OPS_URL ?? "http://127.0.0.1:8001").replace(/\/$/, "");
@@ -53,7 +53,7 @@ function useOps() {
 }
 
 const TASK_TONE: Record<string, "warn" | "acid" | "ok" | "neutral"> = { sent: "warn", acked: "acid", done: "ok" };
-const TASK_LABEL: Record<string, string> = { sent: "envoyée", acked: "reçue", done: "terminée" };
+const TASK_LABEL: Record<string, string> = { sent: "sent", acked: "received", done: "done" };
 
 export default function AgentsPage() {
   const { state, events } = useTwinData();
@@ -66,8 +66,8 @@ export default function AgentsPage() {
 
   return (
     <div className="pb-10">
-      <PageHeader eyebrow="OpenClaw" title="Agents & Alertes">
-        <Chip tone={openCount ? "bad" : "ok"}>{openCount} alerte{openCount > 1 ? "s" : ""} ouverte{openCount > 1 ? "s" : ""}</Chip>
+      <PageHeader eyebrow="OpenClaw" title="Agents & Alerts">
+        <Chip tone={openCount ? "bad" : "ok"}>{openCount} open alert{openCount > 1 ? "s" : ""}</Chip>
       </PageHeader>
 
       <div className="grid grid-cols-1 gap-4 px-8 sm:grid-cols-2 2xl:grid-cols-5">
@@ -80,7 +80,7 @@ export default function AgentsPage() {
             >
               <div className="flex items-center justify-between">
                 <AgentAvatar seed={a.id} size={44} color={a.planned ? "#b8b2a6" : "var(--color-acid)"} />
-                {a.planned ? <Chip>à créer</Chip> : active ? <Chip tone="acid">actif · t={lastChief.t}</Chip> : <Chip>en veille</Chip>}
+                {a.planned ? <Chip>to create</Chip> : active ? <Chip tone="acid">active · t={lastChief.t}</Chip> : <Chip>idle</Chip>}
               </div>
               <p className="mt-4 font-medium">{a.name}</p>
               <p className="font-mono text-[11px] text-muted">{a.id}</p>
@@ -92,9 +92,9 @@ export default function AgentsPage() {
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-4 px-8 xl:grid-cols-2">
-        <Card title="Alertes" bodyClassName="p-0">
+        <Card title="Alerts" bodyClassName="p-0">
           {alerts.length === 0 ? (
-            <EmptyState>Aucune alerte depuis le début de la répétition.</EmptyState>
+            <EmptyState>No alert since the start of the run.</EmptyState>
           ) : (
             <ul className="max-h-[340px] divide-y divide-line overflow-y-auto">
               {alerts.map((a) => (
@@ -103,7 +103,7 @@ export default function AgentsPage() {
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium">{(a.details.title as string) ?? INCIDENT_LABEL[a.type] ?? a.type}</p>
                     <p className="font-mono text-[11px] text-muted">
-                      {a.id} · {INCIDENT_LABEL[a.type] ?? a.type} · {a.details.station ?? "ligne"} · t={a.t_open}
+                      {a.id} · {INCIDENT_LABEL[a.type] ?? a.type} · {a.details.station ?? "line"} · t={a.t_open}
                       {a.t_closed != null ? ` → ${a.t_closed}` : ""}
                     </p>
                   </div>
@@ -114,11 +114,11 @@ export default function AgentsPage() {
           )}
         </Card>
 
-        <Card title="Consignes aux badges · service ops" bodyClassName="p-0">
+        <Card title="Badge instructions · ops service" bodyClassName="p-0">
           {tasks === null ? (
-            <EmptyState>Service des badges injoignable ({OPS_URL}).</EmptyState>
+            <EmptyState>Badge service unreachable ({OPS_URL}).</EmptyState>
           ) : tasks.length === 0 ? (
-            <EmptyState>Aucune consigne envoyée.</EmptyState>
+            <EmptyState>No instruction sent.</EmptyState>
           ) : (
             <ul className="max-h-[340px] divide-y divide-line overflow-y-auto">
               {[...tasks].reverse().map((t) => (

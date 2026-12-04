@@ -21,8 +21,8 @@ export default function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      aria-label={dark ? "Passer en thème clair" : "Passer en thème sombre"}
-      title={dark ? "Thème clair" : "Thème sombre"}
+      aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
+      title={dark ? "Light theme" : "Dark theme"}
       className="grid size-8 place-items-center border border-line bg-paper text-muted hover:text-ink"
     >
       <svg width="14" height="14" viewBox="0 0 8 8" shapeRendering="crispEdges" aria-hidden>

@@ -35,13 +35,13 @@ export type RunResult = {
 };
 
 export const STEP_LABEL: Record<StepKind, string> = {
-  reset: "Réinitialiser le jumeau",
-  demo: "Injecter un scénario",
-  wait_decision: "Attendre la proposition de l'agent",
-  score: "Noter la décision",
-  if_risk: "Si risque élevé : demander à un agent",
-  if_lost: "Si pertes > seuil : demander à un agent",
-  ask: "Demander un compte rendu",
+  reset: "Reset the twin",
+  demo: "Inject a scenario",
+  wait_decision: "Wait for the agent's proposal",
+  score: "Score the decision",
+  if_risk: "If high risk: ask an agent",
+  if_lost: "If losses > threshold: ask an agent",
+  ask: "Ask for a report",
 };
 
 let n = 0;
@@ -50,38 +50,38 @@ export const sid = () => `s${Date.now().toString(36)}${(n++).toString(36)}`;
 export const BUILTIN: Workflow[] = [
   {
     id: "wear-test",
-    name: "Test usure ferrage",
-    description: "Injecte l'usure, mesure le temps de réaction du chef de ligne, vérifie qu'il choisit l'option la moins coûteuse, fait relire si risque.",
+    name: "Body-in-white wear test",
+    description: "Injects the wear, measures the line chief's reaction time, checks it picks the cheapest option, asks for a review if risky.",
     builtin: true,
     steps: [
       { id: "a1", kind: "reset" },
       { id: "a2", kind: "demo", scenario: "wear" },
       { id: "a3", kind: "wait_decision", timeoutS: 240 },
       { id: "a4", kind: "score" },
-      { id: "a5", kind: "if_risk", agent: "of-critic", prompt: "Relis la décision {decision} sur l'incident {incident}. Quelle faille ? Réponds en 5 puces." },
-      { id: "a6", kind: "ask", agent: "of-chief", prompt: "Rédige le compte rendu du test : incident {incident}, option {chosen} retenue en {ttp} min simulées. Que retenir pour la prochaine fois ?" },
+      { id: "a5", kind: "if_risk", agent: "of-critic", prompt: "Review decision {decision} on incident {incident}. What is the flaw? Answer in 5 bullet points." },
+      { id: "a6", kind: "ask", agent: "of-chief", prompt: "Write the test report: incident {incident}, option {chosen} chosen in {ttp} simulated min. What should we keep in mind next time?" },
     ],
   },
   {
     id: "overload-test",
-    name: "Test surcadence +10 %",
-    description: "Demande 10 % de cadence en plus, vérifie que l'agent repère le goulot et chiffre l'impact sur le poste.",
+    name: "Overspeed test +10 %",
+    description: "Requests 10 % more rate, checks the agent spots the bottleneck and prices the impact on the shift.",
     builtin: true,
     steps: [
       { id: "b1", kind: "reset" },
       { id: "b2", kind: "demo", scenario: "overload" },
       { id: "b3", kind: "wait_decision", timeoutS: 240 },
       { id: "b4", kind: "score" },
-      { id: "b5", kind: "if_lost", threshold: 5, agent: "of-market", prompt: "La ligne va perdre {lost} véhicules. Y a-t-il un risque de rupture matière ou un coût fournisseur à anticiper ?" },
-      { id: "b6", kind: "ask", agent: "of-chief", prompt: "Compte rendu du test de surcadence : goulot, véhicules perdus, recommandation." },
+      { id: "b5", kind: "if_lost", threshold: 5, agent: "of-market", prompt: "The line will lose {lost} vehicles. Is there a material shortage risk or a supplier cost to anticipate?" },
+      { id: "b6", kind: "ask", agent: "of-chief", prompt: "Overspeed test report: bottleneck, vehicles lost, recommendation." },
     ],
   },
   {
     id: "shift-audit",
-    name: "Audit de poste (sans injection)",
-    description: "Aucune perturbation : l'agent audite l'état réel de la ligne et rédige un rapport TRS pour la relève.",
+    name: "Shift audit (no injection)",
+    description: "No disturbance: the agent audits the real state of the line and writes an OEE report for the next shift.",
     builtin: true,
-    steps: [{ id: "c1", kind: "ask", agent: "of-chief", prompt: "Audit du poste en cours pour la relève : TRS et ses trois composantes, goulot, risques des 60 prochaines minutes, une action prioritaire." }],
+    steps: [{ id: "c1", kind: "ask", agent: "of-chief", prompt: "Audit of the current shift for the handover: OEE and its three components, bottleneck, risks for the next 60 minutes, one priority action." }],
   },
 ];
 
@@ -106,9 +106,9 @@ function fill(t: string, vars: Record<string, string | number | null>) {
 async function ask(agent: string, question: string, ctx: Ctx) {
   ctx.log({ level: "info", text: `→ ${agent} : ${question}` });
   const res = await fetch("/api/copilot", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ agent, question }) });
-  const json = await res.json().catch(() => ({ ok: false, error: "réponse illisible" }));
-  if (!json.ok) throw new Error(json.error ?? "agent indisponible");
-  ctx.log({ level: "ok", text: `${agent} a répondu en ${Math.round((json.durationMs ?? 0) / 1000)} s`, report: json.text });
+  const json = await res.json().catch(() => ({ ok: false, error: "unreadable answer" }));
+  if (!json.ok) throw new Error(json.error ?? "agent unavailable");
+  ctx.log({ level: "ok", text: `${agent} answered in ${Math.round((json.durationMs ?? 0) / 1000)} s`, report: json.text });
 }
 
 export async function runWorkflow(wf: Workflow, ctx: Ctx): Promise<RunResult> {
@@ -144,7 +144,7 @@ export async function runWorkflow(wf: Workflow, ctx: Ctx): Promise<RunResult> {
         const r = await humanPost("/demo", body);
         if (!r.ok) throw new Error(r.error);
         scenarioT0 = ctx.getState().mapped?.t ?? 0;
-        ctx.log({ level: "ok", text: `Scénario ${step.scenario} injecté à t=${scenarioT0}` });
+        ctx.log({ level: "ok", text: `Scenario ${step.scenario} injected at t=${scenarioT0}` });
       } else if (step.kind === "wait_decision") {
         const known = new Set((ctx.getState().mapped?.decisions ?? []).map((d) => d.id));
         const deadline = Date.now() + (step.timeoutS ?? 240) * 1000;
@@ -156,35 +156,35 @@ export async function runWorkflow(wf: Workflow, ctx: Ctx): Promise<RunResult> {
           }
           await wait(1500);
         }
-        if (!decision) throw new Error("aucune proposition de l'agent avant le délai");
+        if (!decision) throw new Error("no agent proposal before the timeout");
         ttp = scenarioT0 != null ? decision.t - scenarioT0 : null;
-        ctx.log({ level: "ok", text: `Proposition ${decision.id} : option ${decision.chosen}, risque ${decision.risk}${ttp != null ? `, ${ttp} min simulées après l'injection` : ""}` });
+        ctx.log({ level: "ok", text: `Proposal ${decision.id}: option ${decision.chosen}, risk ${decision.risk}${ttp != null ? `, ${ttp} simulated min after the injection` : ""}` });
       } else if (step.kind === "score") {
-        if (!decision) throw new Error("rien à noter (pas de décision)");
+        if (!decision) throw new Error("nothing to score (no decision)");
         const scored = decision.options.map((o) => ({ a: o.action, lost: lostOf(o) })).filter((o) => o.lost != null);
         if (scored.length) {
           best = scored.reduce((a, b) => ((b.lost as number) < (a.lost as number) ? b : a)).a;
           const ok = best === decision.chosen;
           if (!ok) verdict = "warn";
-          ctx.log({ level: ok ? "ok" : "warn", text: ok ? `Option retenue = meilleure option simulée (${best}).` : `Option ${decision.chosen} retenue, la simulation préférait ${best}.` });
+          ctx.log({ level: ok ? "ok" : "warn", text: ok ? `Chosen option = best simulated option (${best}).` : `Option ${decision.chosen} chosen, the simulation preferred ${best}.` });
         } else {
-          ctx.log({ level: "info", text: "Pas de projection chiffrée sur les options, notation limitée au délai." });
+          ctx.log({ level: "info", text: "No priced projection of the options: scoring limited to the delay." });
         }
         if (ttp != null && ttp > 10) {
           verdict = "warn";
-          ctx.log({ level: "warn", text: `Réaction lente : ${ttp} min simulées (objectif ≤ 10).` });
+          ctx.log({ level: "warn", text: `Slow reaction: ${ttp} simulated min (target ≤ 10).` });
         }
       } else if (step.kind === "if_risk") {
         if (decision && decision.risk !== "low") {
           await ask(step.agent ?? "of-critic", fill(step.prompt ?? "", vars()), ctx);
           reports++;
-        } else ctx.log({ level: "info", text: "Condition fausse (risque faible) : étape sautée." });
+        } else ctx.log({ level: "info", text: "Condition false (low risk): step skipped." });
       } else if (step.kind === "if_lost") {
         const lost = vars().lost;
         if (lost != null && lost > (step.threshold ?? 0)) {
           await ask(step.agent ?? "of-chief", fill(step.prompt ?? "", vars()), ctx);
           reports++;
-        } else ctx.log({ level: "info", text: `Condition fausse (pertes ${lost ?? "?"} ≤ ${step.threshold ?? 0}) : étape sautée.` });
+        } else ctx.log({ level: "info", text: `Condition false (losses ${lost ?? "?"} ≤ ${step.threshold ?? 0}): step skipped.` });
       } else if (step.kind === "ask") {
         await ask(step.agent ?? "of-chief", fill(step.prompt ?? "", vars()), ctx);
         reports++;

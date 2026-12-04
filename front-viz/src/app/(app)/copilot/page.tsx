@@ -10,20 +10,20 @@ import { formatEuro } from "@/lib/status";
 type Msg = { role: "user" | "agent"; text: string; agent?: string; ms?: number; error?: boolean };
 
 const AGENTS = [
-  { id: "of-chief", label: "Chef de ligne", role: "Lit le jumeau, simule, rédige le compte rendu" },
-  { id: "of-machines", label: "Machines", role: "État détaillé des équipements (Antoine)" },
-  { id: "of-market", label: "Marché", role: "Prix matières, stock, fournisseurs" },
-  { id: "of-critic", label: "Critique", role: "Relit une décision, cherche la faille" },
+  { id: "of-chief", label: "Line chief", role: "Reads the twin, simulates, writes the report" },
+  { id: "of-machines", label: "Machines", role: "Detailed equipment state (Antoine)" },
+  { id: "of-market", label: "Market", role: "Material prices, stock, suppliers" },
+  { id: "of-critic", label: "Critic", role: "Reviews a decision, looks for the flaw" },
 ];
 
 const PROMPTS = [
-  "Fais le point sur la ligne : où perd-on du TRS en ce moment ?",
-  "Si on lance une maintenance du ferrage maintenant, combien de véhicules perd-on ? Compare avec attendre la pause.",
-  "Quel poste est le goulot d'étranglement et que faudrait-il pour tenir 66 véh/h ?",
-  "Génère le compte rendu de l'incident en cours pour le chef d'équipe.",
+  "Give me a line status: where are we losing OEE right now?",
+  "If we start body-in-white maintenance now, how many vehicles do we lose? Compare with waiting for the break.",
+  "Which station is the bottleneck and what would it take to sustain 66 veh/h?",
+  "Write the current incident report for the team leader.",
 ];
 
-const STEPS = ["Lecture du jumeau et de la mémoire", "Analyse des variables", "Simulations", "Rédaction du compte rendu"];
+const STEPS = ["Reading the twin and memory", "Analysing the variables", "Simulations", "Writing the report"];
 
 export default function CopilotPage() {
   const { raw } = useTwinData();
@@ -56,9 +56,9 @@ export default function CopilotPage() {
     try {
       const res = await fetch("/api/copilot", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question, agent, session: session.current }) });
       const json = await res.json();
-      setMsgs((m) => [...m, json.ok ? { role: "agent", agent, text: json.text || "(réponse vide)", ms: json.durationMs } : { role: "agent", agent, text: json.error ?? "Erreur.", error: true }]);
+      setMsgs((m) => [...m, json.ok ? { role: "agent", agent, text: json.text || "(empty answer)", ms: json.durationMs } : { role: "agent", agent, text: json.error ?? "Error.", error: true }]);
     } catch {
-      setMsgs((m) => [...m, { role: "agent", agent, text: "Copilote injoignable.", error: true }]);
+      setMsgs((m) => [...m, { role: "agent", agent, text: "Copilot unreachable.", error: true }]);
     } finally {
       setBusy(false);
     }
@@ -69,8 +69,8 @@ export default function CopilotPage() {
 
   return (
     <div className="flex min-h-full flex-col pb-8">
-      <PageHeader eyebrow="Intelligence · OpenClaw" title="Copilote">
-        <Chip tone="acid">lecture seule · aucune action sans validation</Chip>
+      <PageHeader eyebrow="Intelligence · OpenClaw" title="Copilot">
+        <Chip tone="acid">read-only · no action without approval</Chip>
       </PageHeader>
 
       <div className="grid flex-1 grid-cols-1 gap-4 px-8 xl:grid-cols-[minmax(0,1fr)_300px]">
@@ -79,9 +79,9 @@ export default function CopilotPage() {
             {msgs.length === 0 && (
               <div className="mx-auto max-w-xl py-10 text-center">
                 <div className="mx-auto w-fit"><AgentAvatar seed={agent} size={44} /></div>
-                <p className="mt-4 text-[22px] font-light tracking-tight">Pose une question à la ligne.</p>
+                <p className="mt-4 text-[22px] font-light tracking-tight">Ask the line a question.</p>
                 <p className="mt-2 text-[13.5px] text-muted">
-                  L&apos;agent lit le jumeau et la mémoire, lance des simulations, puis rédige un compte rendu chiffré. Il ne modifie rien.
+                  The agent reads the twin and memory, runs simulations, then writes a quantified report. It changes nothing.
                 </p>
                 <div className="mt-6 grid gap-2 text-left">
                   {PROMPTS.map((p) => (
@@ -124,8 +124,8 @@ export default function CopilotPage() {
           </div>
           <form onSubmit={(e) => { e.preventDefault(); ask(input); }} className="flex items-center gap-3 border-t border-line px-4 py-3">
             <span className="font-mono text-[12px] text-acid">&gt;</span>
-            <input value={input} onChange={(e) => setInput(e.target.value)} disabled={busy} placeholder={`Demander à ${current.label.toLowerCase()}…`} className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-muted" />
-            <button type="submit" disabled={busy || !input.trim()} className="bg-acid px-3.5 py-1.5 text-[13px] font-medium text-on-acid disabled:opacity-40">Envoyer</button>
+            <input value={input} onChange={(e) => setInput(e.target.value)} disabled={busy} placeholder={`Ask the ${current.label.toLowerCase()}…`} className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-muted" />
+            <button type="submit" disabled={busy || !input.trim()} className="bg-acid px-3.5 py-1.5 text-[13px] font-medium text-on-acid disabled:opacity-40">Send</button>
           </form>
         </div>
 
@@ -143,15 +143,15 @@ export default function CopilotPage() {
               ))}
             </div>
           </Card>
-          <Card title="Contexte transmis">
+          <Card title="Context sent">
             <ul className="flex flex-col gap-1.5 font-mono text-[11.5px] text-ink-soft">
-              <li className="flex justify-between"><span className="text-muted">TRS</span>{k.oee_pct != null ? `${k.oee_pct.toFixed(1)} %` : "–"}</li>
-              <li className="flex justify-between"><span className="text-muted">Cadence</span>{k.throughput_vph != null ? `${Math.round(k.throughput_vph)} véh/h` : "–"}</li>
-              <li className="flex justify-between"><span className="text-muted">Écart plan</span>{k.delta_veh != null ? `${Math.round(k.delta_veh)} véh` : "–"}</li>
-              <li className="flex justify-between"><span className="text-muted">Valeur perdue</span>{k.lost_value_eur != null ? formatEuro(k.lost_value_eur) : "–"}</li>
+              <li className="flex justify-between"><span className="text-muted">OEE</span>{k.oee_pct != null ? `${k.oee_pct.toFixed(1)} %` : "–"}</li>
+              <li className="flex justify-between"><span className="text-muted">Rate</span>{k.throughput_vph != null ? `${Math.round(k.throughput_vph)} veh/h` : "–"}</li>
+              <li className="flex justify-between"><span className="text-muted">Gap to plan</span>{k.delta_veh != null ? `${Math.round(k.delta_veh)} veh` : "–"}</li>
+              <li className="flex justify-between"><span className="text-muted">Value lost</span>{k.lost_value_eur != null ? formatEuro(k.lost_value_eur) : "–"}</li>
             </ul>
             <p className="mt-3 text-[11.5px] leading-relaxed text-muted">
-              L&apos;agent lit lui-même ces données via le serveur MCP du jumeau (outils get_state, get_forecast, simulate).
+              The agent reads this data itself through the twin&apos;s MCP server (get_state, get_forecast, simulate tools).
             </p>
           </Card>
         </div>

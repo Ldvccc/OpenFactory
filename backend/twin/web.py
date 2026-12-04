@@ -100,7 +100,7 @@ class TwinAPI:
     def state(self, ctx) -> dict:
         view = ctx["query"].get("view", "summary")
         if view not in ("summary", "all", "full"):
-            raise TwinError("view : summary, all ou full.")
+            raise TwinError("view: summary, all or full.")
         eng = self.read()
         if view == "full":
             return {"state": export_mod.build(eng)}
@@ -138,8 +138,8 @@ class TwinAPI:
         p = forecast_mod.settings(eng.cfg)
         return {"minute": eng.minute, "forecasts": eng.state.get("forecasts", []),
                 "horizon_min": p["horizon_min"], "health_horizon_min": p["health_horizon_min"],
-                "method": f"Pente des {p['window_min']} dernières minutes projetée jusqu'au seuil ; casse prévue à partir "
-                          "du rythme d'usure actuel. Calcul du moteur, pas une estimation de l'agent."}
+                "method": f"Slope of the last {p['window_min']} minutes projected to the threshold; breakdown forecast from "
+                          "the current wear rate. Computed by the engine, not estimated by the agent."}
 
     def events(self, ctx) -> dict:
         """Journal complet de la répétition en cours (JSON Lines persistant), depuis un numéro de séquence."""
@@ -177,11 +177,11 @@ class TwinAPI:
         name = ctx["params"]["file"]
         run_id = ctx["query"].get("run") or (self.read().state.get("export") or {}).get("run_id")
         if run_id and not re.fullmatch(r"[0-9A-Za-z_-]+", run_id):
-            raise HttpError(400, "Identifiant de répétition invalide.")
+            raise HttpError(400, "Invalid run id.")
         folder = run_folder(self.store, run_id) if run_id else None
         path = folder / name if folder else None
         if not path or not path.exists():
-            raise HttpError(404, "Aucun fichier pour cette répétition (l'usine n'a pas encore tourné).")
+            raise HttpError(404, "No file for this run (the plant has not run yet).")
         ctype = "text/csv; charset=utf-8" if name.endswith(".csv") else "application/x-ndjson; charset=utf-8"
         return RawResponse(path.read_bytes(), ctype, f"{folder.name}-{name}")
 
@@ -196,7 +196,7 @@ class TwinAPI:
         if b.get("option_ids"):
             options = (options or []) + [{"id": str(o)} for o in b["option_ids"]]
         return {"simulation": self.read().simulate(options, b.get("horizon")),
-                "note": "Simulation sur copie : état réel inchangé."}
+                "note": "Simulated on a copy: real state unchanged."}
 
     # ------------------------------------------------------------ planification
     def planning_catalog(self, ctx) -> dict:
@@ -220,7 +220,7 @@ class TwinAPI:
         _, study = self.mutate(lambda e: planning_mod.record(e, "evaluate", res["order"], [res], ctx["role"], res["id"]))
         if tid:
             self._agent_step(tid, ctx, lambda a, names: a.step_from_result(res, names), res["order"])
-        return {"study_id": study["id"], "result": res, "note": "Simulation sur une usine neuve : état réel inchangé."}
+        return {"study_id": study["id"], "result": res, "note": "Simulated on a fresh plant: real state unchanged."}
 
     def planning_optimize(self, ctx) -> dict:
         """Optimiseur de base (socle) : balaye des réglages bornés et les classe."""
@@ -233,8 +233,8 @@ class TwinAPI:
         if tid:
             def step(a, names):
                 best = out["candidates"][0]
-                return {"kind": "search", "title": "Optimiseur de base du moteur",
-                        "text": f"{out['evaluated']} réglages simulés. En tête : {best['label']}. {a.describe(best, names)}",
+                return {"kind": "search", "title": "Engine baseline optimizer",
+                        "text": f"{out['evaluated']} settings simulated. Best: {best['label']}. {a.describe(best, names)}",
                         "result": {"evaluated": out["evaluated"], "top": [a.compact(c) for c in out["candidates"][:3]]}}
             self._agent_step(tid, ctx, step, out["order"])
         return {"study_id": study["id"], **out}
@@ -283,7 +283,7 @@ class TwinAPI:
         def claim(d):
             t = assistant.get_thread(d, tid)
             if t["status"] != "waiting":
-                raise TwinError("Cette demande n'est plus en attente : l'agent y travaille ou y a répondu.")
+                raise TwinError("This request is no longer waiting: the agent is working on it or has answered.")
             t["handler"] = "builtin"
             return t
         self.threads_mutate(claim)
@@ -323,7 +323,7 @@ class TwinAPI:
                     d, cfg, tid, "builtin", payload["text"], payload.get("proposal"), payload.get("alternatives"),
                     payload.get("order"), study_id))
         except Exception as e:  # une erreur de l'assistant ne doit jamais laisser le fil bloqué
-            msg = f"L'assistant de démonstration a rencontré une erreur : {e}"
+            msg = f"The demo assistant hit an error: {e}"
             try:
                 self.threads_mutate(lambda d: assistant.finish_reply(d, cfg, tid, "builtin", msg))
             except TwinError:
@@ -367,8 +367,8 @@ class TwinAPI:
             raise TwinError("thread_id requis.")
         self._agent_thread({"thread_id": tid})
         if not (b.get("text") or b.get("title")):
-            raise TwinError("Étape vide : donnez title et/ou text.")
-        step = self._agent_step(str(tid), ctx, lambda a, names: {"kind": "note", "title": b.get("title") or "Réflexion",
+            raise TwinError("Empty step: provide title and/or text.")
+        step = self._agent_step(str(tid), ctx, lambda a, names: {"kind": "note", "title": b.get("title") or "Thinking",
                                                                   "text": b.get("text") or ""})
         return {"step": step}
 
@@ -383,19 +383,19 @@ class TwinAPI:
         thread = assistant.get_thread(self.threads_read(), tid)
         text = (b.get("text") or "").strip()
         if not text:
-            raise TwinError("Réponse vide.")
+            raise TwinError("Empty reply.")
         eng = self.read()
         order = b.get("order") or thread.get("order")
         proposal, alternatives, study_id = None, None, None
         if b.get("proposal"):
             if not order:
-                raise TwinError("Ordre inconnu : passez order (ou simulez d'abord avec thread_id).")
+                raise TwinError("Unknown order: pass order (or simulate first with thread_id).")
             prop = b["proposal"]
-            proposal = planning_mod.evaluate(eng, order, prop.get("params"), prop.get("label") or "Réglage proposé par l'agent")
+            proposal = planning_mod.evaluate(eng, order, prop.get("params"), prop.get("label") or "Settings proposed by the agent")
             proposal["id"] = "agent"
             alts = []
             for i, alt in enumerate((b.get("alternatives") or [])[:4]):
-                r = planning_mod.evaluate(eng, order, alt.get("params"), alt.get("label") or f"Variante {i + 1}")
+                r = planning_mod.evaluate(eng, order, alt.get("params"), alt.get("label") or f"Variant {i + 1}")
                 r["id"] = f"alt{i + 1}"
                 alts.append(r)
             alternatives = [assistant.compact(r) for r in alts]
@@ -406,17 +406,17 @@ class TwinAPI:
         author = "agent" if ctx["role"] == "agent" else "human"
         msg = self.threads_mutate(lambda d: assistant.finish_reply(
             d, eng.cfg, tid, author, text, proposal, alternatives, order, study_id, b.get("done", True) is not False))
-        return {"message": msg, "note": "Réglage proposé chiffré par le moteur." if proposal else None}
+        return {"message": msg, "note": "Proposed settings priced by the engine." if proposal else None}
 
     def propose(self, ctx) -> dict:
         b = ctx["body"]
         if b.get("option"):
             option = {"id": str(b["option"])}
         elif isinstance(b.get("actions"), list):
-            option = {"id": str(b.get("id") or "custom"), "label": str(b.get("label") or "Option personnalisée"),
+            option = {"id": str(b.get("id") or "custom"), "label": str(b.get("label") or "Custom option"),
                       "actions": b["actions"]}
         else:
-            raise TwinError("Indiquez 'option' (A, B, C) ou 'actions' (liste).")
+            raise TwinError("Provide 'option' (A, B, C) or 'actions' (list).")
         try:
             comparison = self.read().simulate()["options"]
         except TwinError:
@@ -468,9 +468,9 @@ class TwinAPI:
         b = ctx["body"]
         mode, speed = b.get("mode"), b.get("speed")
         if mode not in (None, "pause", "resume") or (mode is None and speed is None):
-            raise TwinError("Indiquez mode (pause ou resume) et/ou speed.")
+            raise TwinError("Provide mode (pause or resume) and/or speed.")
         if speed is not None and ctx["role"] != "human":
-            raise HttpError(403, "Réservé à l'humain (astreinte) : seule l'astreinte règle la vitesse.")
+            raise HttpError(403, "Human only (on-call): only the on-call operator sets the speed.")
 
         def run(e):
             if speed is not None:
@@ -490,10 +490,33 @@ class TwinAPI:
         _, rec = self.mutate(lambda e: e.reject(ctx["params"]["action_id"], ctx["token"], reason))
         return {"action": export_mod._action_view(rec)}
 
+    # ------------------------------------------------------------ alarmes (ISA-18.2)
+    def alarms(self, ctx) -> dict:
+        """Liste des alarmes avec leur état ; ?scope=active (actives et non acquittées, défaut) ou all."""
+        from .alarms import state_of
+        eng = self.read()
+        scope = ctx["query"].get("scope", "active")
+        out = [{**a, "state": state_of(a)} for a in eng.state["alarms"]]
+        if scope != "all":
+            out = [a for a in out if a["state"] != "cleared"]
+        out.sort(key=lambda a: (a["state"] == "cleared", -a["raised_at_min"]))
+        return {"alarms": out, "counts": export_mod.alarm_counts(eng.state["alarms"]), "minute": eng.minute}
+
+    def ack_alarm(self, ctx) -> dict:
+        from . import alarms as alarms_mod
+        _, alarm = self.mutate(lambda e: alarms_mod.acknowledge(e, ctx["params"]["alarm_id"], "human",
+                                                                ctx["body"].get("note")))
+        return {"alarm": {**alarm, "state": alarms_mod.state_of(alarm)}}
+
+    def ack_all_alarms(self, ctx) -> dict:
+        from . import alarms as alarms_mod
+        _, acked = self.mutate(lambda e: alarms_mod.acknowledge_all(e, "human"))
+        return {"acknowledged": [a["id"] for a in acked]}
+
     def tick(self, ctx) -> dict:
         n = ctx["body"].get("minutes", 1)
         if not isinstance(n, int) or not 0 <= n <= 480:
-            raise TwinError("minutes : entier entre 0 et 480.")
+            raise TwinError("minutes: integer between 0 and 480.")
         eng, events = self.mutate(lambda e: e.tick(n))
         return {"minute": eng.minute, "events": events}
 
@@ -526,7 +549,7 @@ class TwinAPI:
             if b.get("scenario"):
                 params = b.get("params") or ({"x": b["x"]} if b.get("x") is not None else {})
                 sc = eng.inject(str(b["scenario"]), params)
-            eng.log("demo", f"Démo lancée : {b.get('scenario') or 'sans panne'}, vitesse x{eng.state['speed']:g}.")
+            eng.log("demo", f"Demo started: {b.get('scenario') or 'no fault'}, speed x{eng.state['speed']:g}.")
             self.store.save(eng)
         return {"minute": eng.minute, "speed": eng.state["speed"], "scenario": sc, "paused": eng.state["paused"]}
 
@@ -577,6 +600,9 @@ def build_routes(api: TwinAPI) -> list:
         ("POST", f"/planning/threads/{th}/steps", "agent", api.planning_step),
         ("POST", f"/planning/threads/{th}/reply", "agent", api.planning_reply),
         ("POST", "/actions", "agent", api.propose),
+        ("GET", "/alarms", "read", api.alarms),
+        ("POST", "/alarms/ack-all", "human", api.ack_all_alarms),
+        ("POST", r"/alarms/(?P<alarm_id>al-[0-9]+)/ack", "human", api.ack_alarm),
         ("POST", f"/actions/{a}/approve", "human", api.approve),
         ("POST", f"/actions/{a}/reject", "human", api.reject),
         ("POST", "/escalate", "agent", api.escalate),
@@ -641,13 +667,13 @@ def make_handler(api: TwinAPI, routes: list | None = None):
             token = self._token()
             role = auth.role_for(token) if token else None
             if token and role is None:
-                raise HttpError(401, "Jeton ou clé invalide.")
+                raise HttpError(401, "Invalid token or key.")
             if need is None or (need == "read" and public_read):
                 return role, token
             if role is None:
-                raise HttpError(401, "Authentification requise (Authorization: Bearer <clé>).")
+                raise HttpError(401, "Authentication required (Authorization: Bearer <key>).")
             if need == "human" and role != "human":
-                raise HttpError(403, "Réservé à l'humain (astreinte) : l'agent ne peut pas faire cette action.")
+                raise HttpError(403, "Human only (on-call): the agent cannot perform this action.")
             return role, token
 
         # -------------------------------------------------------- flux temps réel (SSE)
@@ -738,11 +764,11 @@ def make_handler(api: TwinAPI, routes: list | None = None):
                 except HttpError as e:
                     return self._error(e.status, str(e))
                 except TwinError as e:
-                    status = 403 if str(e).startswith("Refusé") else 400
+                    status = 403 if str(e).startswith("Refused") else 400
                     return self._error(status, str(e))
                 except Exception as e:  # erreur inattendue : renvoyée sans tuer le serveur
                     return self._error(500, f"{type(e).__name__} : {e}")
-            self._error(405 if allowed else 404, "Méthode non autorisée." if allowed else "Route inconnue.")
+            self._error(405 if allowed else 404, "Method not allowed." if allowed else "Unknown route.")
 
         def _headers_raw(self, raw: "RawResponse"):
             self.send_response(200)
@@ -766,11 +792,11 @@ def make_handler(api: TwinAPI, routes: list | None = None):
                 return
             origin = self.headers.get("Origin")
             if origin and origin not in cors and "*" not in cors:
-                return self._error(403, "Origine refusée.")  # protection contre le DNS rebinding
+                return self._error(403, "Origin refused.")  # protection contre le DNS rebinding
             length = int(self.headers.get("Content-Length") or 0)
             if length > MAX_BODY:
                 self.close_connection = True
-                return self._error(413, "Requête trop volumineuse.")
+                return self._error(413, "Request too large.")
             raw = self.rfile.read(length) or b"null"  # lu avant l'autorisation (voir _dispatch)
             try:
                 role, token = self._authorize("agent")
@@ -797,13 +823,13 @@ def make_handler(api: TwinAPI, routes: list | None = None):
             length = int(self.headers.get("Content-Length") or 0)
             if length > MAX_BODY:
                 self.close_connection = True  # corps non lu : on ferme la connexion après la réponse
-                raise HttpError(413, "Requête trop volumineuse.")
+                raise HttpError(413, "Request too large.")
             try:
                 body = json.loads(self.rfile.read(length) or b"{}")
             except ValueError:
                 raise HttpError(400, "Corps JSON invalide.") from None
             if not isinstance(body, dict):
-                raise HttpError(400, "Le corps doit être un objet JSON.")
+                raise HttpError(400, "The body must be a JSON object.")
             return body
 
         def do_GET(self):

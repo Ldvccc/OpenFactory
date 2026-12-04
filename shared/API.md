@@ -48,6 +48,7 @@ exemple `http://localhost:5173`).
 | `GET /runs` | répétitions enregistrées (`run_id`, `current`, fichiers) |
 | `GET /planning/catalog` | `{"catalog"}` : espace de décision de la planification (modèles et contenu de travail par poste, leviers et bornes, paramètre physique de chaque machine, calendrier, coûts) |
 | `GET /planning/studies` | `{"studies": [...]}` : 10 dernières études de planification (qui, ordre, résumé des réglages) |
+| `GET /alarms` | `{"alarms": [...], "counts", "minute"}` : liste des alarmes avec leur état ISA-18.2 (`active_unack`, `active_ack`, `rtn_unack`, `cleared`), actives et non acquittées d'abord ; `?scope=all` pour l'historique. `counts` = actives, non acquittées, revenues à la normale non acquittées, critiques actives (aussi dans l'état : `alarm_counts`) |
 | `GET /planning/threads` | `{"mode", "mode_label", "agent_timeout_s", "threads": [...]}` : conversations de planification, plus récentes d'abord. `mode` : `agent` (OpenClaw répond) ou `builtin` (assistant de démonstration, sans IA) |
 | `GET /planning/threads/<id>` | `{"thread"}` : fil complet. Messages `user` / `assistant` ; une réponse porte `steps` (raisonnement et simulations), `proposal` (PlanResult du réglage proposé), `alternatives`, `done`. `status` : `waiting`, `working`, `answered` |
 | `GET /export/journal.jsonl?run=<id>` | journal **JSON Lines** (un événement par ligne), répétition en cours par défaut |
@@ -108,6 +109,8 @@ Raccourcis de temps : `"now"`, `"next_break"`, `"until_next_break"`.
 |---|---|---|
 | `POST /actions/{id}/approve` | `{}` | applique l'action en attente ; relance l'horloge si elle était en pause automatique |
 | `POST /actions/{id}/reject` | `{"reason": "..."}` | refuse ; rien n'est exécuté |
+| `POST /alarms/<id>/ack` | `{"note"?}` | `{"alarm"}` : acquitte l'alarme (ISA-18.2). N'efface rien et n'exécute rien ; une alarme revenue à la normale reste listée tant qu'elle n'est pas acquittée. L'agent ne peut pas acquitter (403) |
+| `POST /alarms/ack-all` | `{}` | `{"acknowledged": [ids]}` : acquitte toutes les alarmes non acquittées |
 | `POST /planning/threads` | `{"text", "thread_id"?}` | `{"thread", "mode"}` : demande de planification en langage naturel (nouvelle conversation, ou suite avec `thread_id`). En mode `agent`, réveille OpenClaw ; en mode `builtin`, l'assistant de démonstration répond en quelques secondes (étapes écrites au fil de l'eau). L'agent ne peut pas écrire à la place de l'humain (403) |
 | `POST /planning/threads/<id>/fallback` | `{}` | agent absent : l'assistant de démonstration répond à une demande restée `waiting` |
 | `POST /scenarios/{wear\|overload}/inject` | `{}` ou `{"x": 10}` | injecte une panne |

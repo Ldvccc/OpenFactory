@@ -18,7 +18,7 @@
   },
   "scenario": {
     "id": "wear",
-    "label": "Usure du circuit de refroidissement du robot de ferrage",
+    "label": "Body-in-white robot cooling circuit wear",
     "injected_at_min": 0,
     "active": true,
     "params": {},
@@ -45,7 +45,7 @@
   "stations": [
     {
       "id": "stamp",
-      "name": "Emboutissage",
+      "name": "Stamping",
       "status": "normal",
       "reason": null,
       "capacity_vph": 75.0,
@@ -73,7 +73,7 @@
       "machines": [
         {
           "id": "coil",
-          "label": "Dérouleur de bobines",
+          "label": "Coil uncoiler",
           "variables": [
             "stamp.coil_stock",
             "stamp.coil_diameter",
@@ -82,15 +82,15 @@
             "stamp.loop_ok"
           ],
           "equipment": {
-            "reference": "Ligne de déroulage et redressage de bobines",
+            "reference": "Coil uncoiling and straightening line",
             "specs": [
               {
-                "label": "Diamètre extérieur de bobine",
-                "value": "jusqu'à 2 000",
+                "label": "Coil outer diameter",
+                "value": "up to 2,000",
                 "unit": "mm"
               },
               {
-                "label": "Mandrin",
+                "label": "Mandrel",
                 "value": "610",
                 "unit": "mm"
               }
@@ -100,7 +100,7 @@
         },
         {
           "id": "press",
-          "label": "Ligne de presses",
+          "label": "Press line",
           "variables": [
             "stamp.vibration",
             "stamp.tonnage",
@@ -115,36 +115,36 @@
             "stamp.slide_down"
           ],
           "equipment": {
-            "reference": "Presse de transfert Schuler MSP-2000 / ligne tandem servo AIDA",
+            "reference": "Schuler MSP-2000 transfer press / AIDA servo tandem line",
             "specs": [
               {
-                "label": "Cadence réelle (portes acier DC04 0,8 mm, VW Wolfsburg)",
+                "label": "Actual rate (DC04 0.8 mm steel doors, VW Wolfsburg)",
                 "value": "18",
-                "unit": "coups/min"
+                "unit": "strokes/min"
               },
               {
-                "label": "Presses de carrosserie AIDA MCX",
-                "value": "315 à 1 250",
-                "unit": "t, 15 à 40 coups/min"
+                "label": "AIDA MCX body presses",
+                "value": "315 to 1,250",
+                "unit": "t, 15 to 40 strokes/min"
               },
               {
-                "label": "Presse de tête de ligne tandem servo AIDA",
-                "value": "23 000",
-                "unit": "kN à 18 coups/min"
+                "label": "AIDA servo tandem line head press",
+                "value": "23,000",
+                "unit": "kN at 18 strokes/min"
               },
               {
-                "label": "Lignes tandem automatisées / servo",
+                "label": "Automated / servo tandem lines",
                 "value": "12-15 / 18-20",
-                "unit": "coups/min"
+                "unit": "strokes/min"
               }
             ],
             "sources": [
               {
-                "label": "AIDA : lignes tandem servo",
+                "label": "AIDA: servo tandem lines",
                 "url": "https://www.aida-global.com/servo-presses/servo-tandem-lines/"
               },
               {
-                "label": "The Fabricator : lignes de presses",
+                "label": "The Fabricator: press lines",
                 "url": "https://www.thefabricator.com/thefabricator/article/bending/press-to-press-automated-systems-dissected-for-metal-stampers"
               }
             ]
@@ -152,21 +152,21 @@
         },
         {
           "id": "die",
-          "label": "Outils",
+          "label": "Dies",
           "variables": [
             "stamp.die_wear",
             "stamp.die_temp",
             "stamp.die_clamped"
           ],
           "equipment": {
-            "reference": "Outils d'emboutissage de panneaux de carrosserie",
+            "reference": "Body panel stamping dies",
             "specs": [],
             "sources": []
           }
         },
         {
           "id": "plc",
-          "label": "Automate du poste",
+          "label": "Station PLC",
           "variables": [
             "stamp.load_pct",
             "stamp.health_pct",
@@ -185,7 +185,7 @@
     },
     {
       "id": "weld",
-      "name": "Ferrage",
+      "name": "Body in white",
       "status": "warning",
       "reason": "weld.tip_temp",
       "capacity_vph": 66.0,
@@ -213,7 +213,7 @@
       "machines": [
         {
           "id": "robots",
-          "label": "Robots de soudage par points (x4)",
+          "label": "Spot welding robots (x4)",
           "variables": [
             "weld.robot_speed",
             "weld.motor_current",
@@ -222,32 +222,32 @@
             "weld.cycle_active"
           ],
           "equipment": {
-            "reference": "4 robots de soudage par points ABB IRB 6700",
+            "reference": "4 ABB IRB 6700 spot welding robots",
             "specs": [
               {
-                "label": "Charge utile",
-                "value": "150 à 300",
+                "label": "Payload",
+                "value": "150 to 300",
                 "unit": "kg"
               },
               {
-                "label": "Portée",
-                "value": "2,6 à 3,2",
+                "label": "Reach",
+                "value": "2.6 to 3.2",
                 "unit": "m"
               },
               {
-                "label": "Répétabilité de position",
-                "value": "0,04 à 0,06",
+                "label": "Position repeatability",
+                "value": "0.04 to 0.06",
                 "unit": "mm"
               },
               {
-                "label": "Rythme mesuré (cellule 4 robots, étude Strathclyde)",
-                "value": "209 points en 532",
+                "label": "Measured pace (4-robot cell, Strathclyde study)",
+                "value": "209 welds in 532",
                 "unit": "s"
               }
             ],
             "sources": [
               {
-                "label": "ABB IRB 6700 : fiche technique",
+                "label": "ABB IRB 6700: datasheet",
                 "url": "https://library.e.abb.com/public/a2698bc8d34a36a048257d4000330712/IRB_6700_EN.pdf"
               }
             ]
@@ -255,12 +255,12 @@
           "fault": {
             "effect": "degraded",
             "capacity_pct": 75,
-            "label": "un robot sur quatre hors service, les trois autres se répartissent ses points"
+            "label": "one robot out of four down, the other three share its welds"
           }
         },
         {
           "id": "gun",
-          "label": "Pinces de soudage",
+          "label": "Welding guns",
           "variables": [
             "weld.tip_temp",
             "weld.current",
@@ -271,36 +271,36 @@
             "weld.gun_closed"
           ],
           "equipment": {
-            "reference": "Pinces de soudage servo-électriques ABB",
+            "reference": "ABB servo-electric welding guns",
             "specs": [
               {
-                "label": "Mise en effort (servo / pneumatique)",
-                "value": "0,16 / 0,6",
+                "label": "Force build-up (servo / pneumatic)",
+                "value": "0.16 / 0.6",
                 "unit": "s"
               },
               {
-                "label": "Courant de soudage (acier automobile)",
-                "value": "5 à 16",
+                "label": "Welding current (automotive steel)",
+                "value": "5 to 16",
                 "unit": "kA"
               },
               {
-                "label": "Effort aux électrodes",
-                "value": "2,45 × épaisseur",
+                "label": "Electrode force",
+                "value": "2.45 × thickness",
                 "unit": "kN/mm"
               },
               {
-                "label": "Rodage d'électrode (exemple)",
+                "label": "Electrode tip dressing (example)",
                 "value": "200",
                 "unit": "points"
               }
             ],
             "sources": [
               {
-                "label": "Nippon Steel : soudage par points",
+                "label": "Nippon Steel: spot welding",
                 "url": "https://www.nipponsteel.com/en/tech/report/nsc/pdf/n9508.pdf"
               },
               {
-                "label": "Brevet : rodage tous les 200 points",
+                "label": "Patent: tip dressing every 200 welds",
                 "url": "https://patents.justia.com/patent/20080237303"
               }
             ]
@@ -308,7 +308,7 @@
         },
         {
           "id": "cooling",
-          "label": "Circuit d'eau de refroidissement",
+          "label": "Cooling water circuit",
           "variables": [
             "weld.water_flow",
             "weld.water_in_temp",
@@ -318,27 +318,27 @@
             "weld.pump_on"
           ],
           "equipment": {
-            "reference": "Circuit d'eau de refroidissement des électrodes",
+            "reference": "Electrode cooling water circuit",
             "specs": [
               {
-                "label": "Débit recommandé (tôle nue / revêtue)",
-                "value": "4 / 6 et plus",
+                "label": "Recommended flow (bare / coated sheet)",
+                "value": "4 / 6 and more",
                 "unit": "L/min"
               },
               {
-                "label": "Débit par électrode",
-                "value": "1 à 4",
+                "label": "Flow per electrode",
+                "value": "1 to 4",
                 "unit": "L/min"
               },
               {
-                "label": "Eau en entrée / en sortie",
+                "label": "Water inlet / outlet",
                 "value": "≤ 20 / ≤ 30",
                 "unit": "°C"
               }
             ],
             "sources": [
               {
-                "label": "TWI : usure et refroidissement des électrodes",
+                "label": "TWI: electrode wear and cooling",
                 "url": "https://www.twi-global.com/technical-knowledge/faqs/faq-how-can-i-minimise-electrode-wear-in-resistance-spot-welding"
               }
             ]
@@ -346,7 +346,7 @@
         },
         {
           "id": "plc",
-          "label": "Automate du poste",
+          "label": "Station PLC",
           "variables": [
             "weld.load_pct",
             "weld.health_pct",
@@ -365,7 +365,7 @@
     },
     {
       "id": "paint",
-      "name": "Peinture",
+      "name": "Paint",
       "status": "normal",
       "reason": null,
       "capacity_vph": 63.0,
@@ -393,7 +393,7 @@
       "machines": [
         {
           "id": "ecoat",
-          "label": "Bain de cataphorèse",
+          "label": "E-coat bath",
           "variables": [
             "paint.ecoat_temp",
             "paint.ecoat_ph",
@@ -403,27 +403,27 @@
             "paint.ecoat_circulation"
           ],
           "equipment": {
-            "reference": "Bain de cataphorèse (type BASF CathoGuard)",
+            "reference": "E-coat bath (BASF CathoGuard type)",
             "specs": [
               {
-                "label": "Température du bain",
-                "value": "28 à 36",
+                "label": "Bath temperature",
+                "value": "28 to 36",
                 "unit": "°C"
               },
               {
-                "label": "Tension d'application",
-                "value": "120 à 400",
+                "label": "Application voltage",
+                "value": "120 to 400",
                 "unit": "V"
               },
               {
-                "label": "Conductivité (préférée)",
-                "value": "900 à 1 800",
+                "label": "Conductivity (preferred)",
+                "value": "900 to 1,800",
                 "unit": "µS/cm"
               }
             ],
             "sources": [
               {
-                "label": "Fiche BASF CathoGuard",
+                "label": "BASF CathoGuard datasheet",
                 "url": "https://promo.basf.com/campaign/tasa/fichas-tecnicas/Ficha%20T%c3%a9cnica%20-%20CathoGuard%c2%ae%20580%20e%20800%20RE%20.pdf"
               }
             ]
@@ -431,7 +431,7 @@
         },
         {
           "id": "booth",
-          "label": "Cabines de peinture",
+          "label": "Paint booths",
           "variables": [
             "paint.booth_temp",
             "paint.humidity",
@@ -444,37 +444,37 @@
             "paint.atomizer_on"
           ],
           "equipment": {
-            "reference": "Cabines hydrobase avec bols rotatifs Dürr EcoBell",
+            "reference": "Waterborne paint booths with Dürr EcoBell rotary bells",
             "specs": [
               {
-                "label": "Vitesse des bols (usuelle)",
-                "value": "30 000 à 70 000 (≈ 50 000)",
-                "unit": "tr/min"
+                "label": "Bell speed (typical)",
+                "value": "30,000 to 70,000 (≈ 50,000)",
+                "unit": "rpm"
               },
               {
-                "label": "Distance de pulvérisation",
-                "value": "150 à 300",
+                "label": "Spray distance",
+                "value": "150 to 300",
                 "unit": "mm"
               },
               {
-                "label": "Débit de peinture",
-                "value": "jusqu'à 700",
+                "label": "Paint flow",
+                "value": "up to 700",
                 "unit": "ml/min"
               },
               {
-                "label": "Flux d'air descendant",
-                "value": "≈ 0,5",
+                "label": "Downdraft airflow",
+                "value": "≈ 0.5",
                 "unit": "m/s"
               },
               {
-                "label": "Température cabine hydrobase",
-                "value": "21 à 24",
+                "label": "Waterborne booth temperature",
+                "value": "21 to 24",
                 "unit": "°C"
               }
             ],
             "sources": [
               {
-                "label": "Dürr EcoBell3 : fiche technique",
+                "label": "Dürr EcoBell3: datasheet",
                 "url": "https://www.durr.com/fileadmin/durr.com/01_Products/02_Paint_Shop_Application_Technology/06_Paint_Application/01_EcoBell_Rotary_Atomizer/duerr-datasheet-ecobell3-en.pdf"
               }
             ]
@@ -482,29 +482,29 @@
         },
         {
           "id": "oven",
-          "label": "Four de laque et vernis",
+          "label": "Basecoat and clearcoat oven",
           "variables": [
             "paint.oven_temp",
             "paint.conveyor_speed",
             "paint.burner_on"
           ],
           "equipment": {
-            "reference": "Four de cuisson laque et vernis à convection",
+            "reference": "Convection basecoat and clearcoat oven",
             "specs": [
               {
-                "label": "Cuisson laque / vernis",
-                "value": "≈ 140 (285 °F) pendant 20",
+                "label": "Basecoat / clearcoat curing",
+                "value": "≈ 140 (285 °F) for 20",
                 "unit": "°C / min"
               },
               {
-                "label": "Cuisson cataphorèse",
-                "value": "≈ 170 (340 °F) pendant 20",
+                "label": "E-coat curing",
+                "value": "≈ 170 (340 °F) for 20",
                 "unit": "°C / min"
               }
             ],
             "sources": [
               {
-                "label": "Brevet : four à convection automobile",
+                "label": "Patent: automotive convection oven",
                 "url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/8535054"
               }
             ]
@@ -512,7 +512,7 @@
         },
         {
           "id": "plc",
-          "label": "Automate du poste",
+          "label": "Station PLC",
           "variables": [
             "paint.load_pct",
             "paint.health_pct",
@@ -531,7 +531,7 @@
     },
     {
       "id": "trim",
-      "name": "Habillage",
+      "name": "Trim",
       "status": "normal",
       "reason": null,
       "capacity_vph": 62.0,
@@ -559,7 +559,7 @@
       "machines": [
         {
           "id": "assembly",
-          "label": "Postes d'assemblage (faisceaux, cockpit, vitrage)",
+          "label": "Assembly stations (harnesses, cockpit, glazing)",
           "variables": [
             "trim.pick_errors",
             "trim.staffing",
@@ -568,24 +568,24 @@
             "trim.pick_light_on"
           ],
           "equipment": {
-            "reference": "Postes d'assemblage manuels avec pick-to-light",
+            "reference": "Manual assembly stations with pick-to-light",
             "specs": [],
             "sources": []
           }
         },
         {
           "id": "seats",
-          "label": "Approvisionnement sièges",
+          "label": "Seat supply",
           "variables": [
             "trim.seat_stock",
             "trim.delivery_delay"
           ],
           "equipment": {
-            "reference": "Approvisionnement des sièges en flux synchrone (JIS)",
+            "reference": "Just-in-sequence (JIS) seat supply",
             "specs": [],
             "sources": [
               {
-                "label": "Umbrex : flux synchrone (JIS)",
+                "label": "Umbrex: just-in-sequence (JIS)",
                 "url": "https://umbrex.com/resources/umbrex-explainers/automotive-mobility-explainers/jis-sequencing/"
               }
             ]
@@ -593,7 +593,7 @@
         },
         {
           "id": "agv",
-          "label": "AGV d'approvisionnement",
+          "label": "Supply AGV",
           "variables": [
             "trim.agv_battery",
             "trim.agv_trips",
@@ -601,37 +601,37 @@
             "trim.agv_obstacle"
           ],
           "equipment": {
-            "reference": "AMR tracteur ABB Flexley Tug T702",
+            "reference": "ABB Flexley Tug T702 towing AMR",
             "specs": [
               {
-                "label": "Charge utile",
-                "value": "2 000",
+                "label": "Payload",
+                "value": "2,000",
                 "unit": "kg"
               },
               {
-                "label": "Capacité de traction",
-                "value": "1 600",
+                "label": "Towing capacity",
+                "value": "1,600",
                 "unit": "N"
               },
               {
-                "label": "Batterie",
+                "label": "Battery",
                 "value": "Li-ion 48 V / 40",
                 "unit": "Ah"
               },
               {
-                "label": "Vitesse",
-                "value": "0,01 à 1,5",
+                "label": "Speed",
+                "value": "0.01 to 1.5",
                 "unit": "m/s"
               },
               {
-                "label": "Précision de positionnement",
+                "label": "Positioning accuracy",
                 "value": "± 10",
                 "unit": "mm"
               }
             ],
             "sources": [
               {
-                "label": "ABB AMR T702 : fiche technique",
+                "label": "ABB AMR T702: datasheet",
                 "url": "https://new.abb.com/docs/librariesprovider89/default-document-library/abb_datasheet_amr-t702.pdf"
               }
             ]
@@ -639,7 +639,7 @@
         },
         {
           "id": "plc",
-          "label": "Automate du poste",
+          "label": "Station PLC",
           "variables": [
             "trim.load_pct",
             "trim.health_pct",
@@ -658,7 +658,7 @@
     },
     {
       "id": "marry",
-      "name": "Mariage châssis-moteur",
+      "name": "Marriage",
       "status": "normal",
       "reason": null,
       "capacity_vph": 60.0,
@@ -686,21 +686,21 @@
       "machines": [
         {
           "id": "carriers",
-          "label": "AGV porteurs",
+          "label": "Carrier AGVs",
           "variables": [
             "marry.agv_battery",
             "marry.body_in_position",
             "marry.carrier_moving"
           ],
           "equipment": {
-            "reference": "AGV porteurs de caisses et de groupes motopropulseurs",
+            "reference": "AGVs carrying bodies and powertrains",
             "specs": [],
             "sources": []
           }
         },
         {
           "id": "lift",
-          "label": "Élévateur hydraulique",
+          "label": "Hydraulic lift",
           "variables": [
             "marry.hydraulic",
             "marry.lift_flow",
@@ -714,42 +714,42 @@
             "marry.lift_up"
           ],
           "equipment": {
-            "reference": "Élévateur hydraulique de mariage, capteurs calibrés sur le banc hydraulique ZeMA (université de la Sarre)",
+            "reference": "Hydraulic marriage lift, sensors calibrated on the ZeMA hydraulic test rig (Saarland University)",
             "data": "zema_hydraulic",
             "specs": [
               {
-                "label": "Pression de service mesurée (PS1, moyenne de cycle)",
+                "label": "Measured operating pressure (PS1, cycle mean)",
                 "value": "≈ 161",
                 "unit": "bar"
               },
               {
-                "label": "Débit de pompe mesuré (FS1)",
-                "value": "≈ 6,7",
+                "label": "Measured pump flow (FS1)",
+                "value": "≈ 6.7",
                 "unit": "L/min"
               },
               {
-                "label": "Puissance moteur de pompe mesurée (EPS1)",
-                "value": "≈ 2,5",
+                "label": "Measured pump motor power (EPS1)",
+                "value": "≈ 2.5",
                 "unit": "kW"
               },
               {
-                "label": "Huile en régime sain (TS1)",
+                "label": "Oil in healthy operation (TS1)",
                 "value": "≈ 36",
                 "unit": "°C"
               },
               {
-                "label": "Cycle de charge enregistré",
+                "label": "Recorded load cycle",
                 "value": "60",
                 "unit": "s"
               },
               {
-                "label": "Acquisition d'origine",
-                "value": "pressions et puissance 100 Hz, débits 10 Hz, températures et vibration 1 Hz",
+                "label": "Original acquisition",
+                "value": "pressures and power 100 Hz, flows 10 Hz, temperatures and vibration 1 Hz",
                 "unit": null
               },
               {
-                "label": "Campagne réelle",
-                "value": "2 205 cycles, états de composants connus",
+                "label": "Real campaign",
+                "value": "2,205 cycles, known component states",
                 "unit": null
               }
             ],
@@ -759,7 +759,7 @@
                 "url": "https://archive.ics.uci.edu/dataset/447/condition+monitoring+of+hydraulic+systems"
               },
               {
-                "label": "Zenodo 1323611 (données brutes, CC BY 4.0)",
+                "label": "Zenodo 1323611 (raw data, CC BY 4.0)",
                 "url": "https://zenodo.org/records/1323611"
               },
               {
@@ -772,18 +772,18 @@
             "effect": "data",
             "dataset": "zema_hydraulic",
             "default_mode": "pump_leakage",
-            "label": "dégradation réelle rejouée (banc ZeMA)",
+            "label": "real degradation replayed (ZeMA rig)",
             "modes": {
-              "pump_leakage": "Fuite interne de la pompe",
-              "cooler": "Défaillance du refroidisseur",
-              "valve": "Usure de la valve de commande",
-              "accumulator": "Perte de pression de l'accumulateur"
+              "pump_leakage": "Internal pump leakage",
+              "cooler": "Cooler failure",
+              "valve": "Control valve wear",
+              "accumulator": "Accumulator pressure loss"
             }
           }
         },
         {
           "id": "screwdrivers",
-          "label": "Visseuses",
+          "label": "Nutrunners",
           "variables": [
             "marry.cycle_time",
             "marry.torque_dev",
@@ -791,22 +791,22 @@
             "marry.torque_ok"
           ],
           "equipment": {
-            "reference": "Visseuses électriques Atlas Copco Tensor (contrôle couple + angle)",
+            "reference": "Atlas Copco Tensor electric nutrunners (torque + angle control)",
             "specs": [
               {
-                "label": "Plage de couple (gamme STR)",
-                "value": "1 à 200",
+                "label": "Torque range (STR series)",
+                "value": "1 to 200",
                 "unit": "Nm"
               },
               {
-                "label": "Fixations châssis / berceau moteur",
-                "value": "115 à 300",
+                "label": "Chassis / engine cradle fasteners",
+                "value": "115 to 300",
                 "unit": "Nm"
               },
               {
-                "label": "Précision des visseuses DC",
-                "value": "± 2 à 20",
-                "unit": "% selon le modèle"
+                "label": "DC nutrunner accuracy",
+                "value": "± 2 to 20",
+                "unit": "% depending on model"
               }
             ],
             "sources": [
@@ -815,7 +815,7 @@
                 "url": "https://www.atlascopco.com/content/dam/atlas-copco/local-countries/united-states/documents/itba/Introducing%20Tensor%20STR31%20and%20STR61.pdf"
               },
               {
-                "label": "Atlas Copco : couple et angle",
+                "label": "Atlas Copco: torque and angle",
                 "url": "https://www.atlascopco.com/en-us/itba/expert-hub/articles/torque-and-angle"
               }
             ]
@@ -823,19 +823,19 @@
         },
         {
           "id": "engines",
-          "label": "Approvisionnement groupes motopropulseurs",
+          "label": "Powertrain supply",
           "variables": [
             "marry.engine_stock"
           ],
           "equipment": {
-            "reference": "Approvisionnement des groupes motopropulseurs",
+            "reference": "Powertrain supply",
             "specs": [],
             "sources": []
           }
         },
         {
           "id": "plc",
-          "label": "Automate du poste",
+          "label": "Station PLC",
           "variables": [
             "marry.load_pct",
             "marry.health_pct",
@@ -854,7 +854,7 @@
     },
     {
       "id": "qc",
-      "name": "Contrôle qualité",
+      "name": "Quality control",
       "status": "normal",
       "reason": null,
       "capacity_vph": 66.0,
@@ -882,16 +882,16 @@
       "machines": [
         {
           "id": "geometry",
-          "label": "Contrôle géométrique",
+          "label": "Geometry inspection",
           "variables": [
             "qc.geometry_dev"
           ],
           "equipment": {
-            "reference": "Mesure optique en ligne jeu et affleurement (type ZEISS AIMax / Hexagon CALIPRI)",
+            "reference": "Inline optical gap and flush measurement (ZEISS AIMax / Hexagon CALIPRI type)",
             "specs": [
               {
-                "label": "Tolérance typique jeu et affleurement",
-                "value": "± 0,5 (± 0,6 à 0,8 selon zone)",
+                "label": "Typical gap and flush tolerance",
+                "value": "± 0.5 (± 0.6 to 0.8 depending on area)",
                 "unit": "mm"
               }
             ],
@@ -909,28 +909,28 @@
         },
         {
           "id": "rollers",
-          "label": "Banc à rouleaux",
+          "label": "Roller test bench",
           "variables": [
             "qc.roller_fail",
             "qc.roller_speed",
             "qc.roller_running"
           ],
           "equipment": {
-            "reference": "Banc à rouleaux de fin de ligne (type Burke Porter / ROFA)",
+            "reference": "End-of-line roller test bench (Burke Porter / ROFA type)",
             "specs": [
               {
-                "label": "Test de freinage basse vitesse",
+                "label": "Low-speed brake test",
                 "value": "≤ 10",
                 "unit": "km/h"
               },
               {
-                "label": "Banc dynamique",
-                "value": "jusqu'à 200",
+                "label": "Dynamic test bench",
+                "value": "up to 200",
                 "unit": "km/h"
               },
               {
-                "label": "Charge par essieu / effort de freinage mesuré",
-                "value": "3 000 / 6 000",
+                "label": "Axle load / measured braking force",
+                "value": "3,000 / 6,000",
                 "unit": "kg / N"
               }
             ],
@@ -939,35 +939,35 @@
         },
         {
           "id": "leak",
-          "label": "Test d'étanchéité",
+          "label": "Leak test",
           "variables": [
             "qc.leak_fail",
             "qc.leak_test_ok",
             "qc.spray_on"
           ],
           "equipment": {
-            "reference": "Cabine de test d'étanchéité par aspersion",
+            "reference": "Spray water leak test booth",
             "specs": [],
             "sources": []
           }
         },
         {
           "id": "rework",
-          "label": "Retouches",
+          "label": "Rework",
           "variables": [
             "qc.first_pass",
             "qc.rework_queue",
             "qc.inspection_level"
           ],
           "equipment": {
-            "reference": "Zone de retouches",
+            "reference": "Rework area",
             "specs": [],
             "sources": []
           }
         },
         {
           "id": "plc",
-          "label": "Automate du poste",
+          "label": "Station PLC",
           "variables": [
             "qc.load_pct",
             "qc.health_pct",
@@ -1028,9 +1028,9 @@
       "tag": "KI-1101",
       "station": "stamp",
       "machine": "coil",
-      "machine_label": "Dérouleur de bobines",
+      "machine_label": "Coil uncoiler",
       "dataset": null,
-      "label": "Stock de bobines d'acier",
+      "label": "Steel coil stock",
       "type": "analog",
       "value": 7.83,
       "unit": "h",
@@ -1048,9 +1048,9 @@
       "tag": "QQI-1102",
       "station": "stamp",
       "machine": "coil",
-      "machine_label": "Dérouleur de bobines",
+      "machine_label": "Coil uncoiler",
       "dataset": null,
-      "label": "Diamètre de la bobine en cours",
+      "label": "Current coil diameter",
       "type": "analog",
       "value": 1610,
       "unit": "mm",
@@ -1068,9 +1068,9 @@
       "tag": "ST-1103",
       "station": "stamp",
       "machine": "coil",
-      "machine_label": "Dérouleur de bobines",
+      "machine_label": "Coil uncoiler",
       "dataset": null,
-      "label": "Vitesse de déroulage",
+      "label": "Uncoiling speed",
       "type": "analog",
       "value": 44.6,
       "unit": "m/min",
@@ -1088,9 +1088,9 @@
       "tag": "ZS-1104",
       "station": "stamp",
       "machine": "coil",
-      "machine_label": "Dérouleur de bobines",
+      "machine_label": "Coil uncoiler",
       "dataset": null,
-      "label": "Bobine engagée",
+      "label": "Coil engaged",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -1107,9 +1107,9 @@
       "tag": "ZS-1105",
       "station": "stamp",
       "machine": "coil",
-      "machine_label": "Dérouleur de bobines",
+      "machine_label": "Coil uncoiler",
       "dataset": null,
-      "label": "Boucle de tôle dans la fosse",
+      "label": "Sheet loop in pit",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -1126,9 +1126,9 @@
       "tag": "VT-1201",
       "station": "stamp",
       "machine": "press",
-      "machine_label": "Ligne de presses",
+      "machine_label": "Press line",
       "dataset": null,
-      "label": "Vibration du palier principal",
+      "label": "Main bearing vibration",
       "type": "analog",
       "value": 1.95,
       "unit": "mm/s",
@@ -1146,9 +1146,9 @@
       "tag": "WT-1202",
       "station": "stamp",
       "machine": "press",
-      "machine_label": "Ligne de presses",
+      "machine_label": "Press line",
       "dataset": null,
-      "label": "Force de frappe (presse de tête 2 000 t)",
+      "label": "Press force (2,000 t head press)",
       "type": "analog",
       "value": 1607,
       "unit": "t",
@@ -1163,15 +1163,15 @@
     },
     {
       "id": "stamp.strokes",
-      "tag": "ST-1203",
+      "tag": "XI-1203",
       "station": "stamp",
       "machine": "press",
-      "machine_label": "Ligne de presses",
+      "machine_label": "Press line",
       "dataset": null,
-      "label": "Cadence de frappe",
+      "label": "Stroke rate",
       "type": "analog",
-      "value": 11.8,
-      "unit": "coups/min",
+      "value": 11.846,
+      "unit": "strokes/min",
       "status": "normal",
       "editable": true,
       "safety": false,
@@ -1186,9 +1186,9 @@
       "tag": "PT-1204",
       "station": "stamp",
       "machine": "press",
-      "machine_label": "Ligne de presses",
+      "machine_label": "Press line",
       "dataset": null,
-      "label": "Pression du coussin de presse",
+      "label": "Die cushion pressure",
       "type": "analog",
       "value": 99.8,
       "unit": "bar",
@@ -1206,9 +1206,9 @@
       "tag": "PT-1205",
       "station": "stamp",
       "machine": "press",
-      "machine_label": "Ligne de presses",
+      "machine_label": "Press line",
       "dataset": null,
-      "label": "Pression d'équilibrage",
+      "label": "Counterbalance pressure",
       "type": "analog",
       "value": 6.0,
       "unit": "bar",
@@ -1226,9 +1226,9 @@
       "tag": "TT-1206",
       "station": "stamp",
       "machine": "press",
-      "machine_label": "Ligne de presses",
+      "machine_label": "Press line",
       "dataset": null,
-      "label": "Température d'huile",
+      "label": "Oil temperature",
       "type": "analog",
       "value": 48.1,
       "unit": "°C",
@@ -1246,9 +1246,9 @@
       "tag": "IT-1207",
       "station": "stamp",
       "machine": "press",
-      "machine_label": "Ligne de presses",
+      "machine_label": "Press line",
       "dataset": null,
-      "label": "Courant du moteur principal",
+      "label": "Main motor current",
       "type": "analog",
       "value": 184.9,
       "unit": "A",
@@ -1266,12 +1266,12 @@
       "tag": "QQI-1208",
       "station": "stamp",
       "machine": "press",
-      "machine_label": "Ligne de presses",
+      "machine_label": "Press line",
       "dataset": null,
-      "label": "Compteur de coups",
+      "label": "Stroke counter",
       "type": "analog",
       "value": 152420,
-      "unit": "coups",
+      "unit": "strokes",
       "status": "normal",
       "editable": false,
       "safety": false,
@@ -1286,9 +1286,9 @@
       "tag": "PS-1209",
       "station": "stamp",
       "machine": "press",
-      "machine_label": "Ligne de presses",
+      "machine_label": "Press line",
       "dataset": null,
-      "label": "Pression de lubrification OK",
+      "label": "Lubrication pressure OK",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -1305,9 +1305,9 @@
       "tag": "ZS-1210",
       "station": "stamp",
       "machine": "press",
-      "machine_label": "Ligne de presses",
+      "machine_label": "Press line",
       "dataset": null,
-      "label": "Pièce présente sous presse",
+      "label": "Part present under press",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -1324,9 +1324,9 @@
       "tag": "ZS-1211",
       "station": "stamp",
       "machine": "press",
-      "machine_label": "Ligne de presses",
+      "machine_label": "Press line",
       "dataset": null,
-      "label": "Coulisseau en point mort bas",
+      "label": "Slide at bottom dead center",
       "type": "tor",
       "value": false,
       "unit": "-",
@@ -1343,9 +1343,9 @@
       "tag": "QQI-1301",
       "station": "stamp",
       "machine": "die",
-      "machine_label": "Outils",
+      "machine_label": "Dies",
       "dataset": null,
-      "label": "Usure de l'outil",
+      "label": "Die wear",
       "type": "analog",
       "value": 30.1,
       "unit": "%",
@@ -1363,9 +1363,9 @@
       "tag": "TT-1302",
       "station": "stamp",
       "machine": "die",
-      "machine_label": "Outils",
+      "machine_label": "Dies",
       "dataset": null,
-      "label": "Température de l'outil",
+      "label": "Die temperature",
       "type": "analog",
       "value": 52.2,
       "unit": "°C",
@@ -1383,9 +1383,9 @@
       "tag": "ZS-1303",
       "station": "stamp",
       "machine": "die",
-      "machine_label": "Outils",
+      "machine_label": "Dies",
       "dataset": null,
-      "label": "Outil bridé",
+      "label": "Die clamped",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -1402,9 +1402,9 @@
       "tag": "XI-1401",
       "station": "stamp",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Charge (cadence visée / capacité nominale)",
+      "label": "Load (target rate / nominal capacity)",
       "type": "analog",
       "value": 80.0,
       "unit": "%",
@@ -1422,9 +1422,9 @@
       "tag": "XI-1402",
       "station": "stamp",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Santé machine",
+      "label": "Machine health",
       "type": "analog",
       "value": 100.0,
       "unit": "%",
@@ -1442,9 +1442,9 @@
       "tag": "KI-1403",
       "station": "stamp",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Temps de cycle automate",
+      "label": "PLC scan time",
       "type": "analog",
       "value": 6.8,
       "unit": "ms",
@@ -1462,9 +1462,9 @@
       "tag": "XI-1404",
       "station": "stamp",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Battement de vie automate",
+      "label": "PLC heartbeat",
       "type": "analog",
       "value": 9464,
       "unit": "-",
@@ -1482,9 +1482,9 @@
       "tag": "YI-1405",
       "station": "stamp",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "État automate",
+      "label": "PLC state",
       "type": "enum",
       "value": "running",
       "unit": "-",
@@ -1497,16 +1497,16 @@
       "warn": null,
       "crit": null,
       "values": {
-        "running": "marche",
-        "starved": "famine",
-        "blocked": "saturé",
-        "break": "pause",
-        "stopped": "arrêt",
-        "repair": "réparation",
+        "running": "running",
+        "starved": "starved",
+        "blocked": "blocked",
+        "break": "break",
+        "stopped": "stopped",
+        "repair": "repair",
         "maintenance": "maintenance",
-        "breakdown": "casse",
-        "interlock": "verrouillage",
-        "safety": "sécurité"
+        "breakdown": "breakdown",
+        "interlock": "interlock",
+        "safety": "safety"
       }
     },
     {
@@ -1514,9 +1514,9 @@
       "tag": "XL-1406",
       "station": "stamp",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Colonne lumineuse (andon)",
+      "label": "Stack light (andon)",
       "type": "enum",
       "value": "green",
       "unit": "-",
@@ -1529,10 +1529,10 @@
       "warn": null,
       "crit": null,
       "values": {
-        "green": "vert",
+        "green": "green",
         "orange": "orange",
-        "red": "rouge",
-        "blue": "bleu (pause)"
+        "red": "red",
+        "blue": "blue (break)"
       }
     },
     {
@@ -1540,9 +1540,9 @@
       "tag": "HS-1407",
       "station": "stamp",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Arrêt d'urgence non déclenché",
+      "label": "Emergency stop not triggered",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -1559,9 +1559,9 @@
       "tag": "ZS-1408",
       "station": "stamp",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Barrières et portes fermées",
+      "label": "Guards and doors closed",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -1578,9 +1578,9 @@
       "tag": "YS-1409",
       "station": "stamp",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Poste en marche",
+      "label": "Station running",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -1597,9 +1597,9 @@
       "tag": "XA-1410",
       "station": "stamp",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Défaut automate",
+      "label": "PLC fault",
       "type": "tor",
       "value": false,
       "unit": "-",
@@ -1616,9 +1616,9 @@
       "tag": "YC-1411",
       "station": "stamp",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Commande de marche (sortie automate)",
+      "label": "Run command (PLC output)",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -1635,9 +1635,9 @@
       "tag": "XI-2101",
       "station": "weld",
       "machine": "robots",
-      "machine_label": "Robots de soudage par points (x4)",
+      "machine_label": "Spot welding robots (x4)",
       "dataset": null,
-      "label": "Vitesse des robots",
+      "label": "Robot speed",
       "type": "analog",
       "value": 100.0,
       "unit": "%",
@@ -1655,9 +1655,9 @@
       "tag": "IT-2102",
       "station": "weld",
       "machine": "robots",
-      "machine_label": "Robots de soudage par points (x4)",
+      "machine_label": "Spot welding robots (x4)",
       "dataset": null,
-      "label": "Courant moteur du robot",
+      "label": "Robot motor current",
       "type": "analog",
       "value": 12.1,
       "unit": "A",
@@ -1675,9 +1675,9 @@
       "tag": "XI-2103",
       "station": "weld",
       "machine": "robots",
-      "machine_label": "Robots de soudage par points (x4)",
+      "machine_label": "Spot welding robots (x4)",
       "dataset": null,
-      "label": "Robots en cycle",
+      "label": "Robots in cycle",
       "type": "analog",
       "value": 4.0,
       "unit": "robots",
@@ -1695,9 +1695,9 @@
       "tag": "QQI-2104",
       "station": "weld",
       "machine": "robots",
-      "machine_label": "Robots de soudage par points (x4)",
+      "machine_label": "Spot welding robots (x4)",
       "dataset": null,
-      "label": "Points soudés par les 4 robots (cumul)",
+      "label": "Welds by the 4 robots (total)",
       "type": "analog",
       "value": 2411000,
       "unit": "points",
@@ -1715,9 +1715,9 @@
       "tag": "ZS-2105",
       "station": "weld",
       "machine": "robots",
-      "machine_label": "Robots de soudage par points (x4)",
+      "machine_label": "Spot welding robots (x4)",
       "dataset": null,
-      "label": "Cycle robot en cours",
+      "label": "Robot cycle in progress",
       "type": "tor",
       "value": false,
       "unit": "-",
@@ -1734,9 +1734,9 @@
       "tag": "TT-2201",
       "station": "weld",
       "machine": "gun",
-      "machine_label": "Pinces de soudage",
+      "machine_label": "Welding guns",
       "dataset": null,
-      "label": "Température de pince",
+      "label": "Gun temperature",
       "type": "analog",
       "value": 71.0,
       "unit": "°C",
@@ -1754,9 +1754,9 @@
       "tag": "IT-2202",
       "station": "weld",
       "machine": "gun",
-      "machine_label": "Pinces de soudage",
+      "machine_label": "Welding guns",
       "dataset": null,
-      "label": "Courant de soudage",
+      "label": "Welding current",
       "type": "analog",
       "value": 10.3,
       "unit": "kA",
@@ -1774,9 +1774,9 @@
       "tag": "XI-2203",
       "station": "weld",
       "machine": "gun",
-      "machine_label": "Pinces de soudage",
+      "machine_label": "Welding guns",
       "dataset": null,
-      "label": "Taux de points non conformes",
+      "label": "Non-conforming weld rate",
       "type": "analog",
       "value": 1.6,
       "unit": "%",
@@ -1794,9 +1794,9 @@
       "tag": "WT-2204",
       "station": "weld",
       "machine": "gun",
-      "machine_label": "Pinces de soudage",
+      "machine_label": "Welding guns",
       "dataset": null,
-      "label": "Effort aux électrodes",
+      "label": "Electrode force",
       "type": "analog",
       "value": 3.73,
       "unit": "kN",
@@ -1814,9 +1814,9 @@
       "tag": "QQI-2205",
       "station": "weld",
       "machine": "gun",
-      "machine_label": "Pinces de soudage",
+      "machine_label": "Welding guns",
       "dataset": null,
-      "label": "Points depuis le dernier rodage d'électrode",
+      "label": "Welds since last tip dressing",
       "type": "analog",
       "value": 75,
       "unit": "points",
@@ -1834,9 +1834,9 @@
       "tag": "ZS-2206",
       "station": "weld",
       "machine": "gun",
-      "machine_label": "Pinces de soudage",
+      "machine_label": "Welding guns",
       "dataset": null,
-      "label": "Brides de maintien fermées",
+      "label": "Holding clamps closed",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -1853,9 +1853,9 @@
       "tag": "ZS-2207",
       "station": "weld",
       "machine": "gun",
-      "machine_label": "Pinces de soudage",
+      "machine_label": "Welding guns",
       "dataset": null,
-      "label": "Pince fermée (soudure en cours)",
+      "label": "Gun closed (welding)",
       "type": "tor",
       "value": false,
       "unit": "-",
@@ -1872,9 +1872,9 @@
       "tag": "FT-2301",
       "station": "weld",
       "machine": "cooling",
-      "machine_label": "Circuit d'eau de refroidissement",
+      "machine_label": "Cooling water circuit",
       "dataset": null,
-      "label": "Débit d'eau de refroidissement",
+      "label": "Cooling water flow",
       "type": "analog",
       "value": 4.8,
       "unit": "L/min",
@@ -1892,9 +1892,9 @@
       "tag": "TT-2302",
       "station": "weld",
       "machine": "cooling",
-      "machine_label": "Circuit d'eau de refroidissement",
+      "machine_label": "Cooling water circuit",
       "dataset": null,
-      "label": "Température d'eau en entrée",
+      "label": "Inlet water temperature",
       "type": "analog",
       "value": 20.0,
       "unit": "°C",
@@ -1912,9 +1912,9 @@
       "tag": "TT-2303",
       "station": "weld",
       "machine": "cooling",
-      "machine_label": "Circuit d'eau de refroidissement",
+      "machine_label": "Cooling water circuit",
       "dataset": null,
-      "label": "Température d'eau en sortie",
+      "label": "Outlet water temperature",
       "type": "analog",
       "value": 28.3,
       "unit": "°C",
@@ -1932,9 +1932,9 @@
       "tag": "PT-2304",
       "station": "weld",
       "machine": "cooling",
-      "machine_label": "Circuit d'eau de refroidissement",
+      "machine_label": "Cooling water circuit",
       "dataset": null,
-      "label": "Pression de refoulement pompe",
+      "label": "Pump discharge pressure",
       "type": "analog",
       "value": 4.4,
       "unit": "bar",
@@ -1952,9 +1952,9 @@
       "tag": "FS-2305",
       "station": "weld",
       "machine": "cooling",
-      "machine_label": "Circuit d'eau de refroidissement",
+      "machine_label": "Cooling water circuit",
       "dataset": null,
-      "label": "Contrôleur de débit d'eau OK",
+      "label": "Water flow switch OK",
       "type": "tor",
       "value": false,
       "unit": "-",
@@ -1971,9 +1971,9 @@
       "tag": "YS-2306",
       "station": "weld",
       "machine": "cooling",
-      "machine_label": "Circuit d'eau de refroidissement",
+      "machine_label": "Cooling water circuit",
       "dataset": null,
-      "label": "Pompe de refroidissement en marche",
+      "label": "Cooling pump running",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -1990,9 +1990,9 @@
       "tag": "XI-2401",
       "station": "weld",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Charge (cadence visée / capacité nominale)",
+      "label": "Load (target rate / nominal capacity)",
       "type": "analog",
       "value": 90.9,
       "unit": "%",
@@ -2010,9 +2010,9 @@
       "tag": "XI-2402",
       "station": "weld",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Santé machine",
+      "label": "Machine health",
       "type": "analog",
       "value": 100.0,
       "unit": "%",
@@ -2030,9 +2030,9 @@
       "tag": "KI-2403",
       "station": "weld",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Temps de cycle automate",
+      "label": "PLC scan time",
       "type": "analog",
       "value": 9.1,
       "unit": "ms",
@@ -2050,9 +2050,9 @@
       "tag": "XI-2404",
       "station": "weld",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Battement de vie automate",
+      "label": "PLC heartbeat",
       "type": "analog",
       "value": 9464,
       "unit": "-",
@@ -2070,9 +2070,9 @@
       "tag": "YI-2405",
       "station": "weld",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "État automate",
+      "label": "PLC state",
       "type": "enum",
       "value": "running",
       "unit": "-",
@@ -2085,16 +2085,16 @@
       "warn": null,
       "crit": null,
       "values": {
-        "running": "marche",
-        "starved": "famine",
-        "blocked": "saturé",
-        "break": "pause",
-        "stopped": "arrêt",
-        "repair": "réparation",
+        "running": "running",
+        "starved": "starved",
+        "blocked": "blocked",
+        "break": "break",
+        "stopped": "stopped",
+        "repair": "repair",
         "maintenance": "maintenance",
-        "breakdown": "casse",
-        "interlock": "verrouillage",
-        "safety": "sécurité"
+        "breakdown": "breakdown",
+        "interlock": "interlock",
+        "safety": "safety"
       }
     },
     {
@@ -2102,9 +2102,9 @@
       "tag": "XL-2406",
       "station": "weld",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Colonne lumineuse (andon)",
+      "label": "Stack light (andon)",
       "type": "enum",
       "value": "orange",
       "unit": "-",
@@ -2117,10 +2117,10 @@
       "warn": null,
       "crit": null,
       "values": {
-        "green": "vert",
+        "green": "green",
         "orange": "orange",
-        "red": "rouge",
-        "blue": "bleu (pause)"
+        "red": "red",
+        "blue": "blue (break)"
       }
     },
     {
@@ -2128,9 +2128,9 @@
       "tag": "HS-2407",
       "station": "weld",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Arrêt d'urgence non déclenché",
+      "label": "Emergency stop not triggered",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -2147,9 +2147,9 @@
       "tag": "ZS-2408",
       "station": "weld",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Barrières et portes fermées",
+      "label": "Guards and doors closed",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -2166,9 +2166,9 @@
       "tag": "YS-2409",
       "station": "weld",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Poste en marche",
+      "label": "Station running",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -2185,9 +2185,9 @@
       "tag": "XA-2410",
       "station": "weld",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Défaut automate",
+      "label": "PLC fault",
       "type": "tor",
       "value": false,
       "unit": "-",
@@ -2204,9 +2204,9 @@
       "tag": "YC-2411",
       "station": "weld",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Commande de marche (sortie automate)",
+      "label": "Run command (PLC output)",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -2223,9 +2223,9 @@
       "tag": "TT-3101",
       "station": "paint",
       "machine": "ecoat",
-      "machine_label": "Bain de cataphorèse",
+      "machine_label": "E-coat bath",
       "dataset": null,
-      "label": "Température du bain de cataphorèse",
+      "label": "E-coat bath temperature",
       "type": "analog",
       "value": 29.9,
       "unit": "°C",
@@ -2243,9 +2243,9 @@
       "tag": "AT-3102",
       "station": "paint",
       "machine": "ecoat",
-      "machine_label": "Bain de cataphorèse",
+      "machine_label": "E-coat bath",
       "dataset": null,
-      "label": "pH du bain de cataphorèse",
+      "label": "E-coat bath pH",
       "type": "analog",
       "value": 6.18,
       "unit": "pH",
@@ -2263,9 +2263,9 @@
       "tag": "AT-3103",
       "station": "paint",
       "machine": "ecoat",
-      "machine_label": "Bain de cataphorèse",
+      "machine_label": "E-coat bath",
       "dataset": null,
-      "label": "Conductivité du bain",
+      "label": "Bath conductivity",
       "type": "analog",
       "value": 1406,
       "unit": "µS/cm",
@@ -2283,9 +2283,9 @@
       "tag": "ET-3104",
       "station": "paint",
       "machine": "ecoat",
-      "machine_label": "Bain de cataphorèse",
+      "machine_label": "E-coat bath",
       "dataset": null,
-      "label": "Tension du redresseur",
+      "label": "Rectifier voltage",
       "type": "analog",
       "value": 284,
       "unit": "V",
@@ -2303,9 +2303,9 @@
       "tag": "TT-3105",
       "station": "paint",
       "machine": "ecoat",
-      "machine_label": "Bain de cataphorèse",
+      "machine_label": "E-coat bath",
       "dataset": null,
-      "label": "Température du four de cataphorèse",
+      "label": "E-coat oven temperature",
       "type": "analog",
       "value": 175.2,
       "unit": "°C",
@@ -2323,9 +2323,9 @@
       "tag": "XS-3106",
       "station": "paint",
       "machine": "ecoat",
-      "machine_label": "Bain de cataphorèse",
+      "machine_label": "E-coat bath",
       "dataset": null,
-      "label": "Circulation du bain",
+      "label": "Bath circulation",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -2342,9 +2342,9 @@
       "tag": "TT-3201",
       "station": "paint",
       "machine": "booth",
-      "machine_label": "Cabines de peinture",
+      "machine_label": "Paint booths",
       "dataset": null,
-      "label": "Température cabine",
+      "label": "Booth temperature",
       "type": "analog",
       "value": 23.0,
       "unit": "°C",
@@ -2362,9 +2362,9 @@
       "tag": "XI-3202",
       "station": "paint",
       "machine": "booth",
-      "machine_label": "Cabines de peinture",
+      "machine_label": "Paint booths",
       "dataset": null,
-      "label": "Humidité cabine",
+      "label": "Booth humidity",
       "type": "analog",
       "value": 65.7,
       "unit": "%",
@@ -2382,9 +2382,9 @@
       "tag": "XI-3203",
       "station": "paint",
       "machine": "booth",
-      "machine_label": "Cabines de peinture",
+      "machine_label": "Paint booths",
       "dataset": null,
-      "label": "Taux de défauts",
+      "label": "Defect rate",
       "type": "analog",
       "value": 2.1,
       "unit": "%",
@@ -2402,9 +2402,9 @@
       "tag": "XI-3204",
       "station": "paint",
       "machine": "booth",
-      "machine_label": "Cabines de peinture",
+      "machine_label": "Paint booths",
       "dataset": null,
-      "label": "Consigne de ventilation",
+      "label": "Ventilation setpoint",
       "type": "analog",
       "value": 70,
       "unit": "%",
@@ -2422,9 +2422,9 @@
       "tag": "FT-3205",
       "station": "paint",
       "machine": "booth",
-      "machine_label": "Cabines de peinture",
+      "machine_label": "Paint booths",
       "dataset": null,
-      "label": "Vitesse d'air descendant",
+      "label": "Downdraft air speed",
       "type": "analog",
       "value": 0.45,
       "unit": "m/s",
@@ -2442,9 +2442,9 @@
       "tag": "QQI-3206",
       "station": "paint",
       "machine": "booth",
-      "machine_label": "Cabines de peinture",
+      "machine_label": "Paint booths",
       "dataset": null,
-      "label": "Encrassement des filtres (perte de charge)",
+      "label": "Filter clogging (pressure drop)",
       "type": "analog",
       "value": 120,
       "unit": "Pa",
@@ -2462,9 +2462,9 @@
       "tag": "YS-3207",
       "station": "paint",
       "machine": "booth",
-      "machine_label": "Cabines de peinture",
+      "machine_label": "Paint booths",
       "dataset": null,
-      "label": "Ventilation en marche",
+      "label": "Ventilation running",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -2481,9 +2481,9 @@
       "tag": "BS-3208",
       "station": "paint",
       "machine": "booth",
-      "machine_label": "Cabines de peinture",
+      "machine_label": "Paint booths",
       "dataset": null,
-      "label": "Détection incendie",
+      "label": "Fire detection",
       "type": "tor",
       "value": false,
       "unit": "-",
@@ -2500,9 +2500,9 @@
       "tag": "ZS-3209",
       "station": "paint",
       "machine": "booth",
-      "machine_label": "Cabines de peinture",
+      "machine_label": "Paint booths",
       "dataset": null,
-      "label": "Bols de pulvérisation actifs",
+      "label": "Spray bells active",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -2519,9 +2519,9 @@
       "tag": "TT-3301",
       "station": "paint",
       "machine": "oven",
-      "machine_label": "Four de laque et vernis",
+      "machine_label": "Basecoat and clearcoat oven",
       "dataset": null,
-      "label": "Température du four de laque et vernis",
+      "label": "Basecoat and clearcoat oven temperature",
       "type": "analog",
       "value": 140.2,
       "unit": "°C",
@@ -2539,9 +2539,9 @@
       "tag": "ST-3302",
       "station": "paint",
       "machine": "oven",
-      "machine_label": "Four de laque et vernis",
+      "machine_label": "Basecoat and clearcoat oven",
       "dataset": null,
-      "label": "Vitesse du convoyeur",
+      "label": "Conveyor speed",
       "type": "analog",
       "value": 4.5,
       "unit": "m/min",
@@ -2559,9 +2559,9 @@
       "tag": "ZS-3303",
       "station": "paint",
       "machine": "oven",
-      "machine_label": "Four de laque et vernis",
+      "machine_label": "Basecoat and clearcoat oven",
       "dataset": null,
-      "label": "Brûleur en chauffe (régulation)",
+      "label": "Burner firing (control)",
       "type": "tor",
       "value": false,
       "unit": "-",
@@ -2578,9 +2578,9 @@
       "tag": "XI-3401",
       "station": "paint",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Charge (cadence visée / capacité nominale)",
+      "label": "Load (target rate / nominal capacity)",
       "type": "analog",
       "value": 95.2,
       "unit": "%",
@@ -2598,9 +2598,9 @@
       "tag": "XI-3402",
       "station": "paint",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Santé machine",
+      "label": "Machine health",
       "type": "analog",
       "value": 100.0,
       "unit": "%",
@@ -2618,9 +2618,9 @@
       "tag": "KI-3403",
       "station": "paint",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Temps de cycle automate",
+      "label": "PLC scan time",
       "type": "analog",
       "value": 8.9,
       "unit": "ms",
@@ -2638,9 +2638,9 @@
       "tag": "XI-3404",
       "station": "paint",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Battement de vie automate",
+      "label": "PLC heartbeat",
       "type": "analog",
       "value": 9464,
       "unit": "-",
@@ -2658,9 +2658,9 @@
       "tag": "YI-3405",
       "station": "paint",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "État automate",
+      "label": "PLC state",
       "type": "enum",
       "value": "running",
       "unit": "-",
@@ -2673,16 +2673,16 @@
       "warn": null,
       "crit": null,
       "values": {
-        "running": "marche",
-        "starved": "famine",
-        "blocked": "saturé",
-        "break": "pause",
-        "stopped": "arrêt",
-        "repair": "réparation",
+        "running": "running",
+        "starved": "starved",
+        "blocked": "blocked",
+        "break": "break",
+        "stopped": "stopped",
+        "repair": "repair",
         "maintenance": "maintenance",
-        "breakdown": "casse",
-        "interlock": "verrouillage",
-        "safety": "sécurité"
+        "breakdown": "breakdown",
+        "interlock": "interlock",
+        "safety": "safety"
       }
     },
     {
@@ -2690,9 +2690,9 @@
       "tag": "XL-3406",
       "station": "paint",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Colonne lumineuse (andon)",
+      "label": "Stack light (andon)",
       "type": "enum",
       "value": "green",
       "unit": "-",
@@ -2705,10 +2705,10 @@
       "warn": null,
       "crit": null,
       "values": {
-        "green": "vert",
+        "green": "green",
         "orange": "orange",
-        "red": "rouge",
-        "blue": "bleu (pause)"
+        "red": "red",
+        "blue": "blue (break)"
       }
     },
     {
@@ -2716,9 +2716,9 @@
       "tag": "HS-3407",
       "station": "paint",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Arrêt d'urgence non déclenché",
+      "label": "Emergency stop not triggered",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -2735,9 +2735,9 @@
       "tag": "ZS-3408",
       "station": "paint",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Barrières et portes fermées",
+      "label": "Guards and doors closed",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -2754,9 +2754,9 @@
       "tag": "YS-3409",
       "station": "paint",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Poste en marche",
+      "label": "Station running",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -2773,9 +2773,9 @@
       "tag": "XA-3410",
       "station": "paint",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Défaut automate",
+      "label": "PLC fault",
       "type": "tor",
       "value": false,
       "unit": "-",
@@ -2792,9 +2792,9 @@
       "tag": "YC-3411",
       "station": "paint",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Commande de marche (sortie automate)",
+      "label": "Run command (PLC output)",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -2811,9 +2811,9 @@
       "tag": "XI-4101",
       "station": "trim",
       "machine": "assembly",
-      "machine_label": "Postes d'assemblage (faisceaux, cockpit, vitrage)",
+      "machine_label": "Assembly stations (harnesses, cockpit, glazing)",
       "dataset": null,
-      "label": "Erreurs de prélèvement (pick-to-light)",
+      "label": "Picking errors (pick-to-light)",
       "type": "analog",
       "value": 0.742,
       "unit": "/h",
@@ -2831,9 +2831,9 @@
       "tag": "XI-4102",
       "station": "trim",
       "machine": "assembly",
-      "machine_label": "Postes d'assemblage (faisceaux, cockpit, vitrage)",
+      "machine_label": "Assembly stations (harnesses, cockpit, glazing)",
       "dataset": null,
-      "label": "Opérateurs présents / prévus",
+      "label": "Operators present / planned",
       "type": "analog",
       "value": 99.9,
       "unit": "%",
@@ -2851,12 +2851,12 @@
       "tag": "QQI-4103",
       "station": "trim",
       "machine": "assembly",
-      "machine_label": "Postes d'assemblage (faisceaux, cockpit, vitrage)",
+      "machine_label": "Assembly stations (harnesses, cockpit, glazing)",
       "dataset": null,
-      "label": "Vissages réalisés (cumul)",
+      "label": "Screw runs completed (total)",
       "type": "analog",
       "value": 845240,
-      "unit": "vissages",
+      "unit": "screw runs",
       "status": "normal",
       "editable": false,
       "safety": false,
@@ -2871,9 +2871,9 @@
       "tag": "XI-4104",
       "station": "trim",
       "machine": "assembly",
-      "machine_label": "Postes d'assemblage (faisceaux, cockpit, vitrage)",
+      "machine_label": "Assembly stations (harnesses, cockpit, glazing)",
       "dataset": null,
-      "label": "Ordre de passage des véhicules",
+      "label": "Vehicle sequence",
       "type": "enum",
       "value": "plan",
       "unit": "-",
@@ -2894,9 +2894,9 @@
       "tag": "ZS-4105",
       "station": "trim",
       "machine": "assembly",
-      "machine_label": "Postes d'assemblage (faisceaux, cockpit, vitrage)",
+      "machine_label": "Assembly stations (harnesses, cockpit, glazing)",
       "dataset": null,
-      "label": "Voyant pick-to-light allumé",
+      "label": "Pick-to-light lamp on",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -2913,9 +2913,9 @@
       "tag": "KI-4201",
       "station": "trim",
       "machine": "seats",
-      "machine_label": "Approvisionnement sièges",
+      "machine_label": "Seat supply",
       "dataset": null,
-      "label": "Stock de sièges en bord de ligne",
+      "label": "Lineside seat stock",
       "type": "analog",
       "value": 35.0,
       "unit": "min",
@@ -2933,9 +2933,9 @@
       "tag": "KI-4202",
       "station": "trim",
       "machine": "seats",
-      "machine_label": "Approvisionnement sièges",
+      "machine_label": "Seat supply",
       "dataset": null,
-      "label": "Retard de livraison des sièges",
+      "label": "Seat delivery delay",
       "type": "analog",
       "value": 0.8,
       "unit": "min",
@@ -2953,9 +2953,9 @@
       "tag": "XI-4301",
       "station": "trim",
       "machine": "agv",
-      "machine_label": "AGV d'approvisionnement",
+      "machine_label": "Supply AGV",
       "dataset": null,
-      "label": "Batterie de l'AGV",
+      "label": "AGV battery",
       "type": "analog",
       "value": 78.8,
       "unit": "%",
@@ -2973,12 +2973,12 @@
       "tag": "QQI-4302",
       "station": "trim",
       "machine": "agv",
-      "machine_label": "AGV d'approvisionnement",
+      "machine_label": "Supply AGV",
       "dataset": null,
-      "label": "Tournées AGV (cumul)",
+      "label": "AGV trips (total)",
       "type": "analog",
       "value": 3122.5,
-      "unit": "tournées",
+      "unit": "trips",
       "status": "normal",
       "editable": false,
       "safety": false,
@@ -2993,9 +2993,9 @@
       "tag": "XI-4303",
       "station": "trim",
       "machine": "agv",
-      "machine_label": "AGV d'approvisionnement",
+      "machine_label": "Supply AGV",
       "dataset": null,
-      "label": "État de l'AGV d'approvisionnement",
+      "label": "Supply AGV state",
       "type": "enum",
       "value": "running",
       "unit": "-",
@@ -3008,10 +3008,10 @@
       "warn": "slow",
       "crit": "down",
       "values": {
-        "running": "en service",
-        "charging": "en charge",
-        "slow": "ralenti",
-        "down": "en panne"
+        "running": "in service",
+        "charging": "charging",
+        "slow": "slow",
+        "down": "down"
       }
     },
     {
@@ -3019,9 +3019,9 @@
       "tag": "ZS-4304",
       "station": "trim",
       "machine": "agv",
-      "machine_label": "AGV d'approvisionnement",
+      "machine_label": "Supply AGV",
       "dataset": null,
-      "label": "Obstacle détecté par l'AGV",
+      "label": "Obstacle detected by AGV",
       "type": "tor",
       "value": false,
       "unit": "-",
@@ -3038,9 +3038,9 @@
       "tag": "XI-4401",
       "station": "trim",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Charge (cadence visée / capacité nominale)",
+      "label": "Load (target rate / nominal capacity)",
       "type": "analog",
       "value": 96.8,
       "unit": "%",
@@ -3058,9 +3058,9 @@
       "tag": "XI-4402",
       "station": "trim",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Santé machine",
+      "label": "Machine health",
       "type": "analog",
       "value": 100.0,
       "unit": "%",
@@ -3078,9 +3078,9 @@
       "tag": "KI-4403",
       "station": "trim",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Temps de cycle automate",
+      "label": "PLC scan time",
       "type": "analog",
       "value": 7.9,
       "unit": "ms",
@@ -3098,9 +3098,9 @@
       "tag": "XI-4404",
       "station": "trim",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Battement de vie automate",
+      "label": "PLC heartbeat",
       "type": "analog",
       "value": 9464,
       "unit": "-",
@@ -3118,9 +3118,9 @@
       "tag": "YI-4405",
       "station": "trim",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "État automate",
+      "label": "PLC state",
       "type": "enum",
       "value": "running",
       "unit": "-",
@@ -3133,16 +3133,16 @@
       "warn": null,
       "crit": null,
       "values": {
-        "running": "marche",
-        "starved": "famine",
-        "blocked": "saturé",
-        "break": "pause",
-        "stopped": "arrêt",
-        "repair": "réparation",
+        "running": "running",
+        "starved": "starved",
+        "blocked": "blocked",
+        "break": "break",
+        "stopped": "stopped",
+        "repair": "repair",
         "maintenance": "maintenance",
-        "breakdown": "casse",
-        "interlock": "verrouillage",
-        "safety": "sécurité"
+        "breakdown": "breakdown",
+        "interlock": "interlock",
+        "safety": "safety"
       }
     },
     {
@@ -3150,9 +3150,9 @@
       "tag": "XL-4406",
       "station": "trim",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Colonne lumineuse (andon)",
+      "label": "Stack light (andon)",
       "type": "enum",
       "value": "green",
       "unit": "-",
@@ -3165,10 +3165,10 @@
       "warn": null,
       "crit": null,
       "values": {
-        "green": "vert",
+        "green": "green",
         "orange": "orange",
-        "red": "rouge",
-        "blue": "bleu (pause)"
+        "red": "red",
+        "blue": "blue (break)"
       }
     },
     {
@@ -3176,9 +3176,9 @@
       "tag": "HS-4407",
       "station": "trim",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Arrêt d'urgence non déclenché",
+      "label": "Emergency stop not triggered",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -3195,9 +3195,9 @@
       "tag": "ZS-4408",
       "station": "trim",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Barrières et portes fermées",
+      "label": "Guards and doors closed",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -3214,9 +3214,9 @@
       "tag": "YS-4409",
       "station": "trim",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Poste en marche",
+      "label": "Station running",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -3233,9 +3233,9 @@
       "tag": "XA-4410",
       "station": "trim",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Défaut automate",
+      "label": "PLC fault",
       "type": "tor",
       "value": false,
       "unit": "-",
@@ -3252,9 +3252,9 @@
       "tag": "YC-4411",
       "station": "trim",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Commande de marche (sortie automate)",
+      "label": "Run command (PLC output)",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -3271,9 +3271,9 @@
       "tag": "XI-5101",
       "station": "marry",
       "machine": "carriers",
-      "machine_label": "AGV porteurs",
+      "machine_label": "Carrier AGVs",
       "dataset": null,
-      "label": "Batterie des AGV porteurs",
+      "label": "Carrier AGV battery",
       "type": "analog",
       "value": 74.2,
       "unit": "%",
@@ -3291,9 +3291,9 @@
       "tag": "ZS-5102",
       "station": "marry",
       "machine": "carriers",
-      "machine_label": "AGV porteurs",
+      "machine_label": "Carrier AGVs",
       "dataset": null,
-      "label": "Caisse en position",
+      "label": "Body in position",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -3310,9 +3310,9 @@
       "tag": "ZS-5103",
       "station": "marry",
       "machine": "carriers",
-      "machine_label": "AGV porteurs",
+      "machine_label": "Carrier AGVs",
       "dataset": null,
-      "label": "AGV porteur en déplacement",
+      "label": "Carrier AGV moving",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -3329,9 +3329,9 @@
       "tag": "PT-5201",
       "station": "marry",
       "machine": "lift",
-      "machine_label": "Élévateur hydraulique",
+      "machine_label": "Hydraulic lift",
       "dataset": "zema_hydraulic",
-      "label": "Pression hydraulique de l'élévateur",
+      "label": "Lift hydraulic pressure",
       "type": "analog",
       "value": 161.0,
       "unit": "bar",
@@ -3349,9 +3349,9 @@
       "tag": "FT-5202",
       "station": "marry",
       "machine": "lift",
-      "machine_label": "Élévateur hydraulique",
+      "machine_label": "Hydraulic lift",
       "dataset": "zema_hydraulic",
-      "label": "Débit de la pompe hydraulique",
+      "label": "Hydraulic pump flow",
       "type": "analog",
       "value": 6.71,
       "unit": "L/min",
@@ -3369,9 +3369,9 @@
       "tag": "XI-5203",
       "station": "marry",
       "machine": "lift",
-      "machine_label": "Élévateur hydraulique",
+      "machine_label": "Hydraulic lift",
       "dataset": "zema_hydraulic",
-      "label": "Rendement de la pompe",
+      "label": "Pump efficiency",
       "type": "analog",
       "value": 59.2,
       "unit": "%",
@@ -3389,9 +3389,9 @@
       "tag": "JT-5204",
       "station": "marry",
       "machine": "lift",
-      "machine_label": "Élévateur hydraulique",
+      "machine_label": "Hydraulic lift",
       "dataset": "zema_hydraulic",
-      "label": "Puissance du moteur de pompe",
+      "label": "Pump motor power",
       "type": "analog",
       "value": 2540,
       "unit": "W",
@@ -3409,9 +3409,9 @@
       "tag": "TT-5205",
       "station": "marry",
       "machine": "lift",
-      "machine_label": "Élévateur hydraulique",
+      "machine_label": "Hydraulic lift",
       "dataset": "zema_hydraulic",
-      "label": "Température d'huile hydraulique",
+      "label": "Hydraulic oil temperature",
       "type": "analog",
       "value": 36.0,
       "unit": "°C",
@@ -3429,9 +3429,9 @@
       "tag": "XI-5206",
       "station": "marry",
       "machine": "lift",
-      "machine_label": "Élévateur hydraulique",
+      "machine_label": "Hydraulic lift",
       "dataset": "zema_hydraulic",
-      "label": "Efficacité du refroidisseur",
+      "label": "Cooler efficiency",
       "type": "analog",
       "value": 47.8,
       "unit": "%",
@@ -3449,9 +3449,9 @@
       "tag": "VT-5207",
       "station": "marry",
       "machine": "lift",
-      "machine_label": "Élévateur hydraulique",
+      "machine_label": "Hydraulic lift",
       "dataset": "zema_hydraulic",
-      "label": "Vibration de la pompe",
+      "label": "Pump vibration",
       "type": "analog",
       "value": 0.55,
       "unit": "mm/s",
@@ -3469,9 +3469,9 @@
       "tag": "ZT-5208",
       "station": "marry",
       "machine": "lift",
-      "machine_label": "Élévateur hydraulique",
+      "machine_label": "Hydraulic lift",
       "dataset": null,
-      "label": "Écart d'alignement",
+      "label": "Alignment deviation",
       "type": "analog",
       "value": 0.31,
       "unit": "mm",
@@ -3489,9 +3489,9 @@
       "tag": "QQI-5209",
       "station": "marry",
       "machine": "lift",
-      "machine_label": "Élévateur hydraulique",
+      "machine_label": "Hydraulic lift",
       "dataset": null,
-      "label": "Cycles de l'élévateur (cumul)",
+      "label": "Lift cycles (total)",
       "type": "analog",
       "value": 51210,
       "unit": "cycles",
@@ -3509,9 +3509,9 @@
       "tag": "ZS-5210",
       "station": "marry",
       "machine": "lift",
-      "machine_label": "Élévateur hydraulique",
+      "machine_label": "Hydraulic lift",
       "dataset": null,
-      "label": "Élévateur en position haute",
+      "label": "Lift in top position",
       "type": "tor",
       "value": false,
       "unit": "-",
@@ -3528,9 +3528,9 @@
       "tag": "KI-5301",
       "station": "marry",
       "machine": "screwdrivers",
-      "machine_label": "Visseuses",
+      "machine_label": "Nutrunners",
       "dataset": null,
-      "label": "Temps de cycle",
+      "label": "Cycle time",
       "type": "analog",
       "value": 60.0,
       "unit": "s",
@@ -3548,9 +3548,9 @@
       "tag": "WIT-5302",
       "station": "marry",
       "machine": "screwdrivers",
-      "machine_label": "Visseuses",
+      "machine_label": "Nutrunners",
       "dataset": null,
-      "label": "Écart de couple de serrage",
+      "label": "Tightening torque deviation",
       "type": "analog",
       "value": 0.99,
       "unit": "%",
@@ -3568,12 +3568,12 @@
       "tag": "QQI-5303",
       "station": "marry",
       "machine": "screwdrivers",
-      "machine_label": "Visseuses",
+      "machine_label": "Nutrunners",
       "dataset": null,
-      "label": "Vissages réalisés (cumul)",
+      "label": "Screw runs completed (total)",
       "type": "analog",
       "value": 409080,
-      "unit": "vissages",
+      "unit": "screw runs",
       "status": "normal",
       "editable": false,
       "safety": false,
@@ -3588,9 +3588,9 @@
       "tag": "XS-5304",
       "station": "marry",
       "machine": "screwdrivers",
-      "machine_label": "Visseuses",
+      "machine_label": "Nutrunners",
       "dataset": null,
-      "label": "Serrage conforme",
+      "label": "Tightening OK",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -3607,9 +3607,9 @@
       "tag": "KI-5401",
       "station": "marry",
       "machine": "engines",
-      "machine_label": "Approvisionnement groupes motopropulseurs",
+      "machine_label": "Powertrain supply",
       "dataset": null,
-      "label": "Stock de groupes motopropulseurs",
+      "label": "Powertrain stock",
       "type": "analog",
       "value": 50.0,
       "unit": "min",
@@ -3627,9 +3627,9 @@
       "tag": "XI-5501",
       "station": "marry",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Charge (cadence visée / capacité nominale)",
+      "label": "Load (target rate / nominal capacity)",
       "type": "analog",
       "value": 100.0,
       "unit": "%",
@@ -3647,9 +3647,9 @@
       "tag": "XI-5502",
       "station": "marry",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Santé machine",
+      "label": "Machine health",
       "type": "analog",
       "value": 100.0,
       "unit": "%",
@@ -3667,9 +3667,9 @@
       "tag": "KI-5503",
       "station": "marry",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Temps de cycle automate",
+      "label": "PLC scan time",
       "type": "analog",
       "value": 9.2,
       "unit": "ms",
@@ -3687,9 +3687,9 @@
       "tag": "XI-5504",
       "station": "marry",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Battement de vie automate",
+      "label": "PLC heartbeat",
       "type": "analog",
       "value": 9464,
       "unit": "-",
@@ -3707,9 +3707,9 @@
       "tag": "YI-5505",
       "station": "marry",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "État automate",
+      "label": "PLC state",
       "type": "enum",
       "value": "running",
       "unit": "-",
@@ -3722,16 +3722,16 @@
       "warn": null,
       "crit": null,
       "values": {
-        "running": "marche",
-        "starved": "famine",
-        "blocked": "saturé",
-        "break": "pause",
-        "stopped": "arrêt",
-        "repair": "réparation",
+        "running": "running",
+        "starved": "starved",
+        "blocked": "blocked",
+        "break": "break",
+        "stopped": "stopped",
+        "repair": "repair",
         "maintenance": "maintenance",
-        "breakdown": "casse",
-        "interlock": "verrouillage",
-        "safety": "sécurité"
+        "breakdown": "breakdown",
+        "interlock": "interlock",
+        "safety": "safety"
       }
     },
     {
@@ -3739,9 +3739,9 @@
       "tag": "XL-5506",
       "station": "marry",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Colonne lumineuse (andon)",
+      "label": "Stack light (andon)",
       "type": "enum",
       "value": "green",
       "unit": "-",
@@ -3754,10 +3754,10 @@
       "warn": null,
       "crit": null,
       "values": {
-        "green": "vert",
+        "green": "green",
         "orange": "orange",
-        "red": "rouge",
-        "blue": "bleu (pause)"
+        "red": "red",
+        "blue": "blue (break)"
       }
     },
     {
@@ -3765,9 +3765,9 @@
       "tag": "HS-5507",
       "station": "marry",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Arrêt d'urgence non déclenché",
+      "label": "Emergency stop not triggered",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -3784,9 +3784,9 @@
       "tag": "ZS-5508",
       "station": "marry",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Barrières et portes fermées",
+      "label": "Guards and doors closed",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -3803,9 +3803,9 @@
       "tag": "YS-5509",
       "station": "marry",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Poste en marche",
+      "label": "Station running",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -3822,9 +3822,9 @@
       "tag": "XA-5510",
       "station": "marry",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Défaut automate",
+      "label": "PLC fault",
       "type": "tor",
       "value": false,
       "unit": "-",
@@ -3841,9 +3841,9 @@
       "tag": "YC-5511",
       "station": "marry",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Commande de marche (sortie automate)",
+      "label": "Run command (PLC output)",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -3860,9 +3860,9 @@
       "tag": "ZT-6101",
       "station": "qc",
       "machine": "geometry",
-      "machine_label": "Contrôle géométrique",
+      "machine_label": "Geometry inspection",
       "dataset": null,
-      "label": "Écart jeu et affleurement (max vs consigne)",
+      "label": "Gap and flush deviation (max vs target)",
       "type": "analog",
       "value": 0.25,
       "unit": "mm",
@@ -3880,9 +3880,9 @@
       "tag": "XI-6201",
       "station": "qc",
       "machine": "rollers",
-      "machine_label": "Banc à rouleaux",
+      "machine_label": "Roller test bench",
       "dataset": null,
-      "label": "Échecs au banc à rouleaux",
+      "label": "Roller bench failures",
       "type": "analog",
       "value": 0.5,
       "unit": "%",
@@ -3900,9 +3900,9 @@
       "tag": "ST-6202",
       "station": "qc",
       "machine": "rollers",
-      "machine_label": "Banc à rouleaux",
+      "machine_label": "Roller test bench",
       "dataset": null,
-      "label": "Vitesse simulée au banc",
+      "label": "Simulated bench speed",
       "type": "analog",
       "value": 56.1,
       "unit": "km/h",
@@ -3920,9 +3920,9 @@
       "tag": "ZS-6203",
       "station": "qc",
       "machine": "rollers",
-      "machine_label": "Banc à rouleaux",
+      "machine_label": "Roller test bench",
       "dataset": null,
-      "label": "Banc à rouleaux en rotation",
+      "label": "Roller bench spinning",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -3939,9 +3939,9 @@
       "tag": "XI-6301",
       "station": "qc",
       "machine": "leak",
-      "machine_label": "Test d'étanchéité",
+      "machine_label": "Leak test",
       "dataset": null,
-      "label": "Échecs au test d'étanchéité",
+      "label": "Leak test failures",
       "type": "analog",
       "value": 0.8,
       "unit": "%",
@@ -3959,9 +3959,9 @@
       "tag": "XS-6302",
       "station": "qc",
       "machine": "leak",
-      "machine_label": "Test d'étanchéité",
+      "machine_label": "Leak test",
       "dataset": null,
-      "label": "Dernier test d'étanchéité conforme",
+      "label": "Last leak test passed",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -3978,9 +3978,9 @@
       "tag": "ZS-6303",
       "station": "qc",
       "machine": "leak",
-      "machine_label": "Test d'étanchéité",
+      "machine_label": "Leak test",
       "dataset": null,
-      "label": "Rampe d'aspersion active",
+      "label": "Spray ramp active",
       "type": "tor",
       "value": false,
       "unit": "-",
@@ -3997,9 +3997,9 @@
       "tag": "XI-6401",
       "station": "qc",
       "machine": "rework",
-      "machine_label": "Retouches",
+      "machine_label": "Rework",
       "dataset": null,
-      "label": "Taux de conformité au premier passage",
+      "label": "First pass yield",
       "type": "analog",
       "value": 96.5,
       "unit": "%",
@@ -4017,12 +4017,12 @@
       "tag": "XI-6402",
       "station": "qc",
       "machine": "rework",
-      "machine_label": "Retouches",
+      "machine_label": "Rework",
       "dataset": null,
-      "label": "File de retouches",
+      "label": "Rework queue",
       "type": "analog",
       "value": 3.0,
-      "unit": "véh",
+      "unit": "veh",
       "status": "normal",
       "editable": false,
       "safety": false,
@@ -4037,9 +4037,9 @@
       "tag": "XI-6403",
       "station": "qc",
       "machine": "rework",
-      "machine_label": "Retouches",
+      "machine_label": "Rework",
       "dataset": null,
-      "label": "Niveau de contrôle",
+      "label": "Inspection level",
       "type": "enum",
       "value": "normal",
       "unit": "-",
@@ -4053,7 +4053,7 @@
       "crit": null,
       "values": {
         "normal": "normal",
-        "reinforced": "renforcé"
+        "reinforced": "reinforced"
       }
     },
     {
@@ -4061,9 +4061,9 @@
       "tag": "XI-6501",
       "station": "qc",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Charge (cadence visée / capacité nominale)",
+      "label": "Load (target rate / nominal capacity)",
       "type": "analog",
       "value": 90.9,
       "unit": "%",
@@ -4081,9 +4081,9 @@
       "tag": "XI-6502",
       "station": "qc",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Santé machine",
+      "label": "Machine health",
       "type": "analog",
       "value": 100.0,
       "unit": "%",
@@ -4101,9 +4101,9 @@
       "tag": "KI-6503",
       "station": "qc",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Temps de cycle automate",
+      "label": "PLC scan time",
       "type": "analog",
       "value": 8.7,
       "unit": "ms",
@@ -4121,9 +4121,9 @@
       "tag": "XI-6504",
       "station": "qc",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Battement de vie automate",
+      "label": "PLC heartbeat",
       "type": "analog",
       "value": 9464,
       "unit": "-",
@@ -4141,9 +4141,9 @@
       "tag": "YI-6505",
       "station": "qc",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "État automate",
+      "label": "PLC state",
       "type": "enum",
       "value": "running",
       "unit": "-",
@@ -4156,16 +4156,16 @@
       "warn": null,
       "crit": null,
       "values": {
-        "running": "marche",
-        "starved": "famine",
-        "blocked": "saturé",
-        "break": "pause",
-        "stopped": "arrêt",
-        "repair": "réparation",
+        "running": "running",
+        "starved": "starved",
+        "blocked": "blocked",
+        "break": "break",
+        "stopped": "stopped",
+        "repair": "repair",
         "maintenance": "maintenance",
-        "breakdown": "casse",
-        "interlock": "verrouillage",
-        "safety": "sécurité"
+        "breakdown": "breakdown",
+        "interlock": "interlock",
+        "safety": "safety"
       }
     },
     {
@@ -4173,9 +4173,9 @@
       "tag": "XL-6506",
       "station": "qc",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Colonne lumineuse (andon)",
+      "label": "Stack light (andon)",
       "type": "enum",
       "value": "green",
       "unit": "-",
@@ -4188,10 +4188,10 @@
       "warn": null,
       "crit": null,
       "values": {
-        "green": "vert",
+        "green": "green",
         "orange": "orange",
-        "red": "rouge",
-        "blue": "bleu (pause)"
+        "red": "red",
+        "blue": "blue (break)"
       }
     },
     {
@@ -4199,9 +4199,9 @@
       "tag": "HS-6507",
       "station": "qc",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Arrêt d'urgence non déclenché",
+      "label": "Emergency stop not triggered",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -4218,9 +4218,9 @@
       "tag": "ZS-6508",
       "station": "qc",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Barrières et portes fermées",
+      "label": "Guards and doors closed",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -4237,9 +4237,9 @@
       "tag": "YS-6509",
       "station": "qc",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Poste en marche",
+      "label": "Station running",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -4256,9 +4256,9 @@
       "tag": "XA-6510",
       "station": "qc",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Défaut automate",
+      "label": "PLC fault",
       "type": "tor",
       "value": false,
       "unit": "-",
@@ -4275,9 +4275,9 @@
       "tag": "YC-6511",
       "station": "qc",
       "machine": "plc",
-      "machine_label": "Automate du poste",
+      "machine_label": "Station PLC",
       "dataset": null,
-      "label": "Commande de marche (sortie automate)",
+      "label": "Run command (PLC output)",
       "type": "tor",
       "value": true,
       "unit": "-",
@@ -4297,20 +4297,30 @@
       "raised_at_min": 10,
       "station": "weld",
       "severity": "warning",
-      "title": "Refroidissement insuffisant",
+      "title": "Insufficient cooling",
       "variables": [
         "weld.flow_ok",
         "weld.tip_temp",
         "weld.water_flow"
       ],
-      "owner_role": "Astreinte maintenance",
+      "owner_role": "Maintenance on-call",
       "handling": "human_approval",
       "status": "open",
       "escalate_after_min": 10,
       "escalated": false,
-      "resolved_at_min": null
+      "resolved_at_min": null,
+      "acknowledged": false,
+      "acked_by": null,
+      "acked_at_min": null,
+      "state": "active_unack"
     }
   ],
+  "alarm_counts": {
+    "active": 1,
+    "unacknowledged": 1,
+    "returned_unacknowledged": 0,
+    "critical_active": 0
+  },
   "context": {
     "technicians_available": 1,
     "technician_eta_min": 10,
@@ -4318,11 +4328,11 @@
       "cooling_hose_kit": 2
     },
     "on_call": {
-      "role": "Astreinte maintenance",
+      "role": "Maintenance on-call",
       "channel": "telephone",
       "response_delay_min": 5
     },
-    "escalation_role": "Astreinte maintenance",
+    "escalation_role": "Maintenance on-call",
     "escalation_level": 0,
     "escalation_delay_min": 10,
     "scheduled_interventions": [],
@@ -4332,11 +4342,11 @@
   "agent": {
     "step": "awaiting_approval",
     "diagnosis": {
-      "root_cause": "Circuit de refroidissement partiellement bouché",
+      "root_cause": "Cooling circuit partially clogged",
       "confidence": 0.85,
       "evidence": [
-        "weld.water_flow en baisse : 8,0 -> 4,8 L/min",
-        "weld.water_in_temp stable à 20 °C : le groupe froid n'est pas en cause"
+        "weld.water_flow dropping: 8.0 -> 4.8 L/min",
+        "weld.water_in_temp stable at 20 °C: the chiller is not the cause"
       ],
       "at_min": 10
     },
@@ -4345,18 +4355,18 @@
       {
         "min": 10,
         "step": "observe",
-        "text": "Débit 4,8 L/min, pince 71 °C, eau en entrée 20 °C"
+        "text": "Flow 4.8 L/min, gun 71 °C, inlet water 20 °C"
       },
       {
         "min": 10,
         "step": "simulate",
-        "text": "3 options comparées par le moteur"
+        "text": "3 options compared by the engine"
       }
     ],
     "options": [
       {
         "id": "A",
-        "label": "Arrêt immédiat et réparation (40 min)",
+        "label": "Immediate stop and repair (40 min)",
         "actions": [
           {
             "type": "schedule_repair",
@@ -4371,12 +4381,12 @@
         "total_cost_eur": 30000,
         "net_eur": -30000,
         "risk": "low",
-        "risk_label": "Faible",
+        "risk_label": "Low",
         "breakdowns": []
       },
       {
         "id": "B",
-        "label": "Ferrage à 45 véh/h puis réparation de 15 min pendant la pause",
+        "label": "Body in white at 45 veh/h, then 15 min repair during the break",
         "actions": [
           {
             "type": "set_capacity",
@@ -4397,12 +4407,12 @@
         "total_cost_eur": 4000,
         "net_eur": -4000,
         "risk": "medium",
-        "risk_label": "Surveillance requise",
+        "risk_label": "Monitoring required",
         "breakdowns": []
       },
       {
         "id": "C",
-        "label": "Ne rien faire",
+        "label": "Do nothing",
         "actions": [],
         "delta_veh": -40.0,
         "vehicles_lost": 40.0,
@@ -4410,7 +4420,7 @@
         "total_cost_eur": 120000,
         "net_eur": -120000,
         "risk": "failure",
-        "risk_label": "Casse certaine dans ce scénario",
+        "risk_label": "Breakdown certain in this scenario",
         "breakdowns": [
           {
             "station": "weld",
@@ -4425,7 +4435,7 @@
       "kind": "trend",
       "variable": "weld.bad_spots",
       "station": "weld",
-      "label": "Taux de points non conformes",
+      "label": "Non-conforming weld rate",
       "level": "warning",
       "value": 1.6,
       "threshold": 2,
@@ -4433,13 +4443,13 @@
       "slope_per_min": 0.1543,
       "eta_min": 2.6,
       "at_min": 13,
-      "text": "weld.bad_spots (Taux de points non conformes) atteindrait le seuil d'alerte 2 % dans ~3 min (valeur 1.6, pente +0.15/min)."
+      "text": "Non-conforming weld rate (weld.bad_spots) would reach the warning threshold 2 % in ~3 min (value 1.6, slope +0.15/min)."
     },
     {
       "kind": "trend",
       "variable": "weld.water_out_temp",
       "station": "weld",
-      "label": "Température d'eau en sortie",
+      "label": "Outlet water temperature",
       "level": "warning",
       "value": 28.3,
       "threshold": 30,
@@ -4447,13 +4457,13 @@
       "slope_per_min": 0.3743,
       "eta_min": 4.5,
       "at_min": 15,
-      "text": "weld.water_out_temp (Température d'eau en sortie) atteindrait le seuil d'alerte 30 °C dans ~5 min (valeur 28.3, pente +0.37/min)."
+      "text": "Outlet water temperature (weld.water_out_temp) would reach the warning threshold 30 °C in ~5 min (value 28.3, slope +0.37/min)."
     },
     {
       "kind": "trend",
       "variable": "weld.tip_temp",
       "station": "weld",
-      "label": "Température de pince",
+      "label": "Gun temperature",
       "level": "critical",
       "value": 71.0,
       "threshold": 85,
@@ -4461,13 +4471,13 @@
       "slope_per_min": 3.0,
       "eta_min": 4.7,
       "at_min": 15,
-      "text": "weld.tip_temp (Température de pince) atteindrait le seuil critique 85 °C dans ~5 min (valeur 71, pente +3.00/min)."
+      "text": "Gun temperature (weld.tip_temp) would reach the critical threshold 85 °C in ~5 min (value 71, slope +3.00/min)."
     },
     {
       "kind": "trend",
       "variable": "weld.water_flow",
       "station": "weld",
-      "label": "Débit d'eau de refroidissement",
+      "label": "Cooling water flow",
       "level": "critical",
       "value": 4.8,
       "threshold": 3,
@@ -4475,19 +4485,19 @@
       "slope_per_min": -0.2743,
       "eta_min": 6.6,
       "at_min": 17,
-      "text": "weld.water_flow (Débit d'eau de refroidissement) atteindrait le seuil critique 3 L/min dans ~7 min (valeur 4.8, pente -0.27/min)."
+      "text": "Cooling water flow (weld.water_flow) would reach the critical threshold 3 L/min in ~7 min (value 4.8, slope -0.27/min)."
     }
   ],
   "faults": [],
   "datasets": [
     {
       "id": "zema_hydraulic",
-      "label": "Banc hydraulique ZeMA, université de la Sarre (UCI Machine Learning Repository)",
+      "label": "ZeMA hydraulic test rig, Saarland University (UCI Machine Learning Repository)",
       "short": "ZeMA / UCI",
       "license": "CC BY 4.0",
       "citation": "N. Helwig, E. Pignanelli, A. Schütze, « Condition Monitoring of a Complex Hydraulic System Using Multivariate Statistics », I2MTC 2015 ; UCI, DOI 10.24432/C5CW21",
       "url": "https://archive.ics.uci.edu/dataset/447/condition+monitoring+of+hydraulic+systems",
-      "note": "Signaux réels d'une centrale hydraulique d'essai (cycles de charge de 60 s) rejoués sur l'élévateur du mariage : 1 cycle réel = 1 minute simulée. Les niveaux de dégradation ont été réglés sur le banc d'essai ; leur enchaînement (~35 à 50 min jusqu'à la casse) est accéléré pour la démonstration. Le ralentissement du poste suit le débit réel de la pompe (vitesse du vérin proportionnelle au débit). Les seuils d'alarme sont calibrés sur ces mesures. Équipement comparable, pas l'élévateur d'une usine automobile précise.",
+      "note": "Real signals from a hydraulic test rig (60 s load cycles) replayed on the marriage lift: 1 real cycle = 1 simulated minute. Degradation levels were set on the test rig; their sequence (~35 to 50 min until breakdown) is accelerated for the demo. The station slowdown follows the real pump flow (cylinder speed proportional to flow). Alarm thresholds are calibrated on these measurements. Comparable equipment, not the lift of a specific car plant.",
       "station": "marry",
       "machine": "lift",
       "variables": {
@@ -4502,29 +4512,29 @@
       "available": true,
       "sequences": {
         "healthy": {
-          "label": "Fonctionnement nominal",
+          "label": "Normal operation",
           "cycles": 21,
           "signature": null
         },
         "pump_leakage": {
-          "label": "Fuite interne de la pompe",
+          "label": "Internal pump leakage",
           "cycles": 34,
-          "signature": "débit et rendement en baisse, puissance moteur en hausse"
+          "signature": "flow and efficiency down, motor power up"
         },
         "cooler": {
-          "label": "Défaillance du refroidisseur",
+          "label": "Cooler failure",
           "cycles": 36,
-          "signature": "huile qui chauffe, refroidissement effondré, vibration en hausse"
+          "signature": "oil heating up, cooling collapsed, vibration up"
         },
         "valve": {
-          "label": "Usure de la valve de commande",
+          "label": "Control valve wear",
           "cycles": 42,
-          "signature": "signature faible sur les moyennes (dynamique de commutation)"
+          "signature": "weak signature on averages (switching dynamics)"
         },
         "accumulator": {
-          "label": "Perte de pression de l'accumulateur",
+          "label": "Accumulator pressure loss",
           "cycles": 48,
-          "signature": "signature faible sur les moyennes (amortissement des pics)"
+          "signature": "weak signature on averages (peak damping)"
         }
       },
       "current_sequence": "healthy",
@@ -4535,7 +4545,7 @@
   "pending_action": {
     "id": "act-001",
     "option_id": "B",
-    "label": "Ferrage à 45 véh/h puis réparation de 15 min pendant la pause",
+    "label": "Body in white at 45 veh/h, then 15 min repair during the break",
     "actions": [
       {
         "type": "set_capacity",
@@ -4555,7 +4565,7 @@
     "created_at_min": 10,
     "decided_at_min": null,
     "decided_by": null,
-    "rationale": "0 véhicule perdu pour 4 000 €, réparation pendant la pause",
+    "rationale": "0 vehicles lost for €4,000, repair during the break",
     "reason": null,
     "guardrails": [
       {
@@ -4579,7 +4589,7 @@
       "total_cost_eur": 4000,
       "net_eur": -4000,
       "risk": "medium",
-      "risk_label": "Surveillance requise",
+      "risk_label": "Monitoring required",
       "breakdowns": [],
       "guardrail_triggers": []
     }
@@ -4588,7 +4598,7 @@
     {
       "id": "act-001",
       "option_id": "B",
-      "label": "Ferrage à 45 véh/h puis réparation de 15 min pendant la pause",
+      "label": "Body in white at 45 veh/h, then 15 min repair during the break",
       "actions": [
         {
           "type": "set_capacity",
@@ -4608,7 +4618,7 @@
       "created_at_min": 10,
       "decided_at_min": null,
       "decided_by": null,
-      "rationale": "0 véhicule perdu pour 4 000 €, réparation pendant la pause",
+      "rationale": "0 vehicles lost for €4,000, repair during the break",
       "reason": null,
       "guardrails": [
         {
@@ -4632,7 +4642,7 @@
         "total_cost_eur": 4000,
         "net_eur": -4000,
         "risk": "medium",
-        "risk_label": "Surveillance requise",
+        "risk_label": "Monitoring required",
         "breakdowns": [],
         "guardrail_triggers": []
       }
@@ -4642,7 +4652,7 @@
     {
       "min": 10,
       "author": "agent",
-      "text": "Alerte ferrage : débit 4,8 L/min, pince 71 °C. Cause probable : circuit bouché. Je recommande B (0 véhicule perdu, 4 000 €). Casse estimée dans 30 min sans action."
+      "text": "Body-in-white alert: flow 4.8 L/min, gun 71 °C. Probable cause: clogged circuit. I recommend B (0 vehicles lost, €4,000). Breakdown expected in 30 min without action."
     }
   ],
   "events": [
@@ -4650,7 +4660,7 @@
       "seq": 1,
       "min": 0,
       "type": "scenario_injected",
-      "text": "Injection : Usure du circuit de refroidissement du robot de ferrage.",
+      "text": "Injected: Body-in-white robot cooling circuit wear.",
       "notify": false,
       "scenario": "wear"
     },
@@ -4658,7 +4668,7 @@
       "seq": 2,
       "min": 5,
       "type": "early_warning",
-      "text": "Prévision : weld.water_flow (Débit d'eau de refroidissement) atteindrait le seuil d'alerte 5 L/min dans ~3 min (valeur 6.2, pente -0.35/min).",
+      "text": "Forecast: Cooling water flow (weld.water_flow) would reach the warning threshold 5 L/min in ~3 min (value 6.2, slope -0.35/min).",
       "notify": true,
       "variable": "weld.water_flow",
       "level": "warning",
@@ -4670,7 +4680,7 @@
       "seq": 3,
       "min": 5,
       "type": "early_warning",
-      "text": "Prévision : weld.tip_temp (Température de pince) atteindrait le seuil d'alerte 70 °C dans ~6 min (valeur 56, pente +2.20/min).",
+      "text": "Forecast: Gun temperature (weld.tip_temp) would reach the warning threshold 70 °C in ~6 min (value 56, slope +2.20/min).",
       "notify": true,
       "variable": "weld.tip_temp",
       "level": "warning",
@@ -4682,7 +4692,7 @@
       "seq": 4,
       "min": 6,
       "type": "early_warning",
-      "text": "Prévision : weld.water_out_temp (Température d'eau en sortie) atteindrait le seuil d'alerte 30 °C dans ~12 min (valeur 26.7, pente +0.28/min).",
+      "text": "Forecast: Outlet water temperature (weld.water_out_temp) would reach the warning threshold 30 °C in ~12 min (value 26.7, slope +0.28/min).",
       "notify": false,
       "variable": "weld.water_out_temp",
       "level": "warning",
@@ -4694,7 +4704,7 @@
       "seq": 5,
       "min": 6,
       "type": "early_warning",
-      "text": "Prévision : weld.bad_spots (Taux de points non conformes) atteindrait le seuil d'alerte 2 % dans ~13 min (valeur 1, pente +0.07/min).",
+      "text": "Forecast: Non-conforming weld rate (weld.bad_spots) would reach the warning threshold 2 % in ~13 min (value 1, slope +0.07/min).",
       "notify": false,
       "variable": "weld.bad_spots",
       "level": "warning",
@@ -4706,7 +4716,7 @@
       "seq": 6,
       "min": 10,
       "type": "alarm_raised",
-      "text": "Alarme warning : Refroidissement insuffisant (weld.tip_temp = 71 °C, weld.water_flow = 4.8 L/min, weld.flow_ok = False).",
+      "text": "Warning alarm: Insufficient cooling (Gun temperature = 71 °C, Cooling water flow = 4.8 L/min, Water flow switch OK = no).",
       "notify": true,
       "alarm_id": "al-001",
       "severity": "warning"
@@ -4715,7 +4725,7 @@
       "seq": 7,
       "min": 10,
       "type": "early_warning",
-      "text": "Prévision : weld.tip_temp (Température de pince) atteindrait le seuil critique 85 °C dans ~5 min (valeur 71, pente +3.00/min).",
+      "text": "Forecast: Gun temperature (weld.tip_temp) would reach the critical threshold 85 °C in ~5 min (value 71, slope +3.00/min).",
       "notify": false,
       "variable": "weld.tip_temp",
       "level": "critical",
@@ -4727,7 +4737,7 @@
       "seq": 8,
       "min": 10,
       "type": "early_warning",
-      "text": "Prévision : weld.water_flow (Débit d'eau de refroidissement) atteindrait le seuil critique 3 L/min dans ~7 min (valeur 4.8, pente -0.27/min).",
+      "text": "Forecast: Cooling water flow (weld.water_flow) would reach the critical threshold 3 L/min in ~7 min (value 4.8, slope -0.27/min).",
       "notify": false,
       "variable": "weld.water_flow",
       "level": "critical",
@@ -4739,7 +4749,7 @@
       "seq": 9,
       "min": 10,
       "type": "agent_trace",
-      "text": "Débit 4,8 L/min, pince 71 °C, eau en entrée 20 °C",
+      "text": "Flow 4.8 L/min, gun 71 °C, inlet water 20 °C",
       "notify": false,
       "step": "observe"
     },
@@ -4747,7 +4757,7 @@
       "seq": 10,
       "min": 10,
       "type": "agent_diagnosis",
-      "text": "Diagnostic : Circuit de refroidissement partiellement bouché (confiance 85 %). Preuves : weld.water_flow en baisse : 8,0 -> 4,8 L/min ; weld.water_in_temp stable à 20 °C : le groupe froid n'est pas en cause.",
+      "text": "Diagnosis: Cooling circuit partially clogged (confidence 85 %). Evidence: weld.water_flow dropping: 8.0 -> 4.8 L/min; weld.water_in_temp stable at 20 °C: the chiller is not the cause.",
       "notify": false,
       "step": "diagnose"
     },
@@ -4755,7 +4765,7 @@
       "seq": 11,
       "min": 10,
       "type": "agent_trace",
-      "text": "3 options comparées par le moteur",
+      "text": "3 options compared by the engine",
       "notify": false,
       "step": "simulate"
     },
@@ -4763,7 +4773,7 @@
       "seq": 12,
       "min": 10,
       "type": "approval_requested",
-      "text": "Action act-001 en attente de validation humaine : Ferrage à 45 véh/h puis réparation de 15 min pendant la pause.",
+      "text": "Action act-001 awaiting human approval: Body in white at 45 veh/h, then 15 min repair during the break.",
       "notify": false,
       "action_id": "act-001"
     },
@@ -4771,7 +4781,7 @@
       "seq": 13,
       "min": 10,
       "type": "chat",
-      "text": "Alerte ferrage : débit 4,8 L/min, pince 71 °C. Cause probable : circuit bouché. Je recommande B (0 véhicule perdu, 4 000 €). Casse estimée dans 30 min sans action.",
+      "text": "Body-in-white alert: flow 4.8 L/min, gun 71 °C. Probable cause: clogged circuit. I recommend B (0 vehicles lost, €4,000). Breakdown expected in 30 min without action.",
       "notify": false,
       "author": "agent"
     }
@@ -5102,47 +5112,47 @@
     "stamp.strokes": [
       {
         "min": 0,
-        "value": 12.0
+        "value": 12.024
       },
       {
         "min": 1,
-        "value": 12.0
+        "value": 11.98
       },
       {
         "min": 2,
-        "value": 11.9
+        "value": 11.878
       },
       {
         "min": 3,
-        "value": 12.0
+        "value": 11.966
       },
       {
         "min": 4,
-        "value": 12.1
+        "value": 12.091
       },
       {
         "min": 5,
-        "value": 12.0
+        "value": 12.046
       },
       {
         "min": 6,
-        "value": 12.1
+        "value": 12.096
       },
       {
         "min": 7,
-        "value": 12.0
+        "value": 11.993
       },
       {
         "min": 8,
-        "value": 12.2
+        "value": 12.24
       },
       {
         "min": 9,
-        "value": 12.0
+        "value": 11.973
       },
       {
         "min": 10,
-        "value": 11.8
+        "value": 11.846
       }
     ],
     "stamp.cushion_bar": [

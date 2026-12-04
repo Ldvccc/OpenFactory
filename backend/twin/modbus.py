@@ -36,12 +36,12 @@ def build_map(cfg: dict) -> dict:
     units: dict = {}
     for i, sid in enumerate(line_mod.station_order(cfg), start=1):
         mine = [d for d in defs.values() if d["station"] == sid]
-        coils = [("run_cmd", "Commande de marche"), ("fault", "Défaut automate")] + \
-                [(f"andon_{c}", f"Andon {c}") for c in ANDON] + [("interlock", "Verrouillage actif")]
-        hr = [("throughput_vph", "Débit", "véh/h"), ("capacity_vph", "Capacité nominale", "véh/h"),
-              ("effective_capacity_vph", "Capacité disponible", "véh/h"),
-              ("buffer_out_veh", "Tampon de sortie", "véh"), ("flow_state", "Flux (0 marche, 1 famine, "
-              "2 saturé, 3 arrêt, 4 pause)", "-"), ("damage", "Usure (0-1)", "-")]
+        coils = [("run_cmd", "Run command"), ("fault", "PLC fault")] + \
+                [(f"andon_{c}", f"Andon {c}") for c in ANDON] + [("interlock", "Interlock active")]
+        hr = [("throughput_vph", "Throughput", "veh/h"), ("capacity_vph", "Nominal capacity", "veh/h"),
+              ("effective_capacity_vph", "Available capacity", "veh/h"),
+              ("buffer_out_veh", "Output buffer", "veh"), ("flow_state", "Flow (0 running, 1 starved, "
+              "2 blocked, 3 stopped, 4 break)", "-"), ("damage", "Wear (0-1)", "-")]
         enums = [d for d in mine if d["type"] == "enum"]
         units[i] = {
             "station": sid,
@@ -56,12 +56,12 @@ def build_map(cfg: dict) -> dict:
                                    "type": "float32", "codes": {k: c for c, k in enumerate(d.get("values", {}))}}
                                   for a, d in enumerate(enums)],
         }
-    line_fields = [("sim_minute", "Minute simulée", "min"), ("target_rate_vph", "Cadence visée", "véh/h"),
-                   ("throughput_vph", "Sortie usine", "véh/h"), ("vehicles_produced", "Véhicules produits", "véh"),
-                   ("reference_veh", "Référence", "véh"), ("delta_veh", "Écart", "véh"),
-                   ("extra_costs_eur", "Coûts supplémentaires", "€"), ("target_increase_pct", "Augmentation", "%"),
-                   ("on_break", "Pause équipe (0/1)", "-"), ("paused", "Horloge en pause (0/1)", "-"),
-                   ("open_alarms", "Alarmes ouvertes", "-")]
+    line_fields = [("sim_minute", "Simulated minute", "min"), ("target_rate_vph", "Target rate", "veh/h"),
+                   ("throughput_vph", "Plant output", "veh/h"), ("vehicles_produced", "Vehicles produced", "veh"),
+                   ("reference_veh", "Reference", "veh"), ("delta_veh", "Gap", "veh"),
+                   ("extra_costs_eur", "Extra costs", "€"), ("target_increase_pct", "Increase", "%"),
+                   ("on_break", "Shift break (0/1)", "-"), ("paused", "Clock paused (0/1)", "-"),
+                   ("open_alarms", "Open alarms", "-")]
     unit_id = cfg.get("plc", {}).get("modbus", {}).get("line_unit_id", 100)
     units[unit_id] = {"station": None, "holding_registers": [
         {"address": 2 * a, "name": n, "label": lab, "unit": u, "type": "float32"} for a, (n, lab, u) in enumerate(line_fields)]}

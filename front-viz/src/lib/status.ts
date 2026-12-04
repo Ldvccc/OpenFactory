@@ -21,57 +21,57 @@ export const VISUAL_COLOR: Record<VisualStatus, string> = {
 };
 
 export const VISUAL_LEGEND: { status: VisualStatus; label: string }[] = [
-  { status: "ok", label: "Fonctionnement normal" },
-  { status: "warning", label: "Ralentissement / alerte" },
-  { status: "fault", label: "Panne / anomalie" },
-  { status: "stopped", label: "Arrêt / indisponible" },
+  { status: "ok", label: "Normal operation" },
+  { status: "warning", label: "Slowdown / warning" },
+  { status: "fault", label: "Fault / anomaly" },
+  { status: "stopped", label: "Stopped / unavailable" },
 ];
 
 export function stationVisual(stationId: string, state: LiveTwinState | null): StationVisual {
-  if (!state) return { status: "stopped", label: "Connexion…", reason: "état du jumeau pas encore reçu" };
+  if (!state) return { status: "stopped", label: "Connecting…", reason: "twin state not received yet" };
 
   const live = state.stations[stationId];
   if (!live) {
-    return { status: "stopped", label: "Non mesuré", reason: "le jumeau n'expose pas ce poste" };
+    return { status: "stopped", label: "Not measured", reason: "the twin does not expose this station" };
   }
   if (state.paused) {
     return state.clock?.onBreak
-      ? { status: "stopped", label: "Pause équipe", reason: "pause de l'équipe : production arrêtée" }
-      : { status: "stopped", label: "Pause", reason: "simulation en pause" };
+      ? { status: "stopped", label: "Shift break", reason: "shift break: production stopped" }
+      : { status: "stopped", label: "Paused", reason: "simulation paused" };
   }
 
   switch (live.status) {
     case "warning": {
       const name = (id: string | null | undefined) => STATIONS.find((s) => s.id === id)?.name ?? id ?? "";
       if (live.starvedBy) {
-        return { status: "warning", label: "Famine", reason: `plus de pièces : ${name(live.starvedBy)} est à l'arrêt en amont` };
+        return { status: "warning", label: "Starved", reason: `no more parts: ${name(live.starvedBy)} is stopped upstream` };
       }
       if (live.blockedBy) {
-        return { status: "warning", label: "Bloqué", reason: `tampon de sortie plein : ${name(live.blockedBy)} est à l'arrêt en aval` };
+        return { status: "warning", label: "Blocked", reason: `output buffer full: ${name(live.blockedBy)} is stopped downstream` };
       }
       return {
         status: "warning",
-        label: live.rawStatus === "degraded" ? "Ralenti" : live.rawStatus === "starved" ? "Famine" : "Alerte",
+        label: live.rawStatus === "degraded" ? "Slowed" : live.rawStatus === "starved" ? "Starved" : "Warning",
         reason: live.rawStatus === "blocked" ? "tampon aval plein" : null,
       };
     }
     case "critical":
       // Verrouillage de l'automate (signal terrain) ou défaut de sécurité : poste coupé.
-      if (live.rawStatus === "safety") return { status: "fault", label: "Défaut sécurité", reason: live.interlock?.labels.join(", ") ?? null };
-      if (live.rawStatus === "interlock") return { status: "fault", label: "Verrouillé", reason: live.interlock?.labels.join(", ") ?? null };
-      return { status: "fault", label: "Bloqué", reason: null };
+      if (live.rawStatus === "safety") return { status: "fault", label: "Safety fault", reason: live.interlock?.labels.join(", ") ?? null };
+      if (live.rawStatus === "interlock") return { status: "fault", label: "Interlocked", reason: live.interlock?.labels.join(", ") ?? null };
+      return { status: "fault", label: "Blocked", reason: null };
     case "down": {
       // Arrêt volontaire (réparation, maintenance, arrêt décidé) ≠ panne non traitée.
-      const planned: Record<string, string> = { repair: "Réparation", maintenance: "Maintenance", stopped: "Arrêt demandé" };
+      const planned: Record<string, string> = { repair: "Repair", maintenance: "Maintenance", stopped: "Stop requested" };
       if (planned[live.rawStatus]) {
-        return { status: "stopped", label: planned[live.rawStatus], reason: "intervention validée en cours" };
+        return { status: "stopped", label: planned[live.rawStatus], reason: "approved intervention in progress" };
       }
       const underIntervention = state.incidents.some(
         (i) => i.status === "mitigating" && incidentStationId(i) === stationId,
       );
       return underIntervention
-        ? { status: "stopped", label: "Arrêt (intervention)", reason: "action corrective en cours" }
-        : { status: "fault", label: "En panne", reason: live.rawStatus === "breakdown" ? "casse machine" : null };
+        ? { status: "stopped", label: "Stopped (intervention)", reason: "corrective action in progress" }
+        : { status: "fault", label: "Down", reason: live.rawStatus === "breakdown" ? "machine breakdown" : null };
     }
     default:
       return { status: "ok", label: "Normal", reason: null };
@@ -80,33 +80,33 @@ export function stationVisual(stationId: string, state: LiveTwinState | null): S
 
 export const INCIDENT_LABEL: Record<string, string> = {
   // Types d'alarme du jumeau v1
-  process: "Dérive process",
-  breakdown: "Casse machine",
-  interlock: "Verrouillage automate",
-  request: "Demande de cadence",
-  forecast: "Pré-alerte (prévision)",
+  process: "Process drift",
+  breakdown: "Machine breakdown",
+  interlock: "PLC interlock",
+  request: "Rate request",
+  forecast: "Early warning (forecast)",
   // Anciens types (starter)
-  robot_failure: "Panne robot",
-  stock_out: "Rupture de stock",
-  quality_drift: "Dérive qualité",
+  robot_failure: "Robot failure",
+  stock_out: "Stock-out",
+  quality_drift: "Quality drift",
 };
 
 export const INCIDENT_STATUS_LABEL: Record<string, string> = {
-  open: "Ouvert",
-  mitigating: "Action en cours",
-  resolved: "Résolu",
+  open: "Open",
+  mitigating: "Action in progress",
+  resolved: "Resolved",
 };
 
 export const DECISION_STATUS_LABEL: Record<string, string> = {
-  pending_approval: "En attente de validation",
-  applied_auto: "Appliquée automatiquement (risque faible)",
-  approved: "Validée",
-  rejected: "Refusée",
-  superseded: "Remplacée par une nouvelle proposition",
+  pending_approval: "Awaiting approval",
+  applied_auto: "Applied automatically (low risk)",
+  approved: "Approved",
+  rejected: "Rejected",
+  superseded: "Superseded by a new proposal",
 };
 
-export const RISK_LABEL: Record<string, string> = { low: "Faible", medium: "Moyen (surveillance)", high: "Élevé", failure: "Casse certaine" };
+export const RISK_LABEL: Record<string, string> = { low: "Low", medium: "Medium (monitor)", high: "High", failure: "Breakdown certain" };
 
 export function formatEuro(n: number): string {
-  return `${Math.round(n).toLocaleString("fr-FR")} €`;
+  return `€${Math.round(n).toLocaleString("en-GB")}`;
 }

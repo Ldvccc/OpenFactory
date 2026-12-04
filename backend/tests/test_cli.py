@@ -31,12 +31,12 @@ def test_full_wear_flow(cli):
     out, code = cli("init-token", human=True)
     assert code == 0, out
     out, code = cli("inject", "wear")  # l'agent n'a pas le jeton
-    assert code == 1 and "jeton" in out["error"]
+    assert code == 1 and "token" in out["error"]
     out, code = cli("inject", "wear", human=True)
     assert code == 0 and out["scenario"]["id"] == "wear"
     out, _ = cli("tick", "10")
     assert out["minute"] == 10
-    assert any(a["title"] == "Refroidissement insuffisant" for a in out["open_alarms"])
+    assert any(a["title"] == "Insufficient cooling" for a in out["open_alarms"])
     out, _ = cli("history", "weld.tip_temp", "--last", "3")
     assert [h["value"] for h in out["history"]][-1] == 71
     out, _ = cli("simulate")
@@ -75,7 +75,7 @@ def test_export_contract(cli):
 
 def test_bad_action_rejected(cli):
     out, code = cli("propose", "--actions", '{"type": "open_valve", "station": "weld"}')
-    assert code == 1 and "non autorisée" in out["error"]
+    assert code == 1 and "not allowed" in out["error"]
 
 
 def test_run_advances_clock_and_respects_pause(cli):

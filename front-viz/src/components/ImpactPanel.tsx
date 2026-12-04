@@ -4,9 +4,9 @@ import { LiveTwinState, TwinImpact } from "@/lib/twinClient";
 import { STATIONS } from "@/lib/stations";
 
 const EFFECT_STYLE: Record<TwinImpact["effect"], { label: string; cls: string }> = {
-  blocked: { label: "Bloqué", cls: "bg-amber-100 text-amber-800" },
-  starved: { label: "Famine", cls: "bg-orange-100 text-orange-800" },
-  limited: { label: "Ralenti", cls: "bg-yellow-100 text-yellow-800" },
+  blocked: { label: "Blocked", cls: "bg-amber-100 text-amber-800" },
+  starved: { label: "Starved", cls: "bg-orange-100 text-orange-800" },
+  limited: { label: "Slowed", cls: "bg-yellow-100 text-yellow-800" },
 };
 
 /**
@@ -21,17 +21,17 @@ export default function ImpactPanel({ state, onFocusStation }: { state: LiveTwin
   const order = (id: string) => STATIONS.findIndex((s) => s.id === id);
 
   return (
-    <section className="rounded-xl border border-red-300 bg-white p-4" aria-label="Panne en cours">
-      <h2 className="text-sm font-semibold text-slate-900">Panne en cours et propagation</h2>
+    <section className="rounded-xl border border-red-300 bg-white p-4" aria-label="Current fault">
+      <h2 className="text-sm font-semibold text-slate-900">Current fault and propagation</h2>
       {faults.map((f) => (
         <p key={f.id} className="mt-1 rounded-lg bg-red-50 px-3 py-1.5 text-xs text-red-800">
           <b>{f.station_name}</b> · {f.machine_label}
           {f.effect === "degraded"
-            ? ` · cadence limitée à ${f.capacity_pct} %`
+            ? ` · rate limited to ${f.capacity_pct} %`
             : f.effect === "data"
-              ? ` · ${f.mode_label} (mesures réelles ${f.dataset_short})`
-              : " · poste arrêté"}
-          {f.until_min != null ? ` jusqu'à la minute ${f.until_min}` : " jusqu'à réparation"} · depuis t = {f.started_at_min} min
+              ? ` · ${f.mode_label} (real measurements ${f.dataset_short})`
+              : " · station stopped"}
+          {f.until_min != null ? ` until minute ${f.until_min}` : " until repaired"} · since t = {f.started_at_min} min
         </p>
       ))}
       {impacts.length > 0 && (
@@ -50,10 +50,10 @@ export default function ImpactPanel({ state, onFocusStation }: { state: LiveTwin
                   title={i.text}
                 >
                   <b>{name(i.station)}</b>{" "}
-                  {i.already ? "maintenant" : `dans ~${Math.round(i.eta_min)} min (t = ${i.at_min})`}
+                  {i.already ? "now" : `in ~${Math.round(i.eta_min)} min (t = ${i.at_min})`}
                   <span className="text-slate-500">
                     {" "}
-                    · {i.effect === "blocked" ? "tampon aval" : "stock amont"} {Math.round(i.buffer_veh ?? 0)} véh
+                    · {i.effect === "blocked" ? "downstream buffer" : "upstream stock"} {Math.round(i.buffer_veh ?? 0)} veh
                   </span>
                 </button>
               </li>
@@ -61,8 +61,8 @@ export default function ImpactPanel({ state, onFocusStation }: { state: LiveTwin
         </ul>
       )}
       <p className="mt-2 text-[10px] text-slate-400">
-        Échéances calculées par le jumeau : stock des tampons ÷ cadence. L&apos;amont se bloque quand les tampons sont pleins,
-        l&apos;aval s&apos;arrête quand ils sont vides.
+        Timings computed by the twin: buffer stock ÷ rate. Upstream blocks when buffers are full,
+        downstream stops when they are empty.
       </p>
     </section>
   );

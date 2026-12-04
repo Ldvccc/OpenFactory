@@ -44,7 +44,7 @@ export default function StationPanel({ stationId, state, events = [], actions = 
   if (!stationId) {
     return (
       <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
-        Sélectionnez un poste pour afficher sa production, ses équipements et ses anomalies.
+        Select a station to see its production, equipment and anomalies.
       </div>
     );
   }
@@ -86,11 +86,11 @@ export default function StationPanel({ stationId, state, events = [], actions = 
               {station.order}. {station.name}
             </h2>
             {station.isBottleneck && (
-              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-800">Goulot</span>
+              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-800">Bottleneck</span>
             )}
             {station.isHeadline && (
               <span className="rounded bg-acid/25 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-ink">
-                Scénario phare
+                Headline scenario
               </span>
             )}
           </div>
@@ -101,7 +101,7 @@ export default function StationPanel({ stationId, state, events = [], actions = 
             type="button"
             onClick={onClose}
             className="shrink-0 rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-600 hover:bg-slate-50"
-            aria-label="Fermer le panneau du poste"
+            aria-label="Close the station panel"
           >
             ✕
           </button>
@@ -111,18 +111,18 @@ export default function StationPanel({ stationId, state, events = [], actions = 
       <div className="rounded-lg px-3 py-2 text-white" style={{ backgroundColor: VISUAL_COLOR[visual.status] }}>
         <div className="flex items-baseline justify-between gap-2">
           <span className="text-sm font-semibold">{visual.label}</span>
-          {live && isLive && <span className="text-[10px] opacity-90">statut jumeau : {live.rawStatus}</span>}
+          {live && isLive && <span className="text-[10px] opacity-90">twin status: {live.rawStatus}</span>}
         </div>
         {visual.reason && <div className="text-xs opacity-90">{visual.reason}</div>}
       </div>
 
       {isLive && (stationFault || stationImpacts.length > 0) && (
-        <Section title="Panne et propagation">
+        <Section title="Fault and propagation">
           {stationFault && (
             <p className="rounded-lg bg-red-50 px-3 py-1.5 text-xs text-red-800">
-              Panne injectée : <b>{stationFault.machine_label}</b>
-              {stationFault.effect === "degraded" ? ` · cadence limitée à ${stationFault.capacity_pct} %` : " · poste arrêté"}
-              {stationFault.until_min != null ? ` jusqu'à t = ${stationFault.until_min}` : " jusqu'à réparation"}
+              Fault injected: <b>{stationFault.machine_label}</b>
+              {stationFault.effect === "degraded" ? ` · rate limited to ${stationFault.capacity_pct} %` : " · station stopped"}
+              {stationFault.until_min != null ? ` until t = ${stationFault.until_min}` : " until repaired"}
             </p>
           )}
           {stationImpacts.map((i) => (
@@ -135,40 +135,40 @@ export default function StationPanel({ stationId, state, events = [], actions = 
 
       <Section title="Production">
         <div className="grid grid-cols-2 gap-2">
-          <Stat label="Capacité nominale" value={`${station.capacityVph} véh/h`} source="référentiel" />
+          <Stat label="Nominal capacity" value={`${station.capacityVph} veh/h`} source="référentiel" />
           <Stat
-            label="Cadence du poste"
-            value={live ? `${Math.round(live.throughputVph)} véh/h` : "—"}
+            label="Station rate"
+            value={live ? `${Math.round(live.throughputVph)} veh/h` : "—"}
             source={live ? liveSrc : "référentiel"}
-            note={isLive && live?.loadPct != null ? `charge ${Math.round(live.loadPct)} % · santé ${Math.round(live.healthPct ?? 100)} %` : undefined}
+            note={isLive && live?.loadPct != null ? `load ${Math.round(live.loadPct)} % · health ${Math.round(live.healthPct ?? 100)} %` : undefined}
           />
           <Stat
-            label="Véhicules produits"
+            label="Vehicles produced"
             value={station.id === "qc" && state ? `${state.kpis.carsOk}` : "—"}
             source={station.id === "qc" && state ? liveSrc : "référentiel"}
-            note={station.id === "qc" ? undefined : "non exposé par poste"}
+            note={station.id === "qc" ? undefined : "not exposed per station"}
           />
           <Stat
-            label="File en entrée"
-            value={live?.queue != null ? `${live.queue} véh` : "—"}
+            label="Input queue"
+            value={live?.queue != null ? `${live.queue} veh` : "—"}
             source={live?.queue != null ? liveSrc : "référentiel"}
-            note={live?.queue == null ? "non mesurée par le jumeau" : undefined}
+            note={live?.queue == null ? "not measured by the twin" : undefined}
           />
           <Stat
-            label="Tampon de sortie"
+            label="Output buffer"
             value={
               station.bufferMax
-                ? `${out.count ?? "—"} / ${station.bufferMax} véh`
-                : "Sortie usine"
+                ? `${out.count ?? "—"} / ${station.bufferMax} veh`
+                : "Plant exit"
             }
             source={out.count != null ? liveSrc : "référentiel"}
-            note={station.bufferMax ? `capacité (référentiel) ; init. ${station.bufferInitial}` : undefined}
+            note={station.bufferMax ? `capacity (reference); init. ${station.bufferInitial}` : undefined}
           />
-          <Stat label="Taux de remplissage" value={fill != null ? `${Math.round(fill * 100)} %` : "—"} source="calculé" />
+          <Stat label="Fill rate" value={fill != null ? `${Math.round(fill * 100)} %` : "—"} source="calculé" />
         </div>
       </Section>
 
-      <Section title="Équipements">
+      <Section title="Equipment">
         {isLive && state?.variables && live?.machines ? (
           <LiveMachines machines={live.machines} variables={state.variables} datasets={state.datasets ?? []} onOpenMachine={onOpenMachine} />
         ) : (
@@ -177,7 +177,7 @@ export default function StationPanel({ stationId, state, events = [], actions = 
         {!(isLive && state?.variables) && (
         <details className="mt-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
           <summary className="cursor-pointer text-xs font-medium text-slate-700">
-            Variables prévues pour ce poste — seuils de conception, <b>aucune valeur mesurée</b> par l&apos;API
+            Variables planned for this station — design thresholds, <b>no measured value</b> from the API
           </summary>
           <VarTable vars={station.variables} />
           {station.tor.length > 0 && (
@@ -185,7 +185,7 @@ export default function StationPanel({ stationId, state, events = [], actions = 
               {station.tor.map((t) => (
                 <li key={t.id} className="flex justify-between border-t border-slate-200 pt-0.5">
                   <span>{t.label}</span>
-                  <span className={t.securite ? "text-red-600" : "text-slate-500"}>{t.securite ? "sécurité" : t.gravite}</span>
+                  <span className={t.securite ? "text-red-600" : "text-slate-500"}>{t.securite ? "safety" : t.gravite}</span>
                 </li>
               ))}
             </ul>
@@ -196,9 +196,9 @@ export default function StationPanel({ stationId, state, events = [], actions = 
 
       <Section title="Maintenance">
         {!isLive ? (
-          <Empty>Historique d&apos;anomalies disponible uniquement avec le jumeau connecté.</Empty>
+          <Empty>Anomaly history only available with the twin connected.</Empty>
         ) : incidents.length === 0 ? (
-          <Empty>Aucune anomalie enregistrée par le jumeau sur ce poste depuis le dernier reset.</Empty>
+          <Empty>No anomaly recorded by the twin on this station since the last reset.</Empty>
         ) : (
           <ul className="space-y-1.5">
             {incidents.map((i) => (
@@ -216,9 +216,9 @@ export default function StationPanel({ stationId, state, events = [], actions = 
                 </div>
                 <div className="text-slate-600">
                   {i.id} · t = {i.t_open} → {i.t_closed ?? "…"} min
-                  {i.t_closed != null && ` (${i.t_closed - i.t_open} min d'impact)`}
+                  {i.t_closed != null && ` (${i.t_closed - i.t_open} min of impact)`}
                   {i.details?.robot ? ` · robot ${String(i.details.robot)}` : ""}
-                  {i.details?.part ? ` · pièce ${String(i.details.part)}` : ""}
+                  {i.details?.part ? ` · part ${String(i.details.part)}` : ""}
                 </div>
               </li>
             ))}
@@ -226,24 +226,24 @@ export default function StationPanel({ stationId, state, events = [], actions = 
         )}
         {openIncident && state && (
           <p className="mt-2 text-xs text-red-700">
-            Impact production : <b>{formatEuro(state.kpis.lossSinceOpenIncident)}</b> de pertes depuis l&apos;ouverture
-            (KPI ligne calculé par le jumeau).
+            Production impact: <b>{formatEuro(state.kpis.lossSinceOpenIncident)}</b> lost since it opened
+            (line KPI computed by the twin).
           </p>
         )}
       </Section>
 
       {lastDecision && (
-        <Section title="Décision en cours">
+        <Section title="Current decision">
           <DecisionCard decision={lastDecision} actions={actions} compact />
         </Section>
       )}
 
-      <Section title="Intelligence artificielle (OpenClaw)">
+      <Section title="Artificial intelligence (OpenClaw)">
         {agentLogs.length === 0 ? (
           <Empty>
             {focusIncident
-              ? "Aucune analyse des agents reçue pendant cet incident."
-              : "Pas d'incident sur ce poste : aucune analyse OpenClaw à afficher."}
+              ? "No agent analysis received during this incident."
+              : "No incident on this station: no OpenClaw analysis to show."}
           </Empty>
         ) : (
           <ul className="space-y-1.5">
@@ -260,8 +260,8 @@ export default function StationPanel({ stationId, state, events = [], actions = 
           </ul>
         )}
         <p className="mt-2 text-[11px] text-slate-500">
-          Postes en aval touchés par un arrêt de ce poste (déduit de l&apos;ordre du flux) :{" "}
-          {downstream.length ? downstream.map((s) => s.name).join(", ") : "aucun — sortie usine"}.
+          Downstream stations affected by a stop of this station (from the flow order):{" "}
+          {downstream.length ? downstream.map((s) => s.name).join(", ") : "none — plant exit"}.
         </p>
       </Section>
     </div>
@@ -270,35 +270,35 @@ export default function StationPanel({ stationId, state, events = [], actions = 
 
 function EquipmentLive({ stationId, state }: { stationId: string; state: LiveTwinState | null }) {
   if (state?.source !== "live") {
-    return <Empty>Mode démo : aucune donnée d&apos;équipement réelle.</Empty>;
+    return <Empty>Demo mode: no real equipment data.</Empty>;
   }
   const rows: { label: string; value: string; bad?: boolean }[] = [];
   if (stationId === "weld" && state.robots) {
     Object.entries(state.robots).forEach(([r, s]) =>
-      rows.push({ label: `Robot ${r}`, value: s === "ok" ? "En service" : s === "down" ? "En panne" : s, bad: s !== "ok" }),
+      rows.push({ label: `Robot ${r}`, value: s === "ok" ? "In service" : s === "down" ? "Down" : s, bad: s !== "ok" }),
     );
   }
   if (stationId === "stamp" && state.stock) {
     Object.entries(state.stock).forEach(([p, q]) => rows.push({ label: `Stock ${p.replace("_", " ")}`, value: `${q}` }));
     state.pendingDeliveries.forEach((d) =>
-      rows.push({ label: `Livraison attendue (${d.part})`, value: `${d.qty} à t = ${d.at}` }),
+      rows.push({ label: `Expected delivery (${d.part})`, value: `${d.qty} at t = ${d.at}` }),
     );
   }
   if (stationId === "paint") {
-    rows.push({ label: "Taux de défauts peinture", value: `${state.kpis.defectRate.toFixed(1)} %`, bad: state.kpis.defectRate > 2 });
+    rows.push({ label: "Paint defect rate", value: `${state.kpis.defectRate.toFixed(1)} %`, bad: state.kpis.defectRate > 2 });
   }
   if (stationId === "trim") {
     rows.push({
-      label: "Blocage par manque de pièce",
-      value: state.montageBlockedBy ? state.montageBlockedBy.replace("_", " ") : "aucun",
+      label: "Blocked by missing part",
+      value: state.montageBlockedBy ? state.montageBlockedBy.replace("_", " ") : "none",
       bad: !!state.montageBlockedBy,
     });
   }
   if (stationId === "qc") {
-    rows.push({ label: "Véhicules rebutés", value: `${state.kpis.carsRejected}`, bad: state.kpis.carsRejected > 0 });
+    rows.push({ label: "Rejected vehicles", value: `${state.kpis.carsRejected}`, bad: state.kpis.carsRejected > 0 });
   }
 
-  if (rows.length === 0) return <Empty>Le jumeau n&apos;expose aucune variable d&apos;équipement pour ce poste.</Empty>;
+  if (rows.length === 0) return <Empty>The twin exposes no equipment variable for this station.</Empty>;
   return (
     <dl className="space-y-1">
       {rows.map((r) => (
@@ -323,14 +323,14 @@ function formatValue(v: LiveVariable): string {
   if (v.value == null) return "—";
   if (v.type === "tor") return v.value ? "1 (vrai)" : "0 (faux)";
   if (v.type === "enum") return v.values?.[String(v.value)] ?? String(v.value);
-  const n = typeof v.value === "number" ? v.value.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) : String(v.value);
+  const n = typeof v.value === "number" ? v.value.toLocaleString("en-GB", { maximumFractionDigits: 2 }) : String(v.value);
   return v.unit && v.unit !== "-" ? `${n} ${v.unit}` : n;
 }
 
 function formatThreshold(v: LiveVariable): string {
-  if (v.type === "tor") return v.signal ? "cycle" : v.safety ? "sécurité" : "";
+  if (v.type === "tor") return v.signal ? "cycle" : v.safety ? "safety" : "";
   if (!v.direction || v.direction === "enum") return v.direction === "enum" ? `${v.warn ?? ""} / ${v.crit ?? ""}` : "";
-  const sym: Record<string, string> = { above: ">", below: "<", deviation_pct: "écart % >", deviation_abs: "écart >" };
+  const sym: Record<string, string> = { above: ">", below: "<", deviation_pct: "deviation % >", deviation_abs: "deviation >" };
   return `${sym[v.direction] ?? v.direction} ${v.warn ?? "–"} / ${v.crit ?? "–"}`;
 }
 
@@ -354,7 +354,7 @@ function LiveMachines({
           <summary className="cursor-pointer text-xs font-medium text-slate-700">
             {m.label}
             {m.variables.some((id) => variables[id]?.status === "warning" || variables[id]?.status === "critical") && (
-              <span className="ml-2 rounded bg-red-100 px-1 text-[10px] text-red-700">anomalie</span>
+              <span className="ml-2 rounded bg-red-100 px-1 text-[10px] text-red-700">anomaly</span>
             )}
             {onOpenMachine && (
               <button
@@ -365,7 +365,7 @@ function LiveMachines({
                 }}
                 className="float-right font-mono text-[10px] uppercase text-[#1c1de6] hover:underline"
               >
-                Fiche →
+                Card →
               </button>
             )}
           </summary>
@@ -395,7 +395,7 @@ function LiveMachines({
         </details>
       ))}
       <p className="text-[10px] text-slate-400">
-        Valeurs mesurées par le jumeau <SourceTag source="jumeau" /> ; seuils alerte / critique.
+        Values measured by the twin <SourceTag source="jumeau" />; warning / critical thresholds.
       </p>
     </div>
   );
@@ -415,7 +415,7 @@ function Empty({ children }: { children: React.ReactNode }) {
 }
 
 // Libellés alignés sur la taxonomie commune (Simulation, KPI calculé, Référentiel, Démo).
-const SOURCE_LABEL: Record<Source, string> = { jumeau: "Simulation", calculé: "KPI calculé", référentiel: "Référentiel", démo: "Démo" };
+const SOURCE_LABEL: Record<Source, string> = { jumeau: "Simulation", calculé: "Computed KPI", référentiel: "Reference", démo: "Demo" };
 
 function SourceTag({ source }: { source: Source }) {
   return <span className={`rounded px-1 text-[9px] uppercase ${SOURCE_STYLE[source]}`}>{SOURCE_LABEL[source]}</span>;
@@ -442,8 +442,8 @@ function VarTable({ vars }: { vars: (typeof STATIONS)[number]["variables"] }) {
         <tr className="text-left text-slate-500">
           <th className="pb-1 font-normal">Variable</th>
           <th className="pb-1 font-normal">Nominal</th>
-          <th className="pb-1 font-normal">Alerte</th>
-          <th className="pb-1 font-normal">Critique</th>
+          <th className="pb-1 font-normal">Warning</th>
+          <th className="pb-1 font-normal">Critical</th>
         </tr>
       </thead>
       <tbody>

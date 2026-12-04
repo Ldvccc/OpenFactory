@@ -74,7 +74,7 @@ def start(engine, ds_id: str, seq_id: str, fault_id: str) -> None:
     if seq_id not in ds["sequences"] or seq_id == "healthy":
         modes = ", ".join(k for k in ds["sequences"] if k != "healthy")
         from .errors import TwinError
-        raise TwinError(f"Mode de dégradation inconnu : {seq_id} (possibles : {modes}).")
+        raise TwinError(f"Unknown degradation mode: {seq_id} (possible: {modes}).")
     st = _state(engine, ds_id)
     st.update(sequence=seq_id, pos=0, fault_id=fault_id, ended=False)
 
@@ -149,8 +149,8 @@ def step(engine) -> None:
             station["down_until"] = engine.minute + 10_000
             station["restore_on_end"] = True
             label = ds["sequences"][st["sequence"]]["label"]
-            engine.log("breakdown", f"Casse : {station['name']} ({ds['machine_label']}) en fin de dégradation réelle "
-                       f"« {label} » (données {ds['short']}). Poste arrêté jusqu'à réparation.",
+            engine.log("breakdown", f"Breakdown: {station['name']} ({ds['machine_label']}) at the end of real degradation "
+                       f"'{label}' ({ds['short']} data). Station stopped until repaired.",
                        notify=True, station=ds["station"], dataset=ds_id)
 
 

@@ -61,7 +61,7 @@ export default function ConnectAgent() {
         title="Connecter votre agent"
         action={
           <div className="flex gap-2">
-            <Chip tone={gw?.ok ? "acid" : "neutral"}><span className={`size-1.5 ${gw?.ok ? "bg-acid" : "bg-slate-400"}`} />gateway OpenClaw {gw == null ? "…" : gw.ok ? "en ligne" : "absente"}</Chip>
+            <Chip tone={gw?.ok ? "acid" : "neutral"}><span className={`size-1.5 ${gw?.ok ? "bg-acid" : "bg-slate-400"}`} />OpenClaw gateway {gw == null ? "…" : gw.ok ? "online" : "not found"}</Chip>
             <Chip tone={gw?.copilot ? "acid" : "neutral"}>copilote {gw?.copilot ? "actif" : "inactif"}</Chip>
           </div>
         }
@@ -69,8 +69,8 @@ export default function ConnectAgent() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="min-w-0">
             <p className="text-[13.5px] text-ink-soft">
-              OpenFactory est open source : le jumeau expose un serveur <strong className="text-ink">MCP</strong>. Branche ton propre agent
-              (OpenClaw, Claude Code, ou n&apos;importe quel client MCP) et il lit l&apos;usine, simule et propose, comme nos agents.
+              OpenFactory is open source: the twin exposes an <strong className="text-ink">MCP</strong> server. Plug in your own agent
+              (OpenClaw, Claude Code or any MCP client): it reads the plant, simulates and proposes, just like our agents.
             </p>
             <div className="mt-4 flex border-b border-line font-mono text-[11.5px]">
               {(Object.keys(TABS) as (keyof typeof TABS)[]).map((k) => (
@@ -83,23 +83,23 @@ export default function ConnectAgent() {
               <pre className="blueprint overflow-x-auto border border-t-0 border-line p-4 font-mono text-[12px] leading-relaxed text-ink-soft">{TABS[tab].code}</pre>
               <button type="button" onClick={() => { navigator.clipboard.writeText(TABS[tab].code); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
                 className="absolute right-2 top-2 border border-line bg-paper px-2 py-0.5 font-mono text-[10.5px] text-muted hover:text-ink">
-                {copied ? "copié" : "copier"}
+                {copied ? "copied" : "copy"}
               </button>
             </div>
             <p className="mt-2 font-mono text-[11px] text-muted">
-              La clé <span className="text-ink-soft">TWIN_AGENT_KEY</span> reste dans le fichier .env de ton agent. Elle ne donne jamais les droits humains (démo, horloge, validation).
+              The <span className="text-ink-soft">TWIN_AGENT_KEY</span> stays in your agent&apos;s .env file. It never grants human rights (demo, clock, approval).
             </p>
           </div>
           <div>
-            <p className="eyebrow !text-[10px]">Outils exposés</p>
+            <p className="eyebrow !text-[10px]">Exposed tools</p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {TOOLS.map((t) => <span key={t} className="border border-line px-1.5 py-0.5 font-mono text-[11px] text-ink-soft">{t}</span>)}
             </div>
             <p className="eyebrow mt-5 !text-[10px]">Ensuite</p>
             <ul className="mt-2 flex flex-col gap-2 text-[12.5px] text-ink-soft">
-              <li className="flex gap-2"><PixelIcon name="check" size={12} className="mt-0.5 shrink-0 text-acid" />Le jumeau réveille ton agent sur alarme (webhook <code className="font-mono text-[11px]">/hooks/wake</code>).</li>
-              <li className="flex gap-2"><PixelIcon name="check" size={12} className="mt-0.5 shrink-0 text-acid" />Ses propositions arrivent ici, en attente de validation humaine.</li>
-              <li className="flex gap-2"><PixelIcon name="check" size={12} className="mt-0.5 shrink-0 text-acid" />Teste-le avec les scénarios de la page Workflows.</li>
+              <li className="flex gap-2"><PixelIcon name="check" size={12} className="mt-0.5 shrink-0 text-acid" />The twin wakes your agent on alarm (webhook <code className="font-mono text-[11px]">/hooks/wake</code>).</li>
+              <li className="flex gap-2"><PixelIcon name="check" size={12} className="mt-0.5 shrink-0 text-acid" />Its proposals land here, awaiting human approval.</li>
+              <li className="flex gap-2"><PixelIcon name="check" size={12} className="mt-0.5 shrink-0 text-acid" />Test it with the scenarios of the Workflows page.</li>
             </ul>
           </div>
         </div>

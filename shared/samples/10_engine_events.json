@@ -5,14 +5,14 @@
       "seq": 1,
       "min": 0,
       "type": "clock",
-      "text": "Vitesse de simulation : x60.",
+      "text": "Simulation speed: x60.",
       "notify": false
     },
     {
       "seq": 2,
       "min": 0,
       "type": "scenario_injected",
-      "text": "Injection : Usure du circuit de refroidissement du robot de ferrage.",
+      "text": "Injected: Body-in-white robot cooling circuit wear.",
       "notify": false,
       "scenario": "wear"
     },
@@ -20,14 +20,14 @@
       "seq": 3,
       "min": 0,
       "type": "demo",
-      "text": "Démo lancée : wear, vitesse x60.",
+      "text": "Demo started: wear, speed x60.",
       "notify": false
     },
     {
       "seq": 4,
       "min": 5,
       "type": "early_warning",
-      "text": "Prévision : weld.water_flow (Débit d'eau de refroidissement) atteindrait le seuil d'alerte 5 L/min dans ~3 min (valeur 6.2, pente -0.35/min).",
+      "text": "Forecast: Cooling water flow (weld.water_flow) would reach the warning threshold 5 L/min in ~3 min (value 6.2, slope -0.35/min).",
       "notify": true,
       "variable": "weld.water_flow",
       "level": "warning",
@@ -39,7 +39,7 @@
       "seq": 9,
       "min": 10,
       "type": "alarm_raised",
-      "text": "Alarme warning : Refroidissement insuffisant (weld.tip_temp = 71 °C, weld.water_flow = 4.8 L/min, weld.flow_ok = False).",
+      "text": "Warning alarm: Insufficient cooling (Gun temperature = 71 °C, Cooling water flow = 4.8 L/min, Water flow switch OK = no).",
       "notify": true,
       "alarm_id": "al-001",
       "severity": "warning"
@@ -48,7 +48,7 @@
       "seq": 12,
       "min": 10,
       "type": "agent_diagnosis",
-      "text": "Diagnostic : Circuit de refroidissement partiellement bouché (confiance 85 %). Preuves : weld.water_flow 8,0 -> 4,8 L/min ; weld.water_in_temp stable à 20 °C.",
+      "text": "Diagnosis: Circuit de refroidissement partiellement bouché (confidence 85 %). Evidence: weld.water_flow 8,0 -> 4,8 L/min; weld.water_in_temp stable à 20 °C.",
       "notify": false,
       "step": "diagnose"
     },
@@ -56,7 +56,7 @@
       "seq": 13,
       "min": 10,
       "type": "approval_requested",
-      "text": "Action act-001 en attente de validation humaine : Ferrage à 45 véh/h puis réparation de 15 min pendant la pause.",
+      "text": "Action act-001 awaiting human approval: Body in white at 45 veh/h, then 15 min repair during the break.",
       "notify": false,
       "action_id": "act-001"
     },
@@ -64,7 +64,7 @@
       "seq": 14,
       "min": 10,
       "type": "action_executed",
-      "text": "Ferrage limité à 45 véh/h pendant 90 min.",
+      "text": "Body in white limited to 45 veh/h for 90 min.",
       "notify": false,
       "action": {
         "type": "set_capacity",
@@ -78,7 +78,7 @@
       "seq": 15,
       "min": 10,
       "type": "action_scheduled",
-      "text": "Réparation de Ferrage planifiée à la minute 100 (15 min).",
+      "text": "Repair of Body in white scheduled at minute 100 (15 min).",
       "notify": false,
       "action": {
         "type": "schedule_repair",
@@ -92,7 +92,7 @@
       "seq": 16,
       "min": 10,
       "type": "cost",
-      "text": "Contrôles renforcés : 4000 €.",
+      "text": "Reinforced inspections: €4000.",
       "notify": false,
       "source": "act-001"
     },
@@ -100,7 +100,7 @@
       "seq": 17,
       "min": 10,
       "type": "action_approved",
-      "text": "Action act-001 validée par l'astreinte et appliquée : Ferrage à 45 véh/h puis réparation de 15 min pendant la pause.",
+      "text": "Action act-001 approved by the on-call operator and applied: Body in white at 45 veh/h, then 15 min repair during the break.",
       "notify": true,
       "action_id": "act-001"
     },
@@ -108,7 +108,7 @@
       "seq": 19,
       "min": 60,
       "type": "digest",
-      "text": "Point de veille minute 60 : sortie 60 véh/h, écart +0.0 véh, 1 alarme(s) ouverte(s), 0 prévision(s). Postes à surveiller : Ferrage (orange), Peinture (orange).",
+      "text": "Watch point minute 60: output 60 veh/h, gap +0.0 veh, 1 open alarm(s), 0 forecast(s). Stations to watch: Body in white (orange), Paint (orange).",
       "notify": true,
       "alarms": 1,
       "forecasts": 0

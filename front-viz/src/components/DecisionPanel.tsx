@@ -48,13 +48,13 @@ export default function DecisionPanel({ state, actions, onFocusStation }: Props)
       className={`rounded-xl border bg-white p-4 flex flex-col gap-3 ${
         pending ? "border-amber-400 ring-2 ring-amber-200" : "border-slate-200"
       }`}
-      aria-label="Décision en cours"
+      aria-label="Current decision"
     >
       <header className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-slate-900">Décision en cours</h2>
+        <h2 className="text-sm font-semibold text-slate-900">Current decision</h2>
         {pending && (
           <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-semibold uppercase text-white">
-            Validation humaine requise
+            Human approval required
           </span>
         )}
       </header>
@@ -62,8 +62,8 @@ export default function DecisionPanel({ state, actions, onFocusStation }: Props)
       {!incident && !decision ? (
         <p className="text-xs text-slate-500">
           {state?.source === "live"
-            ? "Aucun incident ouvert. Les options A/B/C s'afficheront ici dès qu'un incident sera déclaré."
-            : "Mode démo : pas de jumeau connecté, donc aucune décision réelle à afficher."}
+            ? "No open incident. Options A/B/C will show up here as soon as an incident is raised."
+            : "Demo mode: no twin connected, so there is no real decision to show."}
         </p>
       ) : (
         <>
@@ -87,10 +87,10 @@ function IncidentLine({ incident, onFocusStation }: { incident: TwinIncident; on
       <div>
         <span className="font-semibold text-red-700">{INCIDENT_LABEL[incident.type] ?? incident.type}</span>
         <span className="text-slate-600">
-          {" "}· {incident.id} · ouvert à t = {incident.t_open} min · {INCIDENT_STATUS_LABEL[incident.status] ?? incident.status}
+          {" "}· {incident.id} · opened at t = {incident.t_open} min · {INCIDENT_STATUS_LABEL[incident.status] ?? incident.status}
         </span>
         {incident.details?.robot && <span className="text-slate-600"> · robot {String(incident.details.robot)}</span>}
-        {incident.details?.part && <span className="text-slate-600"> · pièce {String(incident.details.part)}</span>}
+        {incident.details?.part && <span className="text-slate-600"> · part {String(incident.details.part)}</span>}
       </div>
       {station && onFocusStation && (
         <button
@@ -98,7 +98,7 @@ function IncidentLine({ incident, onFocusStation }: { incident: TwinIncident; on
           onClick={() => onFocusStation(station.id)}
           className="shrink-0 rounded-md border border-red-200 bg-white px-2 py-1 text-[11px] font-medium text-red-700 hover:bg-red-100"
         >
-          Voir {station.name}
+          View {station.name}
         </button>
       )}
     </div>
@@ -121,7 +121,7 @@ export function DecisionCard({ decision, actions, compact }: { decision: TwinDec
   return (
     <div className="flex flex-col gap-2">
       <div className="text-[11px] text-slate-500">
-        {decision.id} · proposée par l&apos;agent <b className="text-slate-700">{decision.agent}</b> à t = {decision.t} min ·{" "}
+        {decision.id} · proposed by agent <b className="text-slate-700">{decision.agent}</b> at t = {decision.t} min ·{" "}
         <span className={pending ? "font-semibold text-amber-700" : "text-slate-700"}>
           {DECISION_STATUS_LABEL[decision.status] ?? decision.status}
         </span>
@@ -142,7 +142,7 @@ export function DecisionCard({ decision, actions, compact }: { decision: TwinDec
 
       {decision.rationale && (
         <blockquote className="border-l-2 border-ink/30 bg-acid/10 px-3 py-1.5 text-xs text-slate-700">
-          <span className="font-semibold text-ink">Justification de l&apos;agent : </span>
+          <span className="font-semibold text-ink">Agent rationale: </span>
           {decision.rationale}
         </blockquote>
       )}
@@ -155,7 +155,7 @@ export function DecisionCard({ decision, actions, compact }: { decision: TwinDec
             onClick={() => answer("approve")}
             className="flex-1 rounded-lg bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50"
           >
-            {busy === "approve" ? "Validation…" : "Valider la recommandation"}
+            {busy === "approve" ? "Approving…" : "Approve the recommendation"}
           </button>
           <button
             type="button"
@@ -163,11 +163,11 @@ export function DecisionCard({ decision, actions, compact }: { decision: TwinDec
             onClick={() => answer("reject")}
             className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
           >
-            {busy === "reject" ? "Refus…" : "Refuser"}
+            {busy === "reject" ? "Rejecting…" : "Reject"}
           </button>
         </div>
       )}
-      {error && <p className="text-xs text-red-600">Échec : {error}</p>}
+      {error && <p className="text-xs text-red-600">Failed: {error}</p>}
     </div>
   );
 }
@@ -202,24 +202,24 @@ function OptionCard({
       <div className="flex items-center justify-between gap-1">
         <span className="text-base font-bold text-slate-900">Option {letter}</span>
         {recommended && (
-          <span className="rounded bg-ink px-1.5 py-0.5 text-[9px] font-semibold uppercase text-white">Recommandée</span>
+          <span className="rounded bg-ink px-1.5 py-0.5 text-[9px] font-semibold uppercase text-white">Recommended</span>
         )}
       </div>
       <p className="mt-1 text-slate-700 leading-snug">{def?.label ?? action}</p>
       <dl className="mt-2 space-y-0.5">
-        <Row label="Coût action" value={def ? formatEuro(def.cost) : "—"} hint="catalogue" />
+        <Row label="Action cost" value={def ? formatEuro(def.cost) : "—"} hint="catalog" />
         <Row
-          label="Risque"
+          label="Risk"
           value={risk ? (RISK_LABEL[risk] ?? risk) : "—"}
           valueClass={risk === "high" || risk === "failure" ? "text-red-600 font-semibold" : risk === "medium" ? "text-amber-700 font-semibold" : risk === "low" ? "text-green-700 font-semibold" : undefined}
         />
-        {costAdded != null && <Row label="Coût simulé" value={formatEuro(costAdded)} hint="simulé" strong />}
-        {carsGained != null && <Row label="Véh. produits" value={`${carsGained}`} hint="simulé" />}
+        {costAdded != null && <Row label="Simulated cost" value={formatEuro(costAdded)} hint="simulated" strong />}
+        {carsGained != null && <Row label="Veh. produced" value={`${carsGained}`} hint="simulated" />}
         {otherProjected.map(([k, v]) => (
-          <Row key={k} label={k} value={String(v)} hint="simulé" />
+          <Row key={k} label={k} value={String(v)} hint="simulated" />
         ))}
       </dl>
-      {costAdded == null && <p className="mt-1 text-[10px] text-slate-400">Pas de projection fournie par les agents.</p>}
+      {costAdded == null && <p className="mt-1 text-[10px] text-slate-400">No projection provided by the agents.</p>}
     </div>
   );
 }
@@ -229,11 +229,11 @@ function CatalogueOptions({ incident, actions }: { incident: TwinIncident; actio
   return (
     <div className="flex flex-col gap-2">
       <p className="text-[11px] text-slate-500">
-        Les agents analysent l&apos;incident. Options possibles d&apos;après le catalogue <code>/actions</code> (pas encore
-        simulées) :
+        The agents are analysing the incident. Possible options from the <code>/actions</code> catalog (not yet
+        simulated):
       </p>
       {candidates.length === 0 ? (
-        <p className="text-xs text-slate-400">Catalogue indisponible.</p>
+        <p className="text-xs text-slate-400">Catalog unavailable.</p>
       ) : (
         <div className={`grid gap-2 ${"grid-cols-1"}`}>
           {candidates.map(([id], i) => (

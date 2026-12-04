@@ -25,7 +25,7 @@ def resolve_template(engine, value):
         return engine.minute
     brk = engine.next_break()
     if brk is None:
-        raise TwinError("Aucune pause à venir dans le poste.")
+        raise TwinError("No upcoming break in this shift.")
     start = max(brk["start_min"], engine.minute)
     if value == "next_break":
         return start
@@ -38,20 +38,20 @@ def normalize(engine, action) -> dict:
 
     specs = action_specs(engine.cfg)
     if not isinstance(action, dict):
-        raise TwinError("Une action doit être un objet JSON.")
+        raise TwinError("An action must be a JSON object.")
     kind = action.get("type")
     if kind not in specs:
-        raise TwinError(f"Action non autorisée : {kind!r}. Actions possibles : {', '.join(specs)}.")
+        raise TwinError(f"Action not allowed: {kind!r}. Allowed actions: {', '.join(specs)}.")
     spec = specs[kind]
     unknown = set(action) - {"type"} - set(spec["params"])
     if unknown:
-        raise TwinError(f"Paramètre(s) inconnu(s) pour {kind} : {', '.join(sorted(unknown))}.")
+        raise TwinError(f"Unknown parameter(s) for {kind}: {', '.join(sorted(unknown))}.")
     out: dict = {"type": kind}
     for name, p in spec["params"].items():
         raw = action.get(name)
         if raw is None:
             if not p.get("optional"):
-                raise TwinError(f"Paramètre manquant pour {kind} : {name}.")
+                raise TwinError(f"Missing parameter for {kind}: {name}.")
             if "default" not in p:
                 continue
             raw = p["default"]
@@ -70,10 +70,10 @@ def _check_param(engine, kind, name, p, value, partial):
         return value
     if ptype == "text":
         if not isinstance(value, str) or len(value) > p.get("max_len", 300):
-            raise TwinError(f"{kind}.{name} : texte invalide ou trop long.")
+            raise TwinError(f"{kind}.{name}: invalid or too long text.")
         return value
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
-        raise TwinError(f"{kind}.{name} : nombre attendu, reçu {value!r}.")
+        raise TwinError(f"{kind}.{name}: number expected, got {value!r}.")
     value = float(value)
     if ptype == "minute":
         value = int(round(value))
@@ -97,27 +97,27 @@ def execute(engine, action: dict, source: str | None = None) -> None:
     names = {sid: st["name"] for sid, st in engine.state["stations"].items()}
     if kind == "stop_station":
         engine.stop_station(action["station"], action["duration_min"], reason="stop")
-        engine.log("action_executed", f"Arrêt de {names[action['station']]} pendant {action['duration_min']:g} min.",
+        engine.log("action_executed", f"{names[action['station']]} stopped for {action['duration_min']:g} min.",
                    action=action, source=source)
     elif kind == "set_capacity":
         engine.set_capacity_limit(action["station"], action["capacity_vph"], action.get("duration_min"))
         dur = action.get("duration_min")
-        txt = f" pendant {dur:g} min" if dur else ""
-        engine.log("action_executed", f"{names[action['station']]} limité à {action['capacity_vph']:g} véh/h{txt}.",
+        txt = f" for {dur:g} min" if dur else ""
+        engine.log("action_executed", f"{names[action['station']]} limited to {action['capacity_vph']:g} veh/h{txt}.",
                    action=action, source=source)
     elif kind == "set_target_increase":
         engine.state["target_increase_pct"] = action["pct"]
-        engine.log("action_executed", f"Cadence visée : +{action['pct']:g} %.", action=action, source=source)
+        engine.log("action_executed", f"Target rate: +{action['pct']:g} %.", action=action, source=source)
     elif kind in ("schedule_repair", "schedule_maintenance"):
         if action["at_min"] <= engine.minute:
             start_intervention(engine, action, source)
         else:
             engine.state["scheduled"].append({"at": action["at_min"], "action": action, "source": source})
-            what = "Réparation" if kind == "schedule_repair" else "Maintenance préventive"
-            engine.log("action_scheduled", f"{what} de {names[action['station']]} planifiée à la minute "
+            what = "Repair" if kind == "schedule_repair" else "Preventive maintenance"
+            engine.log("action_scheduled", f"{what} of {names[action['station']]} scheduled at minute "
                        f"{action['at_min']} ({action['duration_min']:g} min).", action=action, source=source)
     elif kind == "escalate":
-        engine.escalate(action.get("reason") or "Escalade demandée par l'agent.", by="agent")
+        engine.escalate(action.get("reason") or "Escalation requested by the agent.", by="agent")
 
 
 def start_intervention(engine, action: dict, source: str | None) -> None:
@@ -132,11 +132,11 @@ def start_intervention(engine, action: dict, source: str | None) -> None:
             st["restore_on_end"] = True
         else:
             engine.stop_station(st["id"], action["duration_min"], reason="repair", restore=True)
-        engine.log("intervention_started", f"Réparation de {st['name']} : {action['duration_min']:g} min.",
+        engine.log("intervention_started", f"Repair of {st['name']}: {action['duration_min']:g} min.",
                    notify=True, station=st["id"], source=source)
     else:
         cost = action_specs(engine.cfg)["schedule_maintenance"].get("cost_eur", 0)
         engine.state["kpis"]["extra_costs_eur"] += cost
         engine.stop_station(st["id"], action["duration_min"], reason="maintenance", restore=True)
-        engine.log("intervention_started", f"Maintenance préventive de {st['name']} : {action['duration_min']:g} min "
+        engine.log("intervention_started", f"Preventive maintenance of {st['name']}: {action['duration_min']:g} min "
                    f"({cost} €).", notify=True, station=st["id"], source=source)

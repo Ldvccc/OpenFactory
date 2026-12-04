@@ -7,27 +7,27 @@ const STYLE: Record<DataSource, { label: string; cls: string; title: string }> =
   simulation: {
     label: "Simulation",
     cls: "bg-emerald-50 text-emerald-800 border-emerald-200",
-    title: "Donnée synthétique produite par le simulateur (jumeau numérique), pas une mesure d'usine réelle.",
+    title: "Synthetic data produced by the simulator (digital twin), not a real plant measurement.",
   },
   factorynet: {
     label: "FactoryNet",
     cls: "bg-violet-50 text-violet-800 border-violet-200",
-    title: "Enregistrement réel historique (dataset FactoryNet) rejoué : ce n'est pas une mesure de cette usine.",
+    title: "Real historical recording (FactoryNet dataset) replayed: not a measurement of this plant.",
   },
   calculated: {
-    label: "KPI calculé",
+    label: "Computed KPI",
     cls: "bg-blue-50 text-blue-800 border-blue-200",
-    title: "Indicateur calculé par le moteur à partir de la simulation.",
+    title: "Indicator computed by the engine from the simulation.",
   },
-  na: { label: "N/A", cls: "bg-slate-50 text-slate-500 border-slate-200", title: "Donnée non exposée par les interfaces actuelles." },
-  reference: { label: "Référentiel", cls: "bg-slate-50 text-slate-600 border-slate-200", title: "Valeur de conception (dossier v3)." },
-  demo: { label: "Démo", cls: "bg-amber-50 text-amber-800 border-amber-200", title: "Donnée générée localement : aucun backend connecté." },
+  na: { label: "N/A", cls: "bg-slate-50 text-slate-500 border-slate-200", title: "Data not exposed by the current interfaces." },
+  reference: { label: "Reference", cls: "bg-slate-50 text-slate-600 border-slate-200", title: "Design value (v3 file)." },
+  demo: { label: "Demo", cls: "bg-amber-50 text-amber-800 border-amber-200", title: "Locally generated data: no backend connected." },
   illustrative: {
-    label: "Illustratif",
+    label: "Illustrative",
     cls: "bg-amber-50 text-amber-800 border-amber-200",
-    title: "Événement d'illustration affiché en mode démo uniquement.",
+    title: "Illustrative event shown in demo mode only.",
   },
-  ops: { label: "Service ops", cls: "bg-indigo-50 text-indigo-800 border-indigo-200", title: "Donnée du service ops des agents (port 8001)." },
+  ops: { label: "Service ops", cls: "bg-indigo-50 text-indigo-800 border-indigo-200", title: "Data from the agents ops service (port 8001)." },
 };
 
 export default function SourceBadge({ source, className = "" }: { source: DataSource; className?: string }) {

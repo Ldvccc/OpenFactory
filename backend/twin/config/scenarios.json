@@ -1,7 +1,7 @@
 {
   "_comment": "Deux scénarios de panne. Toutes les valeurs sont des hypothèses de démo.",
   "wear": {
-    "label": "Usure du circuit de refroidissement du robot de ferrage",
+    "label": "Body-in-white robot cooling circuit wear",
     "station": "weld",
     "params": {},
     "break": {"start_min": 100, "duration_min": 20},
@@ -20,20 +20,20 @@
       "_comment": "Vitesse d'usure selon la cadence imposée au ferrage (véh/h -> facteur). Hypothèse : à 45 véh/h, température et débit restent entre alerte et critique jusqu'à la pause.",
       "points": [[45, 0.15], [60, 1.0]]
     },
-    "alarm_title": "Refroidissement insuffisant",
+    "alarm_title": "Insufficient cooling",
     "options": {
       "A": {
-        "label": "Arrêt immédiat et réparation (40 min)",
+        "label": "Immediate stop and repair (40 min)",
         "actions": [{"type": "schedule_repair", "station": "weld", "at_min": "now", "duration_min": 40}]
       },
       "B": {
-        "label": "Ferrage à 45 véh/h puis réparation de 15 min pendant la pause",
+        "label": "Body in white at 45 veh/h, then 15 min repair during the break",
         "actions": [
           {"type": "set_capacity", "station": "weld", "capacity_vph": 45, "duration_min": "until_next_break"},
           {"type": "schedule_repair", "station": "weld", "at_min": "next_break", "duration_min": 15}
         ],
         "extra_cost_eur": 4000,
-        "extra_cost_label": "Contrôles renforcés",
+        "extra_cost_label": "Reinforced inspections",
         "guardrails": [
           {"variable": "weld.tip_temp", "op": ">", "value": 85},
           {"variable": "weld.water_flow", "op": "<", "value": 3}
@@ -41,11 +41,11 @@
         "guardrails_until": "next_break",
         "fallback_option": "A"
       },
-      "C": {"label": "Ne rien faire", "actions": []}
+      "C": {"label": "Do nothing", "actions": []}
     }
   },
   "overload": {
-    "label": "Augmentation de production",
+    "label": "Production increase",
     "params": {"x": {"type": "number", "min": 0, "max": 20, "default": 10}},
     "break": {"start_min": 230, "duration_min": 20},
     "damage_model": {"load_step": 0.10, "divisor_min": 240, "warning": 0.4, "critical": 0.8},
@@ -53,12 +53,12 @@
       {"variable": "marry.torque_dev", "base": 1, "per_damage": 11},
       {"variable": "marry.hydraulic", "base": 160, "per_damage": -35}
     ],
-    "alarm_title": "Usure accélérée par la surcadence",
-    "request_title": "Demande d'augmentation de cadence",
+    "alarm_title": "Accelerated wear from overspeed",
+    "request_title": "Rate increase request",
     "options": {
-      "A": {"label": "Garder +{x} %"},
-      "B": {"label": "Réduire à +{x_safe} % (plus grand x sans casse)"},
-      "C": {"label": "Garder +{x} % et maintenance préventive à la pause ({stations})", "maintenance_duration_min": 15}
+      "A": {"label": "Keep +{x} %"},
+      "B": {"label": "Reduce to +{x_safe} % (largest x without breakdown)"},
+      "C": {"label": "Keep +{x} % with preventive maintenance at the break ({stations})", "maintenance_duration_min": 15}
     }
   }
 }

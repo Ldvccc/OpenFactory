@@ -2,13 +2,13 @@
   "_comment": "Automate simulé par poste. Verrouillages : si la variable prend la valeur stop_when, l'automate coupe la marche du poste. safety = défaut de sécurité (intervention humaine).",
   "scan_ms_nominal": 8,
   "interlocks": [
-    {"station": "*", "variable": "{s}.estop_ok", "stop_when": false, "kind": "safety", "label": "arrêt d'urgence déclenché"},
-    {"station": "*", "variable": "{s}.guard_closed", "stop_when": false, "kind": "safety", "label": "barrière ou porte ouverte"},
-    {"station": "paint", "variable": "paint.fire_alarm", "stop_when": true, "kind": "safety", "label": "détection incendie"},
-    {"station": "stamp", "variable": "stamp.lube_ok", "stop_when": false, "kind": "process", "label": "pression de lubrification perdue"},
-    {"station": "stamp", "variable": "stamp.die_clamped", "stop_when": false, "kind": "process", "label": "outil non bridé"},
-    {"station": "weld", "variable": "weld.pump_on", "stop_when": false, "kind": "process", "label": "pompe de refroidissement arrêtée"},
-    {"station": "paint", "variable": "paint.fan_on", "stop_when": false, "kind": "process", "label": "ventilation cabine arrêtée"}
+    {"station": "*", "variable": "{s}.estop_ok", "stop_when": false, "kind": "safety", "label": "emergency stop triggered"},
+    {"station": "*", "variable": "{s}.guard_closed", "stop_when": false, "kind": "safety", "label": "guard or door open"},
+    {"station": "paint", "variable": "paint.fire_alarm", "stop_when": true, "kind": "safety", "label": "fire detected"},
+    {"station": "stamp", "variable": "stamp.lube_ok", "stop_when": false, "kind": "process", "label": "lubrication pressure lost"},
+    {"station": "stamp", "variable": "stamp.die_clamped", "stop_when": false, "kind": "process", "label": "die not clamped"},
+    {"station": "weld", "variable": "weld.pump_on", "stop_when": false, "kind": "process", "label": "cooling pump stopped"},
+    {"station": "paint", "variable": "paint.fan_on", "stop_when": false, "kind": "process", "label": "booth ventilation stopped"}
   ],
   "modbus": {
     "port": 5020,

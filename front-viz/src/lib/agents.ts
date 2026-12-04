@@ -11,13 +11,13 @@ import type { TwinEvent } from "./twinClient";
 export type Actor = "twin" | "A" | "B" | "C" | "human" | "hardware" | "system";
 
 export const ACTORS: Record<Actor, { name: string; short: string; role: string; color: string }> = {
-  A: { name: "Agent A · Market Intelligence", short: "A · Marché", role: "Prix des matières, fournisseurs (of-market)", color: "#0f766e" },
-  B: { name: "Agent B · Machine Health", short: "B · Machines", role: "KPI machines, anomalies, diagnostic (of-machine)", color: "#c2410c" },
-  C: { name: "Agent C · Supervisor", short: "C · Superviseur", role: "Décide, priorise, alerte le hardware (of-chief)", color: "#1c1de6" },
-  twin: { name: "Jumeau (simulateur)", short: "Jumeau", role: "Détection, calculs, exécution", color: "#475569" },
-  human: { name: "Humain (astreinte)", short: "Humain", role: "Valide ou refuse", color: "#0c0c10" },
-  hardware: { name: "Hardware (badges, andon)", short: "Hardware", role: "Consignes terrain", color: "#7c3aed" },
-  system: { name: "Système", short: "Système", role: "", color: "#94a3b8" },
+  A: { name: "Agent A · Market Intelligence", short: "A · Market", role: "Material prices, suppliers (of-market)", color: "#0f766e" },
+  B: { name: "Agent B · Machine Health", short: "B · Machines", role: "Machine KPIs, anomalies, diagnosis (of-machine)", color: "#c2410c" },
+  C: { name: "Agent C · Supervisor", short: "C · Supervisor", role: "Decides, prioritises, alerts the hardware (of-chief)", color: "#1c1de6" },
+  twin: { name: "Twin (simulator)", short: "Twin", role: "Detection, calculations, execution", color: "#475569" },
+  human: { name: "Human (on-call)", short: "Human", role: "Approves or rejects", color: "#0c0c10" },
+  hardware: { name: "Hardware (badges, andon)", short: "Hardware", role: "Field instructions", color: "#7c3aed" },
+  system: { name: "System", short: "System", role: "", color: "#94a3b8" },
 };
 
 export interface TimelineItem {
@@ -37,12 +37,12 @@ export interface TimelineItem {
 // Étapes de trace (libellés convertis par twinClient) → rôle.
 const STEP_ROLE: Record<string, Actor> = {
   Observation: "B",
-  Diagnostic: "B",
-  Surveillance: "B",
+  Diagnosis: "B",
+  Monitoring: "B",
   Simulation: "C",
-  Recommandation: "C",
+  Recommendation: "C",
   Notification: "C",
-  Escalade: "C",
+  Escalation: "C",
   Message: "C",
 };
 
@@ -51,25 +51,28 @@ const WARN_TYPES = new Set(["early_warning", "approval_requested", "escalation",
 const OK_TYPES = new Set(["alarm_resolved", "action_approved", "interlock_cleared", "capacity_restored", "station_restarted", "scenario_resolved"]);
 
 const TWIN_TITLE: Record<string, string> = {
-  early_warning: "Pré-alerte",
-  alarm_raised: "Alarme",
-  alarm_worsened: "Aggravation",
-  alarm_resolved: "Alarme résolue",
-  breakdown: "Casse",
-  interlock: "Verrouillage",
-  approval_requested: "Validation demandée",
-  action_approved: "Action validée",
-  action_rejected: "Action refusée",
-  action_executed: "Action exécutée",
-  action_scheduled: "Action planifiée",
-  cost: "Coût engagé",
-  digest: "Point de veille",
-  escalation: "Escalade",
-  guardrail_triggered: "Garde-fou",
-  scenario_injected: "Scénario injecté",
-  demo: "Démo",
-  reset: "Remise à zéro",
-  clock: "Horloge",
+  early_warning: "Early warning",
+  alarm_raised: "Alarm",
+  alarm_worsened: "Alarm escalated",
+  alarm_resolved: "Alarm back to normal",
+  alarm_acknowledged: "Alarm acknowledged",
+  breakdown: "Breakdown",
+  interlock: "Interlock",
+  approval_requested: "Approval requested",
+  action_approved: "Action approved",
+  action_rejected: "Action rejected",
+  action_executed: "Action executed",
+  action_scheduled: "Action scheduled",
+  cost: "Cost incurred",
+  digest: "Watch point",
+  escalation: "Escalation",
+  guardrail_triggered: "Guardrail",
+  scenario_injected: "Scenario injected",
+  fault_injected: "Fault injected",
+  fault_repaired: "Fault repaired",
+  demo: "Demo",
+  reset: "Reset",
+  clock: "Clock",
 };
 
 export function twinEventToItem(e: TwinEvent, order: number): TimelineItem {
@@ -77,7 +80,7 @@ export function twinEventToItem(e: TwinEvent, order: number): TimelineItem {
   const base = { key: `tw-${e.id}`, time: `t = ${e.t} min`, receivedAt, order, source: "simulation" as const, text: e.text ?? "" };
   if (e.type === "agent_log") {
     if (e.agent === "astreinte") {
-      return { ...base, actor: "human", to: "C", deduced: false, title: "Message de l'astreinte", tone: "info" };
+      return { ...base, actor: "human", to: "C", deduced: false, title: "Message from the on-call operator", tone: "info" };
     }
     const actor = STEP_ROLE[e.step ?? ""] ?? "C";
     return { ...base, actor, to: null, deduced: true, title: e.step ?? "Trace", tone: "info" };
@@ -103,7 +106,7 @@ export function twinEventToItem(e: TwinEvent, order: number): TimelineItem {
 
 function hhmmss(iso: string): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleTimeString("fr-FR");
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleTimeString("en-GB");
 }
 
 export function opsEventToItem(e: OpsEvent, order: number): TimelineItem | null {
@@ -113,15 +116,15 @@ export function opsEventToItem(e: OpsEvent, order: number): TimelineItem | null 
   switch (e.type) {
     // Champs émis par agents/ops/server.py : task_sent {task, badge, priority}, task_ack {task}, task_done {task, by}.
     case "task_sent":
-      return { ...base, actor: "C", to: "hardware", title: "Consigne envoyée", text: `${s("task")} → badge ${s("badge")} · priorité ${s("priority") || "N/A"}`, tone: "warn" };
+      return { ...base, actor: "C", to: "hardware", title: "Instruction sent", text: `${s("task")} → badge ${s("badge")} · priority ${s("priority") || "N/A"}`, tone: "warn" };
     case "task_ack":
-      return { ...base, actor: "hardware", to: null, title: "Consigne reçue (accusé)", text: s("task"), tone: "info" };
+      return { ...base, actor: "hardware", to: null, title: "Instruction received (ack)", text: s("task"), tone: "info" };
     case "task_done":
-      return { ...base, actor: "hardware", to: "C", title: "Consigne terminée", text: `${s("task")}${s("by") ? ` · par ${s("by")}` : ""}`, tone: "ok" };
+      return { ...base, actor: "hardware", to: "C", title: "Instruction done", text: `${s("task")}${s("by") ? ` · by ${s("by")}` : ""}`, tone: "ok" };
     case "market_price":
-      return { ...base, actor: "A", to: null, title: "Prix marché", text: `${s("material")} ${s("value")} (${s("trend") || "tendance N/A"})`, tone: "info" };
+      return { ...base, actor: "A", to: null, title: "Market price", text: `${s("material")} ${s("value")} (${s("trend") || "trend N/A"})`, tone: "info" };
     case "memory_written":
-      return { ...base, actor: "system", to: null, title: "Mémoire des agents", text: `${s("agent")} · ${s("kind")}`, tone: "info" };
+      return { ...base, actor: "system", to: null, title: "Agent memory", text: `${s("agent")} · ${s("kind")}`, tone: "info" };
     default:
       return null;
   }
@@ -129,9 +132,9 @@ export function opsEventToItem(e: OpsEvent, order: number): TimelineItem | null 
 
 /** Scénario d'illustration affiché UNIQUEMENT en mode démo (jumeau non connecté). */
 export const ILLUSTRATIVE_TIMELINE: Omit<TimelineItem, "receivedAt" | "order">[] = [
-  { key: "il-1", actor: "B", to: null, deduced: false, title: "Anomalie détectée", text: "Courant moteur du robot R2 au-dessus du seuil d'alerte.", time: "exemple", tone: "warn", source: "illustrative" },
-  { key: "il-2", actor: "B", to: "C", deduced: false, title: "Transmission", text: "Données de l'anomalie transmises au superviseur.", time: "exemple", tone: "info", source: "illustrative" },
-  { key: "il-3", actor: "twin", to: "C", deduced: false, title: "Conséquences calculées", text: "Le simulateur chiffre les options A/B/C (coût, véhicules perdus).", time: "exemple", tone: "info", source: "illustrative" },
-  { key: "il-4", actor: "C", to: "human", deduced: false, title: "Recommandation", text: "Option B recommandée, validation humaine demandée.", time: "exemple", tone: "warn", source: "illustrative" },
-  { key: "il-5", actor: "C", to: "hardware", deduced: false, title: "Alerte hardware", text: "Consigne envoyée au badge maintenance.", time: "exemple", tone: "warn", source: "illustrative" },
+  { key: "il-1", actor: "B", to: null, deduced: false, title: "Anomaly detected", text: "Robot R2 motor current above the warning threshold.", time: "example", tone: "warn", source: "illustrative" },
+  { key: "il-2", actor: "B", to: "C", deduced: false, title: "Handover", text: "Anomaly data passed to the supervisor.", time: "example", tone: "info", source: "illustrative" },
+  { key: "il-3", actor: "twin", to: "C", deduced: false, title: "Consequences computed", text: "The simulator prices options A/B/C (cost, vehicles lost).", time: "example", tone: "info", source: "illustrative" },
+  { key: "il-4", actor: "C", to: "human", deduced: false, title: "Recommendation", text: "Option B recommended, human approval requested.", time: "example", tone: "warn", source: "illustrative" },
+  { key: "il-5", actor: "C", to: "hardware", deduced: false, title: "Hardware alert", text: "Instruction sent to the maintenance badge.", time: "example", tone: "warn", source: "illustrative" },
 ];

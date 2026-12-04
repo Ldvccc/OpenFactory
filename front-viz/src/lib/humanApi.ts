@@ -16,17 +16,17 @@ export async function humanPost(path: string, body: Record<string, unknown> = {}
     });
   try {
     let token = humanToken();
-    if (!token) return { ok: false, error: "Jeton humain requis." };
+    if (!token) return { ok: false, error: "Human token required." };
     let res = await send(token);
     if (res.status === 401 || res.status === 403) {
       token = humanToken(true);
-      if (!token) return { ok: false, error: "Jeton humain refusé." };
+      if (!token) return { ok: false, error: "Human token refused." };
       res = await send(token);
     }
     const json = await res.json().catch(() => ({}));
     if (!res.ok || json.ok === false) return { ok: false, error: json.error ?? `HTTP ${res.status}` };
     return { ok: true, body: json };
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "Jumeau injoignable." };
+    return { ok: false, error: e instanceof Error ? e.message : "Twin unreachable." };
   }
 }

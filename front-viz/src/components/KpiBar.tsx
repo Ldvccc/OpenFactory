@@ -19,21 +19,21 @@ export default function KpiBar({ state }: { state: LiveTwinState | null }) {
       <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-[repeat(5,minmax(0,1fr))_minmax(0,1.5fr)]">
         <Kpi
           icon={<IconGauge />}
-          label="Cadence / nominal"
+          label="Rate / nominal"
           value={`${k ? Math.round(k.throughputPerHour) : "–"} / ${k?.nominalPerHour ?? 60}`}
-          unit="véh/h"
+          unit="veh/h"
           tone={belowNominal ? "warn" : "ok"}
         />
-        <Kpi icon={<IconCar />} label="Véhicules produits" value={`${Math.round(k?.carsOk ?? 0)}`} unit="conformes" />
+        <Kpi icon={<IconCar />} label="Vehicles produced" value={`${Math.round(k?.carsOk ?? 0)}`} unit="good" />
         <Kpi
           icon={<IconClock />}
-          label="Retard vs plan"
+          label="Behind plan"
           value={`${delay > 0 ? delay.toFixed(Number.isInteger(delay) ? 0 : 1) : 0}`}
-          unit="véh"
+          unit="veh"
           tone={delay > 0 ? "warn" : "ok"}
         />
-        <Kpi icon={<IconAlert />} label="Taux de défauts" value={`${k?.defectRate?.toFixed(1) ?? "0.0"}`} unit="%" />
-        <Kpi icon={<IconTarget />} label="TRS (OEE)" value={k && live ? `${Math.round(k.oeePct)}` : "N/A"} unit={k && live ? "%" : ""} />
+        <Kpi icon={<IconAlert />} label="Defect rate" value={`${k?.defectRate?.toFixed(1) ?? "0.0"}`} unit="%" />
+        <Kpi icon={<IconTarget />} label="OEE" value={k && live ? `${Math.round(k.oeePct)}` : "N/A"} unit={k && live ? "%" : ""} />
         <div
           className={`flex items-center justify-between gap-3 border px-4 py-2 ${
             lossHigh ? "border-red-300 bg-red-50 ring-2 ring-red-200" : "border-slate-200 bg-white"
@@ -46,7 +46,7 @@ export default function KpiBar({ state }: { state: LiveTwinState | null }) {
             </span>
             <div>
               <div className={`font-mono text-[10px] font-semibold uppercase tracking-wider ${lossHigh ? "text-red-700" : "text-slate-500"}`}>
-                Pertes depuis l&apos;incident
+                Losses since the incident
               </div>
               <div className={`text-3xl font-bold leading-tight tabular-nums ${lossHigh ? "text-red-600" : "text-slate-400"}`}>
                 {formatEuro(loss)}
@@ -54,15 +54,15 @@ export default function KpiBar({ state }: { state: LiveTwinState | null }) {
             </div>
           </div>
           {lossHigh && (
-            <span className="shrink-0 bg-red-600 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-white">Incident ouvert</span>
+            <span className="shrink-0 bg-red-600 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-white">Open incident</span>
           )}
         </div>
       </div>
       <p className="flex items-center gap-1.5 text-[10px] text-slate-500">
         <SourceBadge source={live ? "calculated" : "demo"} />
         {live
-          ? "KPI calculés par le jumeau à partir de la simulation en cours — valeurs monétaires fictives (config de démo)."
-          : "Mode démo : KPI générés localement par le front, aucun jumeau connecté — ne pas présenter comme des mesures."}
+          ? "KPIs computed by the twin from the running simulation — fictitious monetary values (demo config)."
+          : "Demo mode: KPIs generated locally by the front end, no twin connected — do not present them as measurements."}
       </p>
     </div>
   );

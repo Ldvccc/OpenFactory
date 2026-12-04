@@ -48,11 +48,11 @@ export default function AgentJournal({ events, opsEvents, connected }: Props) {
   }, [visible.length, filter]);
 
   return (
-    <section className="flex min-h-[180px] flex-1 flex-col border border-slate-200 bg-white" aria-label="Journal des agents">
+    <section className="flex min-h-[180px] flex-1 flex-col border border-slate-200 bg-white" aria-label="Agent journal">
       <header className="flex flex-col gap-2 border-b border-slate-100 px-3 py-2">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-900">Timeline des échanges</h2>
-          <span className="font-mono text-[9px] uppercase text-slate-400">jumeau + service ops</span>
+          <h2 className="text-sm font-semibold text-slate-900">Exchange timeline</h2>
+          <span className="font-mono text-[9px] uppercase text-slate-400">twin + ops service</span>
         </div>
         <div className="flex flex-wrap gap-1">
           {FILTERS.map((f) => (
@@ -65,13 +65,13 @@ export default function AgentJournal({ events, opsEvents, connected }: Props) {
               }`}
             >
               {f !== "all" && <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: ACTORS[f].color }} />}
-              {f === "all" ? "Tout" : ACTORS[f].short}
+              {f === "all" ? "All" : ACTORS[f].short}
             </button>
           ))}
         </div>
         {!connected && (
           <p className="text-[10px] text-amber-800">
-            Mode démo : enchaînement d&apos;illustration, aucun échange réel. En mode connecté, seuls les événements reçus sont affichés.
+            Demo mode: illustrative sequence, no real exchange. When connected, only received events are shown.
           </p>
         )}
       </header>
@@ -85,7 +85,7 @@ export default function AgentJournal({ events, opsEvents, connected }: Props) {
         className="min-h-0 flex-1 overflow-y-auto px-3 py-2"
       >
         {visible.length === 0 ? (
-          <p className="text-xs text-slate-500">Aucun événement pour l&apos;instant.</p>
+          <p className="text-xs text-slate-500">No event yet.</p>
         ) : (
           <ol className="relative border-l border-slate-200 pl-3">
             {visible.map((it) => (
@@ -124,8 +124,8 @@ function TimelineRow({ it }: { it: TimelineItem }) {
         )}
         <span className="text-slate-400">· {it.title}</span>
         {it.deduced && (
-          <span className="text-[9px] uppercase text-slate-400" title="Le jumeau n'enregistre pas l'auteur : rôle déduit de l'étape">
-            rôle déduit
+          <span className="text-[9px] uppercase text-slate-400" title="The twin does not record the author: role inferred from the step">
+            role inferred
           </span>
         )}
         <span className="ml-auto tabular-nums text-slate-400">{it.time}</span>

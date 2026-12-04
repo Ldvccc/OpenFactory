@@ -17,13 +17,13 @@ import math
 from .errors import TwinError
 
 RISK_ORDER = {"low": 0, "medium": 1, "high": 2, "failure": 3}
-RISK_LABELS = {"low": "faible", "medium": "modéré", "high": "élevé", "failure": "casse prévue"}
+RISK_LABELS = {"low": "low", "medium": "medium", "high": "high", "failure": "breakdown expected"}
 
 
 def _spec(cfg: dict) -> dict:
     spec = cfg.get("planning") or {}
     if not spec.get("models"):
-        raise TwinError("Planification non configurée (config/planning.json).")
+        raise TwinError("Planning not configured (config/planning.json).")
     return spec
 
 
@@ -44,7 +44,7 @@ def catalog(cfg: dict) -> dict:
         "quality": spec["quality"],
         "base_rate_vph": cfg["line"]["base_rate_vph"],
         "overcapacity_factor": cfg["line"]["overcapacity_factor"],
-        "note": "Hypothèses de démonstration. Le moteur calcule tous les chiffres ; l'agent choisit et explique.",
+        "note": "Demo assumptions. The engine computes every figure; the agent chooses and explains.",
     }
 
 
@@ -56,21 +56,21 @@ def normalize_order(cfg: dict, order: dict) -> dict:
     for ln in (order or {}).get("lines") or []:
         mid = str(ln.get("model", ""))
         if mid not in models:
-            raise TwinError(f"Modèle inconnu : {mid}. Modèles : {', '.join(models)}.")
+            raise TwinError(f"Unknown model: {mid}. Models: {', '.join(models)}.")
         qty = int(ln.get("qty") or 0)
         if qty < 0:
-            raise TwinError("Quantité négative.")
+            raise TwinError("Negative quantity.")
         if qty:
             lines.append({"model": mid, "label": models[mid]["label"], "qty": qty})
     if not lines:
-        raise TwinError("L'ordre doit contenir au moins un modèle avec une quantité.")
+        raise TwinError("The order must contain at least one model with a quantity.")
     cal = spec["calendar"]
     days = float(order.get("days", 1))
     if not 0 < days <= cal["max_days"]:
-        raise TwinError(f"Délai entre 0 et {cal['max_days']} jours.")
+        raise TwinError(f"Deadline between 0 and {cal['max_days']} days.")
     spd = int(order.get("shifts_per_day") or cal["shifts_per_day"])
     if not 1 <= spd <= 3:
-        raise TwinError("1 à 3 postes par jour.")
+        raise TwinError("1 to 3 shifts per day.")
     shifts = max(1, round(days * spd))
     return {"lines": lines, "days": days, "shifts_per_day": spd, "shifts": shifts,
             "total_qty": sum(ln["qty"] for ln in lines), "available_min": shifts * cal["shift_min"]}
@@ -84,7 +84,7 @@ def normalize_params(cfg: dict, params: dict | None) -> dict:
     def bounded(value, lo, hi, label):
         v = float(value)
         if not lo <= v <= hi:
-            raise TwinError(f"{label} hors bornes : {v:g} (autorisé {lo:g} à {hi:g}).")
+            raise TwinError(f"{label} out of bounds: {v:g} (allowed {lo:g} to {hi:g}).")
         return v
 
     rate = bounded(params.get("rate_increase_pct", lv["rate_increase_pct"]["default"]),
@@ -192,9 +192,9 @@ def evaluate(engine, order: dict, params: dict | None = None, label: str | None 
     line_cap = min(min(effective.values()), sim.target_rate_vph())
     bottleneck = min(effective, key=effective.get)
     if sim.target_rate_vph() < effective[bottleneck]:
-        bottleneck_note = "la cadence ligne visée limite la production (toutes les machines ont de la marge)"
+        bottleneck_note = "the target line rate limits production (every machine has headroom)"
     else:
-        bottleneck_note = f"{s['stations'][bottleneck]['name']} limite la ligne avec ce mix"
+        bottleneck_note = f"{s['stations'][bottleneck]['name']} limits the line with this mix"
     names = {sid: st["name"] for sid, st in s["stations"].items()}
     sp_spec = spec["levers"]["station_speed_pct"]["stations"]
     end_min = done_at if done_at is not None else sim.minute
@@ -245,8 +245,8 @@ def _when(minute: int, cal: dict, shifts_per_day: int) -> dict:
     shift = min(minute, max(0, minute - 1)) // cal["shift_min"] if minute else 0
     in_shift = minute - shift * cal["shift_min"]
     return {"day": shift // shifts_per_day + 1, "shift": shift % shifts_per_day + 1, "shift_index": shift + 1,
-            "minute_in_shift": in_shift, "text": f"jour {shift // shifts_per_day + 1}, poste {shift % shifts_per_day + 1}, "
-                                                  f"{in_shift // 60} h {in_shift % 60:02d} après la prise de poste"}
+            "minute_in_shift": in_shift, "text": f"day {shift // shifts_per_day + 1}, shift {shift % shifts_per_day + 1}, "
+                                                  f"{in_shift // 60} h {in_shift % 60:02d} after shift start"}
 
 
 def rank_key(r: dict) -> tuple:
@@ -291,19 +291,19 @@ def optimize(engine, order: dict) -> dict:
     # Cadence juste suffisante pour le délai, et cadence calée sur le goulot du mix (aucune surcadence).
     need = clamp_rate(math.ceil((required_vph / base - 1) * 100))
     fit = clamp_rate(math.floor((min(nominal[sid] / factors[sid] for sid in nominal) / base - 1) * 100))
-    candidates = [("nominal", "Réglage nominal", {}),
-                  ("fit", f"Cadence calée sur le goulot du mix ({pct(fit)})", {"rate_increase_pct": fit}),
-                  ("need", f"Cadence juste suffisante pour le délai ({pct(need)})", {"rate_increase_pct": need}),
-                  ("need_speed", f"Cadence {pct(need)} et goulots accélérés",
+    candidates = [("nominal", "Nominal settings", {}),
+                  ("fit", f"Rate matched to the mix bottleneck ({pct(fit)})", {"rate_increase_pct": fit}),
+                  ("need", f"Rate just enough for the deadline ({pct(need)})", {"rate_increase_pct": need}),
+                  ("need_speed", f"Rate {pct(need)} with bottlenecks sped up",
                    {"rate_increase_pct": need, "station_speed_pct": speeds_for(base * (1 + need / 100))})]
     for r in opt["rate_grid_pct"]:
         for ot in opt["overtime_grid_min"]:
-            sup = f", {ot} min sup" if ot else ""
+            sup = f", {ot} min overtime" if ot else ""
             boosted = speeds_for(base * (1 + r / 100))
             if any(v > 100 for v in boosted.values()):
-                candidates.append((f"g{r}_{ot}", f"Cadence {pct(r)}, goulots accélérés{sup}",
+                candidates.append((f"g{r}_{ot}", f"Rate {pct(r)}, bottlenecks sped up{sup}",
                                    {"rate_increase_pct": r, "overtime_min": ot, "station_speed_pct": boosted}))
-            candidates.append((f"n{r}_{ot}", f"Cadence {pct(r)}, machines au nominal{sup}",
+            candidates.append((f"n{r}_{ot}", f"Rate {pct(r)}, machines at nominal{sup}",
                                {"rate_increase_pct": r, "overtime_min": ot}))
     results, seen, outcomes = [], set(), set()
     for cid, label, params in candidates:
@@ -327,13 +327,13 @@ def optimize(engine, order: dict) -> dict:
         top.append(nominal_res)  # toujours comparer au réglage nominal
     return {
         "method": "heuristic_baseline",
-        "method_label": "Optimiseur de base : balayage borné (cadence x heures sup) et accélération des goulots du mix",
+        "method_label": "Baseline optimizer: bounded sweep (rate x overtime) and speed-up of the mix bottlenecks",
         "evaluated": len(results),
         "required_rate_vph": round(required_vph, 1),
         "order": o,
         "best_id": top[0]["id"] if top else None,
         "candidates": top,
-        "note": "Socle : l'agent d'optimisation pourra proposer ses propres réglages via evaluate ; le moteur les chiffre.",
+        "note": "Foundation: the optimization agent can propose its own settings via evaluate; the engine prices them.",
     }
 
 

@@ -25,7 +25,7 @@ def test_digest_every_hour_even_when_all_is_fine(normal_shift):
     digests = events(normal_shift, "digest")
     assert [d["min"] for d in digests] == [60, 120, 180, 240, 300, 360, 420, 480]
     assert all(d["notify"] for d in digests)
-    assert "Tous les postes sont au vert" in digests[0]["text"]
+    assert "All stations are green" in digests[0]["text"]
 
 
 def test_wear_early_warning_comes_before_the_alarm():

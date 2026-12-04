@@ -25,11 +25,11 @@ def test_service_pauses_on_alarm_and_resumes_on_decision():
     eng.inject("wear")
     eng.tick(60)  # s'arrête de lui-même à la pré-alerte, avant l'alarme
     assert eng.minute == 5 and eng.state["paused"]
-    assert eng.state["pause"]["reason"] == "auto" and eng.state["pause"]["event"].startswith("Prévision")
+    assert eng.state["pause"]["reason"] == "auto" and eng.state["pause"]["event"].startswith("Forecast")
     eng.set_paused(False, by="human")
     eng.tick(60)  # puis à l'alarme
     assert eng.minute == 10 and eng.state["paused"]
-    assert "Refroidissement" in eng.state["pause"]["event"]
+    assert "Insufficient cooling" in eng.state["pause"]["event"]
     rec = eng.propose({"id": "B"})
     assert eng.state["paused"]
     eng.approve(rec["id"], TOKEN)

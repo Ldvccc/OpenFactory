@@ -25,13 +25,13 @@ export default function FactorySynoptic({ state, selectedId, onSelect }: Props) 
       viewBox={`0 0 ${width} ${height}`}
       className="w-full h-auto"
       role="img"
-      aria-label="Synoptique de la ligne d'assemblage, 6 postes"
+      aria-label="Assembly line synoptic, 6 stations"
     >
       <text x={40} y={32} className="fill-slate-900" fontSize={20} fontWeight={600}>
-        Ligne d&apos;assemblage — Open Factory
+        Assembly line — Open Factory
       </text>
       <text x={40} y={52} className="fill-slate-500" fontSize={12}>
-        {state?.source === "demo" ? "Mode démo (backend non détecté)" : "Connecté au jumeau"} · t = {state?.t ?? 0} min
+        {state?.source === "demo" ? "Demo mode (backend not detected)" : "Connected to the twin"} · t = {state?.t ?? 0} min
       </text>
 
       {STATIONS.map((station, i) => {
@@ -94,7 +94,7 @@ export default function FactorySynoptic({ state, selectedId, onSelect }: Props) 
                 {visual.label}
               </text>
               <text x={x + 16} y={y + 52} fontSize={11} className="fill-slate-600">
-                {live ? Math.round(live.throughputVph) : "—"} / {station.capacityVph} véh/h{state?.source === "live" && live ? " (ligne)" : ""}
+                {live ? Math.round(live.throughputVph) : "—"} / {station.capacityVph} veh/h{state?.source === "live" && live ? " (line)" : ""}
               </text>
 
               {/* Jauge de tampon de sortie */}
@@ -113,12 +113,12 @@ export default function FactorySynoptic({ state, selectedId, onSelect }: Props) 
                     fill={bufferPct != null && bufferPct < 0.2 ? "#e24b2f" : "#4a6300"}
                   />
                   <text x={x + 16} y={y + 100} fontSize={10} className="fill-slate-600">
-                    {buffer ?? "—"} / {bufferMax} véh
+                    {buffer ?? "—"} / {bufferMax} veh
                   </text>
                 </>
               ) : (
                 <text x={x + 16} y={y + 76} fontSize={10} className="fill-slate-500">
-                  Sortie usine
+                  Plant exit
                 </text>
               )}
             </g>

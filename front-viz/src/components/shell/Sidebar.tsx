@@ -10,8 +10,10 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3002";
 
 export default function Sidebar() {
   const pathname = usePathname();
-  const { state } = useTwinData();
+  const { state, raw } = useTwinData();
   const live = state?.source === "live";
+  const unacked: number = raw?.alarm_counts?.unacknowledged ?? 0;
+  const criticalActive: number = raw?.alarm_counts?.critical_active ?? 0;
   const openAlerts = state?.incidents.filter((i) => i.status !== "resolved").length ?? 0;
 
   return (
@@ -36,6 +38,14 @@ export default function Sidebar() {
                   {active && <span className="absolute inset-y-1 left-0 w-0.5 bg-acid" />}
                   <PixelIcon name={n.icon} size={14} className={active ? "text-acid" : "text-muted group-hover:text-ink"} />
                   <span className="flex-1">{n.label}</span>
+                  {n.href === "/alarms" && unacked > 0 && (
+                    <span
+                      className={`px-1.5 font-mono text-[10px] font-semibold text-white ${criticalActive > 0 ? "animate-pulse bg-red-600" : "bg-amber-500"}`}
+                      title={`${unacked} unacknowledged alarm${unacked > 1 ? "s" : ""}`}
+                    >
+                      {unacked}
+                    </span>
+                  )}
                   {n.href === "/agents" && openAlerts > 0 && (
                     <span className="bg-ember px-1.5 font-mono text-[10px] font-semibold text-white">{openAlerts}</span>
                   )}
@@ -57,10 +67,10 @@ export default function Sidebar() {
       </nav>
 
       <div className="border-t border-line px-5 py-4">
-        <p className="eyebrow !text-[10px]">Systèmes</p>
+        <p className="eyebrow !text-[10px]">Systems</p>
         <ul className="mt-2.5 flex flex-col gap-1.5 text-[12px]">
-          <SystemLine label="Jumeau" ok={live} detail={live ? "en direct" : "démo"} />
-          <SystemLine label="Agents OpenClaw" ok={live} detail={live ? "MCP" : "hors ligne"} />
+          <SystemLine label="Twin" ok={live} detail={live ? "live" : "demo"} />
+          <SystemLine label="OpenClaw agents" ok={live} detail={live ? "MCP" : "offline"} />
         </ul>
       </div>
       <div className="flex items-center gap-3 border-t border-line px-5 py-3.5">
@@ -68,10 +78,10 @@ export default function Sidebar() {
           <PixelIcon name="agents" size={13} />
         </span>
         <div className="min-w-0 flex-1 leading-tight">
-          <p className="truncate text-[12.5px] font-medium">Espace démo</p>
+          <p className="truncate text-[12.5px] font-medium">Demo workspace</p>
           <p className="font-mono text-[10px] text-muted">Claw Hack · Shenzhen</p>
         </div>
-        <a href={SITE_URL} title="Quitter vers le site" className="p-1 text-muted hover:text-ink">
+        <a href={SITE_URL} title="Back to the website" className="p-1 text-muted hover:text-ink">
           <PixelIcon name="exit" size={13} />
         </a>
       </div>

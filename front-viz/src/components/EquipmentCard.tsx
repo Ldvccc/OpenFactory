@@ -54,9 +54,9 @@ export function RealDataBadge({ dataset, small }: { dataset: TwinDataset; small?
   return (
     <span
       className={`rounded bg-emerald-100 font-semibold uppercase text-emerald-800 ${small ? "px-1 text-[9px]" : "px-1.5 py-0.5 text-[10px]"}`}
-      title={`Mesures réelles rejouées : ${dataset.label} (${dataset.license}). ${dataset.citation}`}
+      title={`Real measurements replayed: ${dataset.label} (${dataset.license}). ${dataset.citation}`}
     >
-      signal réel
+      real signal
     </span>
   );
 }

@@ -42,19 +42,19 @@ def inject(engine, station: str, machine: str | None = None, duration_min: float
         mdef = next((m for m in process_machines(engine.cfg, station) if m["id"] == machine), None)
         if mdef is None:
             names = ", ".join(m["id"] for m in process_machines(engine.cfg, station))
-            raise TwinError(f"Machine inconnue pour {st['name']} : {machine} (possibles : {names}).")
+            raise TwinError(f"Unknown machine for {st['name']}: {machine} (possible: {names}).")
     if duration_min is not None:
         if isinstance(duration_min, bool) or not isinstance(duration_min, (int, float)) or not 1 <= duration_min <= 480:
-            raise TwinError("Durée de panne : entre 1 et 480 minutes, ou vide pour « jusqu'à réparation ».")
+            raise TwinError("Fault duration: between 1 and 480 minutes, or empty for 'until repaired'.")
     if any(f["status"] == "active" and f["station"] == station for f in s["faults"]):
-        raise TwinError(f"{st['name']} a déjà une panne active : réparez-la d'abord.")
+        raise TwinError(f"{st['name']} already has an active fault: repair it first.")
 
     effect = (mdef or {}).get("fault", {}) if mdef else {}
     kind = effect.get("effect", "stop")
     s["seq"]["fault"] = s["seq"].get("fault", 0) + 1
     rec = {
         "id": f"pan-{s['seq']['fault']:03d}", "station": station, "station_name": st["name"],
-        "machine": machine, "machine_label": mdef["label"] if mdef else "Poste entier",
+        "machine": machine, "machine_label": mdef["label"] if mdef else "Whole station",
         "effect": kind, "capacity_pct": None, "detail": effect.get("label"),
         "started_at_min": engine.minute,
         "until_min": engine.minute + int(duration_min) if duration_min else None,
@@ -65,28 +65,28 @@ def inject(engine, station: str, machine: str | None = None, duration_min: float
         # Dégradation réelle rejouée : le poste continue, ralentit selon les mesures, puis casse.
         ds_id = effect["dataset"]
         if not replay_mod.available(engine.cfg, ds_id):
-            raise TwinError("Données réelles indisponibles pour cette machine (extrait non installé).")
+            raise TwinError("Real data unavailable for this machine (extract not installed).")
         mode = mode or effect.get("default_mode")
         replay_mod.start(engine, ds_id, mode, rec["id"])
         ds = replay_mod.datasets(engine.cfg)[ds_id]
         seq = ds["sequences"][mode]
         rec.update(mode=mode, mode_label=seq["label"], dataset=ds_id, dataset_short=ds["short"],
                    cycles=len(replay_mod.sequence(engine.cfg, ds_id, mode)))
-        text = (f"Panne injectée : {where} : « {seq['label']} », mesures réelles rejouées ({ds['short']}, "
-                f"{rec['cycles']} cycles). Le poste ralentit avec le débit réel, puis casse en fin de séquence.")
+        text = (f"Fault injected: {where}: '{seq['label']}', real measurements replayed ({ds['short']}, "
+                f"{rec['cycles']} cycles). The station slows down with the real flow, then breaks down at the end of the sequence.")
     elif kind == "degraded":
         pct = float(effect.get("capacity_pct", 50))
         rec["capacity_pct"] = pct
         engine.set_capacity_limit(station, st["capacity_vph"] * pct / 100.0, duration_min)
-        text = (f"Panne injectée : {where}{' : ' + rec['detail'] if rec['detail'] else ''}. Le poste continue, "
-                f"cadence limitée à {pct:g} % ({st['capacity_vph'] * pct / 100:g} véh/h).")
+        text = (f"Fault injected: {where}{': ' + rec['detail'] if rec['detail'] else ''}. The station keeps running, "
+                f"rate limited to {pct:g} % ({st['capacity_vph'] * pct / 100:g} veh/h).")
     else:
         # La panne remplace tout arrêt en cours : le poste est en casse jusqu'à l'échéance ou la réparation.
         st["down_reason"] = "breakdown"
         st["down_until"] = engine.minute + int(duration_min or OPEN_ENDED_MIN)
         st["restore_on_end"] = True
-        until = f"pendant {duration_min:g} min" if duration_min else "jusqu'à réparation"
-        text = f"Panne injectée : {where}. Poste arrêté {until}."
+        until = f"for {duration_min:g} min" if duration_min else "until repaired"
+        text = f"Fault injected: {where}. Station stopped {until}."
     st["fault_id"] = rec["id"]
     s["faults"].append(rec)
     engine.log("fault_injected", text, notify=True, fault_id=rec["id"], station=station, machine=machine)
@@ -98,9 +98,9 @@ def repair(engine, fault_id: str) -> dict:
     s = engine.state
     rec = next((f for f in s["faults"] if f["id"] == fault_id), None)
     if rec is None:
-        raise TwinError(f"Panne inconnue : {fault_id}.")
+        raise TwinError(f"Unknown fault: {fault_id}.")
     if rec["status"] != "active":
-        raise TwinError(f"La panne {fault_id} n'est plus active ({rec['status']}).")
+        raise TwinError(f"Fault {fault_id} is no longer active ({rec['status']}).")
     st = s["stations"][rec["station"]]
     if rec["effect"] == "data":
         replay_mod.stop(engine, rec["dataset"])
@@ -108,10 +108,10 @@ def repair(engine, fault_id: str) -> dict:
             st["down_until"] = engine.minute
             engine._end_timers()
         if rec["status"] == "active":
-            _close(engine, rec, "Réparée")
+            _close(engine, rec, "Repaired")
     elif rec["effect"] == "degraded":
         engine.set_capacity_limit(rec["station"], None)
-        _close(engine, rec, "Réparée")
+        _close(engine, rec, "Repaired")
     elif st["down_until"] is not None:
         st["down_until"] = engine.minute  # fin de l'arrêt maintenant : redémarrage et remise en état
         engine._end_timers()
@@ -123,8 +123,8 @@ def _close(engine, rec: dict, how: str) -> None:
     rec["status"] = "repaired"
     rec["repaired_at_min"] = engine.minute
     engine.state["stations"][rec["station"]].pop("fault_id", None)
-    engine.log("fault_repaired", f"{how} : {rec['machine_label']} ({rec['station_name']}), panne {rec['id']} "
-               f"({engine.minute - rec['started_at_min']} min d'immobilisation).", notify=True, fault_id=rec["id"],
+    engine.log("fault_repaired", f"{how}: {rec['machine_label']} ({rec['station_name']}), fault {rec['id']} "
+               f"({engine.minute - rec['started_at_min']} min of downtime).", notify=True, fault_id=rec["id"],
                station=rec["station"])
 
 
@@ -134,7 +134,7 @@ def on_restore(engine, sid: str) -> None:
         if rec["status"] == "active" and rec["station"] == sid and rec["effect"] in ("stop", "data"):
             if rec["effect"] == "data":
                 replay_mod.stop(engine, rec["dataset"])
-            _close(engine, rec, "Poste réparé")
+            _close(engine, rec, "Station repaired")
 
 
 def update(engine) -> None:
@@ -142,7 +142,7 @@ def update(engine) -> None:
     for rec in engine.state["faults"]:
         if rec["status"] == "active" and rec["effect"] == "degraded":
             if engine.state["stations"][rec["station"]].get("capacity_limit_vph") is None:
-                _close(engine, rec, "Fin de panne")
+                _close(engine, rec, "Fault ended")
 
 
 # ---------------------------------------------------------------- propagation
@@ -211,14 +211,14 @@ def _impact(engine, sid, name, effect, cause, cause_name, eta, level, cap, alrea
     eta = 0.0 if already else eta
     at = engine.minute + round(eta)
     if effect == "blocked":
-        verb = "bloqué" if already else f"bloqué dans ~{eta:.0f} min (vers la minute {at})"
-        why = f"tampon de sortie {level:.0f}/{cap:.0f} véh"
+        verb = "blocked" if already else f"blocked in ~{eta:.0f} min (around minute {at})"
+        why = f"output buffer {level:.0f}/{cap:.0f} veh"
     elif effect == "starved":
-        verb = "en famine" if already else f"en famine dans ~{eta:.0f} min (vers la minute {at})"
-        why = f"stock amont {level:.0f} véh"
+        verb = "starved" if already else f"starved in ~{eta:.0f} min (around minute {at})"
+        why = f"upstream stock {level:.0f} veh"
     else:
-        verb = "limité à la cadence du poste ralenti" + ("" if already else f" dans ~{eta:.0f} min (minute {at})")
-        why = f"tampon {level:.0f}/{cap:.0f} véh"
+        verb = "limited to the slowed station's rate" + ("" if already else f" in ~{eta:.0f} min (minute {at})")
+        why = f"buffer {level:.0f}/{cap:.0f} veh"
     return {"station": sid, "effect": effect, "cause_station": cause, "eta_min": round(eta, 1), "at_min": at,
             "already": already, "buffer_veh": round(level, 1), "buffer_max": cap,
-            "text": f"{name} {verb} à cause de {cause_name} ({why})."}
+            "text": f"{name} {verb} because of {cause_name} ({why})."}

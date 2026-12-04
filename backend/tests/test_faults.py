@@ -36,7 +36,7 @@ def test_station_fault_blocks_upstream_and_starves_downstream(eng):
     assert imp["paint"]["effect"] == "starved" and imp["paint"]["at_min"] == 17
     assert imp["trim"]["at_min"] == 32 and imp["marry"]["at_min"] == 34 and imp["qc"]["at_min"] == 35
     assert imp["stamp"]["effect"] == "blocked" and imp["stamp"]["at_min"] == 45
-    assert "à cause de Ferrage" in imp["paint"]["text"]
+    assert "because of Body in white" in imp["paint"]["text"]
     eng.tick(18 - eng.minute)  # la minute 17 (première sans stock) est écoulée
     assert flows(eng)["paint"] == "starved" and eng.state["stations"]["paint"]["starved_by"] == "weld"
     assert flows(eng)["trim"] == "running"  # écoule encore son stock
@@ -88,7 +88,7 @@ def test_redundant_machine_only_slows_the_station(eng):
 
 def test_machine_fault_stops_station_and_names_machine(eng):
     rec = eng.inject_fault("paint", machine="oven", token=TOKEN)
-    assert rec["effect"] == "stop" and rec["machine_label"] == "Four de laque et vernis"
+    assert rec["effect"] == "stop" and rec["machine_label"] == "Basecoat and clearcoat oven"
     eng.tick(1)
     alarm = next(a for a in eng.state["alarms"] if a["key"] == "paint:breakdown")
     assert alarm["severity"] == "critical"
@@ -139,7 +139,7 @@ def test_fault_api_is_human_only(tmp_path, monkeypatch):
 
     assert post("/faults", {"station": "weld"}, AGENT)[0] == 403
     code, out = post("/faults", {"station": "weld", "machine": "gun"}, TOKEN)
-    assert code == 200 and out["fault"]["machine_label"] == "Pinces de soudage"
+    assert code == 200 and out["fault"]["machine_label"] == "Welding guns"
     with urllib.request.urlopen(base + "/state") as r:
         state = json.loads(r.read())["state"]
     assert state["faults"][0]["status"] == "active" and len(state["impacts"]) == 5

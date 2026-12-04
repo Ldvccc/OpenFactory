@@ -85,20 +85,20 @@ def _write(kind: str, token: str) -> None:
 def init_token(token: str | None, current: str | None = None) -> None:
     """Enregistre l'empreinte du jeton humain. Remplacer un jeton existant exige l'ancien."""
     if not token or len(token) < MIN_LENGTH:
-        raise TwinError(f"Jeton humain trop court (au moins {MIN_LENGTH} caractères) ou absent de {TOKEN_ENV}.")
+        raise TwinError(f"Human token too short (at least {MIN_LENGTH} characters) or missing from {TOKEN_ENV}.")
     if is_initialized("human") and not verify("human", current):
-        raise TwinError("Un jeton humain existe déjà. Pour le changer, fournissez l'ancien (TWIN_HUMAN_TOKEN_OLD).")
+        raise TwinError("A human token already exists. To change it, provide the old one (TWIN_HUMAN_TOKEN_OLD).")
     _write("human", token)
 
 
 def init_agent_key(key: str | None, human_token: str | None) -> None:
     """Enregistre l'empreinte de la clé agent. Réservé à l'humain."""
     if not verify("human", human_token):
-        raise TwinError("Seul l'humain (TWIN_HUMAN_TOKEN valide) peut créer ou changer la clé agent.")
+        raise TwinError("Only the human (valid TWIN_HUMAN_TOKEN) can create or change the agent key.")
     if not key or len(key) < MIN_LENGTH:
-        raise TwinError(f"Clé agent trop courte (au moins {MIN_LENGTH} caractères) ou absente de {AGENT_ENV}.")
+        raise TwinError(f"Agent key too short (at least {MIN_LENGTH} characters) or missing from {AGENT_ENV}.")
     if hmac.compare_digest(key, human_token):
-        raise TwinError("La clé agent doit être différente du jeton humain.")
+        raise TwinError("The agent key must differ from the human token.")
     _write("agent", key)
 
 

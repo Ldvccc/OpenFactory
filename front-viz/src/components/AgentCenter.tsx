@@ -86,23 +86,23 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 function MarketAgent({ ops }: { ops: OpsSnapshot | null }) {
   const prices = ops?.prices ?? [];
   const last = prices.map((p) => p.created_at).sort().at(-1);
-  const status = !ops?.reachable ? "service ops N/A" : prices.length ? "données reçues" : "aucune donnée";
+  const status = !ops?.reachable ? "ops service N/A" : prices.length ? "data received" : "no data";
   return (
     <AgentCard actor="A" icon={<IconMarket />} status={status} statusTone={!ops?.reachable ? "na" : prices.length ? "ok" : "idle"} defaultOpen={false}>
       {!ops?.reachable ? (
         <p className="text-slate-500">
-          Service ops des agents injoignable (<code>GET /market/prices</code>, port 8001) : prix, variations et alertes de marché N/A.
+          Agents ops service unreachable (<code>GET /market/prices</code>, port 8001): prices, changes and market alerts N/A.
         </p>
       ) : prices.length === 0 ? (
-        <p className="text-slate-500">Aucun prix publié par l&apos;agent marché pour l&apos;instant.</p>
+        <p className="text-slate-500">No price published by the market agent yet.</p>
       ) : (
         <>
           <table className="w-full text-[11px]">
             <thead>
               <tr className="text-left text-[10px] uppercase tracking-wide text-slate-400">
-                <th className="font-normal">Matière</th>
-                <th className="text-right font-normal">Prix</th>
-                <th className="text-right font-normal">Tendance</th>
+                <th className="font-normal">Material</th>
+                <th className="text-right font-normal">Price</th>
+                <th className="text-right font-normal">Trend</th>
               </tr>
             </thead>
             <tbody>
@@ -118,19 +118,19 @@ function MarketAgent({ ops }: { ops: OpsSnapshot | null }) {
                     )}
                   </td>
                   <td className="py-0.5 text-right tabular-nums">
-                    {p.value != null ? `${p.value.toLocaleString("fr-FR")} ${p.currency ?? ""}${p.unit ? `/${p.unit}` : ""}` : "N/A"}
+                    {p.value != null ? `${p.value.toLocaleString("en-GB")} ${p.currency ?? ""}${p.unit ? `/${p.unit}` : ""}` : "N/A"}
                   </td>
                   <td className={`py-0.5 text-right ${p.trend === "up" ? "text-red-600" : p.trend === "down" ? "text-emerald-700" : "text-slate-500"}`}>
-                    {p.trend === "up" ? "▲ hausse" : p.trend === "down" ? "▼ baisse" : p.trend === "stable" ? "= stable" : "N/A"}
+                    {p.trend === "up" ? "▲ up" : p.trend === "down" ? "▼ down" : p.trend === "stable" ? "= stable" : "N/A"}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
           {prices.some((p) => p.note) && <p className="text-[11px] text-slate-600">{prices.find((p) => p.note)?.note}</p>}
-          <Row label="Alertes de marché">{prices.some((p) => p.trend === "up") ? "Hausse signalée" : "Aucune"}</Row>
-          <Row label="Conséquences économiques">N/A (non chiffrées par le service ops)</Row>
-          <Row label="Dernière actualisation">{last ? new Date(last).toLocaleString("fr-FR") : "N/A"}</Row>
+          <Row label="Market alerts">{prices.some((p) => p.trend === "up") ? "Rise reported" : "None"}</Row>
+          <Row label="Economic impact">N/A (not priced by the ops service)</Row>
+          <Row label="Last update">{last ? new Date(last).toLocaleString("en-GB") : "N/A"}</Row>
           <div className="flex justify-end">
             <SourceBadge source="ops" />
           </div>
@@ -160,26 +160,26 @@ function MachineAgent({ state, onOpenMachine }: { state: LiveTwinState | null; o
       icon={<IconHeart />}
       status={
         !live
-          ? "N/A (démo)"
+          ? "N/A (demo)"
           : anomalies.length
-            ? `${anomalies.length} anomalie(s)`
+            ? `${anomalies.length} anomaly(ies)`
             : forecasts.length
-              ? `${forecasts.length} pré-alerte(s)`
-              : "RAS"
+              ? `${forecasts.length} early warning(s)`
+              : "All clear"
       }
       statusTone={!live ? "na" : anomalies.length || forecasts.length ? "warn" : "ok"}
     >
       {!live ? (
-        <p className="text-slate-500">Jumeau non connecté : surveillance des machines N/A.</p>
+        <p className="text-slate-500">Twin not connected: machine monitoring N/A.</p>
       ) : (
         <>
-          <Row label="Équipements surveillés">
+          <Row label="Monitored equipment">
             {monitored.length} <SourceBadge source="simulation" />
           </Row>
           {forecasts.length > 0 && (
             <div className="space-y-0.5">
               <div className="flex items-center justify-between text-slate-500">
-                <span>Pré-alertes (prévisions du moteur)</span>
+                <span>Early warnings (engine forecasts)</span>
                 <SourceBadge source="calculated" />
               </div>
               {forecasts.slice(0, 3).map((f) => (
@@ -190,7 +190,7 @@ function MachineAgent({ state, onOpenMachine }: { state: LiveTwinState | null; o
             </div>
           )}
           {anomalies.length === 0 ? (
-            <p className="text-slate-500">Aucune variable hors seuil sur les équipements.</p>
+            <p className="text-slate-500">No variable out of threshold on the equipment.</p>
           ) : (
             <ul className="space-y-1">
               {anomalies.slice(0, 5).map(({ m, status, vars }) => {
@@ -222,14 +222,14 @@ function MachineAgent({ state, onOpenMachine }: { state: LiveTwinState | null; o
           )}
           <div className="border-t border-slate-100 pt-1.5">
             <div className="mb-0.5 flex items-center justify-between">
-              <span className="text-slate-500">Recommandation / diagnostic reçu</span>
-              <span className="text-[9px] uppercase text-slate-400" title="Le jumeau n'enregistre pas l'auteur des diagnostics">
-                rôle déduit
+              <span className="text-slate-500">Recommendation / diagnosis received</span>
+              <span className="text-[9px] uppercase text-slate-400" title="The twin does not record the author of diagnoses">
+                role inferred
               </span>
             </div>
             {diagnosis ? (
               <div className="bg-orange-50 px-2 py-1 text-[11px] text-slate-800">
-                <b>{diagnosis.root_cause}</b> · confiance {Math.round(diagnosis.confidence * 100)} % · t = {diagnosis.at_min} min
+                <b>{diagnosis.root_cause}</b> · confidence {Math.round(diagnosis.confidence * 100)} % · t = {diagnosis.at_min} min
                 {diagnosis.evidence?.length > 0 && <div className="text-[10px] text-slate-500">{diagnosis.evidence.join(" ; ")}</div>}
               </div>
             ) : lastTrace ? (
@@ -237,7 +237,7 @@ function MachineAgent({ state, onOpenMachine }: { state: LiveTwinState | null; o
                 t = {lastTrace.min} · {lastTrace.text}
               </p>
             ) : (
-              <p className="text-slate-500">Aucun diagnostic enregistré dans le jumeau.</p>
+              <p className="text-slate-500">No diagnosis recorded in the twin.</p>
             )}
           </div>
         </>
@@ -250,16 +250,16 @@ function MachineAgent({ state, onOpenMachine }: { state: LiveTwinState | null; o
 
 // Valeurs de `state.agent.step` dans le jumeau (state.py, engine.py) : état ou dernière étape tracée.
 const AGENT_STEP_LABEL: Record<string, string> = {
-  idle: "en veille",
-  awaiting_approval: "attend une validation",
-  monitoring: "surveille",
-  rejected: "décision refusée",
-  observe: "observe",
-  diagnose: "diagnostique",
-  simulate: "simule",
-  recommend: "recommande",
-  notify: "notifie",
-  escalate: "escalade",
+  idle: "idle",
+  awaiting_approval: "awaiting approval",
+  monitoring: "monitoring",
+  rejected: "decision rejected",
+  observe: "observing",
+  diagnose: "diagnosing",
+  simulate: "simulating",
+  recommend: "recommending",
+  notify: "notifying",
+  escalate: "escalating",
 };
 
 function SupervisorAgent({ state, ops }: { state: LiveTwinState | null; ops: OpsSnapshot | null }) {
@@ -277,49 +277,49 @@ function SupervisorAgent({ state, ops }: { state: LiveTwinState | null; ops: Ops
     <AgentCard
       actor="C"
       icon={<IconCrown />}
-      status={!live ? "N/A (démo)" : step ? (AGENT_STEP_LABEL[step] ?? step) : "N/A"}
+      status={!live ? "N/A (demo)" : step ? (AGENT_STEP_LABEL[step] ?? step) : "N/A"}
       statusTone={!live ? "na" : pending?.status === "pending" ? "warn" : step ? "ok" : "idle"}
     >
       {!live ? (
-        <p className="text-slate-500">Jumeau non connecté : décisions et synthèse N/A.</p>
+        <p className="text-slate-500">Twin not connected: decisions and summary N/A.</p>
       ) : (
         <>
-          <Row label="Décision en cours">
+          <Row label="Current decision">
             {pending ? (
               <span className={pending.status === "pending" ? "font-semibold text-amber-700" : ""}>
                 {pending.optionId ? `Option ${pending.optionId} · ` : ""}
                 {pending.label}
               </span>
             ) : (
-              "Aucune"
+              "None"
             )}
           </Row>
           {pending?.rationale && <p className="bg-blue-50 px-2 py-1 text-[11px] text-slate-700">{pending.rationale}</p>}
-          <Row label="Recommandation">{recommendation ? `Option ${recommendation}` : "N/A"}</Row>
-          <Row label="Infos reçues des agents">
-            {[state?.agent?.diagnosis ? "diagnostic (B)" : null, ops?.prices.length ? `${ops.prices.length} prix (A)` : null].filter(Boolean).join(", ") || "Aucune"}
+          <Row label="Recommendation">{recommendation ? `Option ${recommendation}` : "N/A"}</Row>
+          <Row label="Info received from agents">
+            {[state?.agent?.diagnosis ? "diagnosis (B)" : null, ops?.prices.length ? `${ops.prices.length} prices (A)` : null].filter(Boolean).join(", ") || "None"}
           </Row>
-          <Row label="Incidents ouverts">
-            {openAlarms.length === 0 ? "Aucun" : `${openAlarms.length} dont ${critical} critique(s)`}
+          <Row label="Open incidents">
+            {openAlarms.length === 0 ? "None" : `${openAlarms.length} incl. ${critical} critical`}
           </Row>
           {openAlarms.slice(0, 3).map((a) => (
             <div key={a.id} className="truncate text-[11px] text-slate-600">
-              • {a.title} ({a.station ?? "ligne"}, t = {a.raisedAt})
-              {a.escalated ? " · escaladée" : ""}
+              • {a.title} ({a.station ?? "line"}, t = {a.raisedAt})
+              {a.escalated ? " · escalated" : ""}
             </div>
           ))}
           <Row label="Impact production">
             {k ? (
               <span>
-                {formatEuro(k.lostValueEur)} perdus · {k.deltaVeh >= 0 ? "+" : ""}
-                {k.deltaVeh.toFixed(1)} véh <SourceBadge source="calculated" />
+                {formatEuro(k.lostValueEur)} lost · {k.deltaVeh >= 0 ? "+" : ""}
+                {k.deltaVeh.toFixed(1)} veh <SourceBadge source="calculated" />
               </span>
             ) : (
               "N/A"
             )}
           </Row>
-          <Row label="Alertes transmises au hardware">
-            {!ops?.reachable ? "N/A (service ops)" : tasks.length ? `${tasks.length} · dernière : ${lastTask?.badge}` : "Aucune"}
+          <Row label="Alerts sent to hardware">
+            {!ops?.reachable ? "N/A (service ops)" : tasks.length ? `${tasks.length} · last: ${lastTask?.badge}` : "None"}
           </Row>
         </>
       )}

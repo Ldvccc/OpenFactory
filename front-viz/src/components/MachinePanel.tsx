@@ -15,6 +15,7 @@ import {
   machineVariables,
 } from "@/lib/machines";
 import { STATIONS } from "@/lib/stations";
+import { REASON_LABEL } from "@/lib/labels";
 import { formatEuro } from "@/lib/status";
 import { formatThreshold, formatValue, numericThresholds, VAR_STATUS_CLASS, VAR_STATUS_LABEL } from "@/lib/format";
 import SourceBadge from "./SourceBadge";
@@ -76,7 +77,7 @@ export default function MachinePanel({ state, stationId, machineId, onBack, onCl
           type="button"
           onClick={onClose}
           className="shrink-0 border border-slate-200 p-1 text-slate-500 hover:bg-slate-50"
-          aria-label="Fermer la fiche machine"
+          aria-label="Close the machine card"
         >
           <IconX />
         </button>
@@ -89,9 +90,9 @@ export default function MachinePanel({ state, stationId, machineId, onBack, onCl
           <span className="text-xs text-slate-500">
             {status === "unknown"
               ? isLive
-                ? "aucune variable exposée pour cet équipement"
-                : "jumeau non connecté"
-              : "pire statut des variables de l'équipement"}
+                ? "no variable exposed for this equipment"
+                : "twin not connected"
+              : "worst status of the equipment's variables"}
           </span>
         </div>
         <SourceBadge source={status === "unknown" ? "na" : "simulation"} />
@@ -99,12 +100,12 @@ export default function MachinePanel({ state, stationId, machineId, onBack, onCl
 
       {!isLive && (
         <p className="border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-          Mode démo : les mesures de cet équipement sont N/A tant que le jumeau n&apos;est pas connecté.
+          Demo mode: this equipment&apos;s measurements are N/A until the twin is connected.
         </p>
       )}
 
       {tiles.length > 0 && (
-        <Section title="Indicateurs" right={<SourceBadge source="simulation" />}>
+        <Section title="Indicators" right={<SourceBadge source="simulation" />}>
           <div className="grid grid-cols-2 gap-2">
             {tiles.map((v) => (
               <Tile key={v.id} v={v} />
@@ -114,7 +115,7 @@ export default function MachinePanel({ state, stationId, machineId, onBack, onCl
       )}
 
       {chartVars.length > 0 && (
-        <Section title="Historique des mesures (60 dernières minutes simulées)" right={<SourceBadge source="simulation" />}>
+        <Section title="Measurement history (last 60 simulated minutes)" right={<SourceBadge source="simulation" />}>
           <div className="space-y-3">
             {chartVars.map((v) => (
               <HistoryChart key={v.id} v={v} minute={state?.t ?? 0} />
@@ -124,7 +125,7 @@ export default function MachinePanel({ state, stationId, machineId, onBack, onCl
       )}
 
       {signals.length > 0 && (
-        <Section title="États et signaux" right={<SourceBadge source="simulation" />}>
+        <Section title="States and signals" right={<SourceBadge source="simulation" />}>
           <table className="w-full text-[11px]">
             <tbody>
               {signals.map((v) => (
@@ -132,7 +133,7 @@ export default function MachinePanel({ state, stationId, machineId, onBack, onCl
                   <td className="py-0.5 pr-1 font-mono text-slate-400">{v.tag}</td>
                   <td className="py-0.5 text-slate-700">
                     {v.label}
-                    {v.safety && <span className="ml-1 font-mono text-[9px] uppercase text-red-600">sécurité</span>}
+                    {v.safety && <span className="ml-1 font-mono text-[9px] uppercase text-red-600">safety</span>}
                   </td>
                   <td className={`py-0.5 text-right tabular-nums ${VAR_STATUS_CLASS[v.status]}`}>{formatValue(v)}</td>
                 </tr>
@@ -142,10 +143,10 @@ export default function MachinePanel({ state, stationId, machineId, onBack, onCl
         </Section>
       )}
 
-      <Section title="Anomalies détectées">
+      <Section title="Detected anomalies">
         {alarms.length === 0 && forecasts.length === 0 ? (
           <p className="text-xs text-slate-500">
-            {isLive ? "Aucune alarme ni pré-alerte du jumeau sur les variables de cet équipement." : "N/A en mode démo."}
+            {isLive ? "No alarm or early warning from the twin on this equipment's variables." : "N/A in demo mode."}
           </p>
         ) : (
           <ul className="space-y-1.5">
@@ -161,8 +162,8 @@ export default function MachinePanel({ state, stationId, machineId, onBack, onCl
                   <SourceBadge source="simulation" />
                 </div>
                 <div className="text-slate-600">
-                  {a.id} · {a.severity} · levée à t = {a.raisedAt} min
-                  {a.resolvedAt != null ? ` · résolue à t = ${a.resolvedAt}` : " · ouverte"}
+                  {a.id} · {a.severity} · raised at t = {a.raisedAt} min
+                  {a.resolvedAt != null ? ` · back to normal at t = ${a.resolvedAt}` : " · open"}
                   {a.ownerRole ? ` · ${a.ownerRole}` : ""}
                 </div>
                 <div className="font-mono text-[10px] text-slate-400">{a.variables.join(", ")}</div>
@@ -171,7 +172,7 @@ export default function MachinePanel({ state, stationId, machineId, onBack, onCl
             {forecasts.map((f) => (
               <li key={`${f.variable}-${f.at_min}`} className="border border-blue-200 bg-blue-50 px-3 py-2 text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-blue-900">Pré-alerte : seuil {f.level} dans ~{f.eta_min} min</span>
+                  <span className="font-semibold text-blue-900">Early warning: {f.level} threshold in ~{f.eta_min} min</span>
                   <SourceBadge source="calculated" />
                 </div>
                 <p className="text-slate-700">{f.text}</p>
@@ -181,23 +182,23 @@ export default function MachinePanel({ state, stationId, machineId, onBack, onCl
         )}
       </Section>
 
-      <Section title="Impact sur la production" right={<SourceBadge source={isLive ? "calculated" : "na"} />}>
+      <Section title="Production impact" right={<SourceBadge source={isLive ? "calculated" : "na"} />}>
         {live && isLive ? (
           <dl className="grid grid-cols-2 gap-2 text-xs">
-            <Kv label="Débit du poste" value={`${Math.round(live.throughputVph)} / ${Math.round(live.capacityVph ?? station.capacityVph)} véh/h`} />
-            <Kv label="Santé du poste" value={live.healthPct != null ? `${Math.round(live.healthPct)} %` : "N/A"} />
-            <Kv label="Disponibilité" value={live.availabilityPct != null ? `${Math.round(live.availabilityPct)} %` : "N/A"} />
-            <Kv label="Charge" value={live.loadPct != null ? `${Math.round(live.loadPct)} %` : "N/A"} />
-            {openAlarm && <Kv label="Pertes depuis l'incident (ligne)" value={formatEuro(state?.kpis.lossSinceOpenIncident ?? 0)} strong />}
-            {live.downReason && <Kv label="Arrêt" value={live.downReason} strong />}
+            <Kv label="Station throughput" value={`${Math.round(live.throughputVph)} / ${Math.round(live.capacityVph ?? station.capacityVph)} veh/h`} />
+            <Kv label="Station health" value={live.healthPct != null ? `${Math.round(live.healthPct)} %` : "N/A"} />
+            <Kv label="Availability" value={live.availabilityPct != null ? `${Math.round(live.availabilityPct)} %` : "N/A"} />
+            <Kv label="Load" value={live.loadPct != null ? `${Math.round(live.loadPct)} %` : "N/A"} />
+            {openAlarm && <Kv label="Losses since the incident (line)" value={formatEuro(state?.kpis.lossSinceOpenIncident ?? 0)} strong />}
+            {live.downReason && <Kv label="Stopped" value={REASON_LABEL[live.downReason] ?? live.downReason} strong />}
           </dl>
         ) : (
-          <p className="text-xs text-slate-500">N/A : impact calculé par le jumeau uniquement.</p>
+          <p className="text-xs text-slate-500">N/A: impact computed by the twin only.</p>
         )}
       </Section>
 
       {spec.factorynet && (
-        <Section title="Référence réelle (FactoryNet)" right={<SourceBadge source="factorynet" />}>
+        <Section title="Real reference (FactoryNet)" right={<SourceBadge source="factorynet" />}>
           <FactoryNetReference subset={spec.factorynet} />
         </Section>
       )}
@@ -256,7 +257,7 @@ function HistoryChart({ v, minute }: { v: LiveVariable; minute: number }) {
       {points == null ? (
         <div className="h-16 animate-pulse bg-slate-100" />
       ) : points.length === 0 ? (
-        <p className="text-[11px] text-slate-400">Historique N/A</p>
+        <p className="text-[11px] text-slate-400">History N/A</p>
       ) : (
         <TimeSeriesChart series={[{ label: v.label, color: "#1c1de6", points }]} unit={v.unit} warn={warn} crit={crit} />
       )}

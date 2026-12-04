@@ -2,178 +2,178 @@
   "_comment": "Équipements de référence par machine : modèles réels du marché et caractéristiques constructeur publiques, utilisés pour calibrer le jumeau. 'data' signale une machine dont certains capteurs rejouent des mesures réelles (voir datasets.json). Les marques sont citées comme références de calibration, pas comme le parc d'une usine précise.",
   "stamp": {
     "coil": {
-      "reference": "Ligne de déroulage et redressage de bobines",
+      "reference": "Coil uncoiling and straightening line",
       "specs": [
-        {"label": "Diamètre extérieur de bobine", "value": "jusqu'à 2 000", "unit": "mm"},
-        {"label": "Mandrin", "value": "610", "unit": "mm"}
+        {"label": "Coil outer diameter", "value": "up to 2,000", "unit": "mm"},
+        {"label": "Mandrel", "value": "610", "unit": "mm"}
       ],
       "sources": []
     },
     "press": {
-      "reference": "Presse de transfert Schuler MSP-2000 / ligne tandem servo AIDA",
+      "reference": "Schuler MSP-2000 transfer press / AIDA servo tandem line",
       "specs": [
-        {"label": "Cadence réelle (portes acier DC04 0,8 mm, VW Wolfsburg)", "value": "18", "unit": "coups/min"},
-        {"label": "Presses de carrosserie AIDA MCX", "value": "315 à 1 250", "unit": "t, 15 à 40 coups/min"},
-        {"label": "Presse de tête de ligne tandem servo AIDA", "value": "23 000", "unit": "kN à 18 coups/min"},
-        {"label": "Lignes tandem automatisées / servo", "value": "12-15 / 18-20", "unit": "coups/min"}
+        {"label": "Actual rate (DC04 0.8 mm steel doors, VW Wolfsburg)", "value": "18", "unit": "strokes/min"},
+        {"label": "AIDA MCX body presses", "value": "315 to 1,250", "unit": "t, 15 to 40 strokes/min"},
+        {"label": "AIDA servo tandem line head press", "value": "23,000", "unit": "kN at 18 strokes/min"},
+        {"label": "Automated / servo tandem lines", "value": "12-15 / 18-20", "unit": "strokes/min"}
       ],
       "sources": [
-        {"label": "AIDA : lignes tandem servo", "url": "https://www.aida-global.com/servo-presses/servo-tandem-lines/"},
-        {"label": "The Fabricator : lignes de presses", "url": "https://www.thefabricator.com/thefabricator/article/bending/press-to-press-automated-systems-dissected-for-metal-stampers"}
+        {"label": "AIDA: servo tandem lines", "url": "https://www.aida-global.com/servo-presses/servo-tandem-lines/"},
+        {"label": "The Fabricator: press lines", "url": "https://www.thefabricator.com/thefabricator/article/bending/press-to-press-automated-systems-dissected-for-metal-stampers"}
       ]
     },
     "die": {
-      "reference": "Outils d'emboutissage de panneaux de carrosserie",
+      "reference": "Body panel stamping dies",
       "specs": [],
       "sources": []
     }
   },
   "weld": {
     "robots": {
-      "reference": "4 robots de soudage par points ABB IRB 6700",
+      "reference": "4 ABB IRB 6700 spot welding robots",
       "specs": [
-        {"label": "Charge utile", "value": "150 à 300", "unit": "kg"},
-        {"label": "Portée", "value": "2,6 à 3,2", "unit": "m"},
-        {"label": "Répétabilité de position", "value": "0,04 à 0,06", "unit": "mm"},
-        {"label": "Rythme mesuré (cellule 4 robots, étude Strathclyde)", "value": "209 points en 532", "unit": "s"}
+        {"label": "Payload", "value": "150 to 300", "unit": "kg"},
+        {"label": "Reach", "value": "2.6 to 3.2", "unit": "m"},
+        {"label": "Position repeatability", "value": "0.04 to 0.06", "unit": "mm"},
+        {"label": "Measured pace (4-robot cell, Strathclyde study)", "value": "209 welds in 532", "unit": "s"}
       ],
       "sources": [
-        {"label": "ABB IRB 6700 : fiche technique", "url": "https://library.e.abb.com/public/a2698bc8d34a36a048257d4000330712/IRB_6700_EN.pdf"}
+        {"label": "ABB IRB 6700: datasheet", "url": "https://library.e.abb.com/public/a2698bc8d34a36a048257d4000330712/IRB_6700_EN.pdf"}
       ]
     },
     "gun": {
-      "reference": "Pinces de soudage servo-électriques ABB",
+      "reference": "ABB servo-electric welding guns",
       "specs": [
-        {"label": "Mise en effort (servo / pneumatique)", "value": "0,16 / 0,6", "unit": "s"},
-        {"label": "Courant de soudage (acier automobile)", "value": "5 à 16", "unit": "kA"},
-        {"label": "Effort aux électrodes", "value": "2,45 × épaisseur", "unit": "kN/mm"},
-        {"label": "Rodage d'électrode (exemple)", "value": "200", "unit": "points"}
+        {"label": "Force build-up (servo / pneumatic)", "value": "0.16 / 0.6", "unit": "s"},
+        {"label": "Welding current (automotive steel)", "value": "5 to 16", "unit": "kA"},
+        {"label": "Electrode force", "value": "2.45 × thickness", "unit": "kN/mm"},
+        {"label": "Electrode tip dressing (example)", "value": "200", "unit": "points"}
       ],
       "sources": [
-        {"label": "Nippon Steel : soudage par points", "url": "https://www.nipponsteel.com/en/tech/report/nsc/pdf/n9508.pdf"},
-        {"label": "Brevet : rodage tous les 200 points", "url": "https://patents.justia.com/patent/20080237303"}
+        {"label": "Nippon Steel: spot welding", "url": "https://www.nipponsteel.com/en/tech/report/nsc/pdf/n9508.pdf"},
+        {"label": "Patent: tip dressing every 200 welds", "url": "https://patents.justia.com/patent/20080237303"}
       ]
     },
     "cooling": {
-      "reference": "Circuit d'eau de refroidissement des électrodes",
+      "reference": "Electrode cooling water circuit",
       "specs": [
-        {"label": "Débit recommandé (tôle nue / revêtue)", "value": "4 / 6 et plus", "unit": "L/min"},
-        {"label": "Débit par électrode", "value": "1 à 4", "unit": "L/min"},
-        {"label": "Eau en entrée / en sortie", "value": "≤ 20 / ≤ 30", "unit": "°C"}
+        {"label": "Recommended flow (bare / coated sheet)", "value": "4 / 6 and more", "unit": "L/min"},
+        {"label": "Flow per electrode", "value": "1 to 4", "unit": "L/min"},
+        {"label": "Water inlet / outlet", "value": "≤ 20 / ≤ 30", "unit": "°C"}
       ],
       "sources": [
-        {"label": "TWI : usure et refroidissement des électrodes", "url": "https://www.twi-global.com/technical-knowledge/faqs/faq-how-can-i-minimise-electrode-wear-in-resistance-spot-welding"}
+        {"label": "TWI: electrode wear and cooling", "url": "https://www.twi-global.com/technical-knowledge/faqs/faq-how-can-i-minimise-electrode-wear-in-resistance-spot-welding"}
       ]
     }
   },
   "paint": {
     "ecoat": {
-      "reference": "Bain de cataphorèse (type BASF CathoGuard)",
+      "reference": "E-coat bath (BASF CathoGuard type)",
       "specs": [
-        {"label": "Température du bain", "value": "28 à 36", "unit": "°C"},
-        {"label": "Tension d'application", "value": "120 à 400", "unit": "V"},
-        {"label": "Conductivité (préférée)", "value": "900 à 1 800", "unit": "µS/cm"}
+        {"label": "Bath temperature", "value": "28 to 36", "unit": "°C"},
+        {"label": "Application voltage", "value": "120 to 400", "unit": "V"},
+        {"label": "Conductivity (preferred)", "value": "900 to 1,800", "unit": "µS/cm"}
       ],
       "sources": [
-        {"label": "Fiche BASF CathoGuard", "url": "https://promo.basf.com/campaign/tasa/fichas-tecnicas/Ficha%20T%c3%a9cnica%20-%20CathoGuard%c2%ae%20580%20e%20800%20RE%20.pdf"}
+        {"label": "BASF CathoGuard datasheet", "url": "https://promo.basf.com/campaign/tasa/fichas-tecnicas/Ficha%20T%c3%a9cnica%20-%20CathoGuard%c2%ae%20580%20e%20800%20RE%20.pdf"}
       ]
     },
     "booth": {
-      "reference": "Cabines hydrobase avec bols rotatifs Dürr EcoBell",
+      "reference": "Waterborne paint booths with Dürr EcoBell rotary bells",
       "specs": [
-        {"label": "Vitesse des bols (usuelle)", "value": "30 000 à 70 000 (≈ 50 000)", "unit": "tr/min"},
-        {"label": "Distance de pulvérisation", "value": "150 à 300", "unit": "mm"},
-        {"label": "Débit de peinture", "value": "jusqu'à 700", "unit": "ml/min"},
-        {"label": "Flux d'air descendant", "value": "≈ 0,5", "unit": "m/s"},
-        {"label": "Température cabine hydrobase", "value": "21 à 24", "unit": "°C"}
+        {"label": "Bell speed (typical)", "value": "30,000 to 70,000 (≈ 50,000)", "unit": "rpm"},
+        {"label": "Spray distance", "value": "150 to 300", "unit": "mm"},
+        {"label": "Paint flow", "value": "up to 700", "unit": "ml/min"},
+        {"label": "Downdraft airflow", "value": "≈ 0.5", "unit": "m/s"},
+        {"label": "Waterborne booth temperature", "value": "21 to 24", "unit": "°C"}
       ],
       "sources": [
-        {"label": "Dürr EcoBell3 : fiche technique", "url": "https://www.durr.com/fileadmin/durr.com/01_Products/02_Paint_Shop_Application_Technology/06_Paint_Application/01_EcoBell_Rotary_Atomizer/duerr-datasheet-ecobell3-en.pdf"}
+        {"label": "Dürr EcoBell3: datasheet", "url": "https://www.durr.com/fileadmin/durr.com/01_Products/02_Paint_Shop_Application_Technology/06_Paint_Application/01_EcoBell_Rotary_Atomizer/duerr-datasheet-ecobell3-en.pdf"}
       ]
     },
     "oven": {
-      "reference": "Four de cuisson laque et vernis à convection",
+      "reference": "Convection basecoat and clearcoat oven",
       "specs": [
-        {"label": "Cuisson laque / vernis", "value": "≈ 140 (285 °F) pendant 20", "unit": "°C / min"},
-        {"label": "Cuisson cataphorèse", "value": "≈ 170 (340 °F) pendant 20", "unit": "°C / min"}
+        {"label": "Basecoat / clearcoat curing", "value": "≈ 140 (285 °F) for 20", "unit": "°C / min"},
+        {"label": "E-coat curing", "value": "≈ 170 (340 °F) for 20", "unit": "°C / min"}
       ],
       "sources": [
-        {"label": "Brevet : four à convection automobile", "url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/8535054"}
+        {"label": "Patent: automotive convection oven", "url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/8535054"}
       ]
     }
   },
   "trim": {
-    "assembly": {"reference": "Postes d'assemblage manuels avec pick-to-light", "specs": [], "sources": []},
-    "seats": {"reference": "Approvisionnement des sièges en flux synchrone (JIS)", "specs": [], "sources": [
-      {"label": "Umbrex : flux synchrone (JIS)", "url": "https://umbrex.com/resources/umbrex-explainers/automotive-mobility-explainers/jis-sequencing/"}
+    "assembly": {"reference": "Manual assembly stations with pick-to-light", "specs": [], "sources": []},
+    "seats": {"reference": "Just-in-sequence (JIS) seat supply", "specs": [], "sources": [
+      {"label": "Umbrex: just-in-sequence (JIS)", "url": "https://umbrex.com/resources/umbrex-explainers/automotive-mobility-explainers/jis-sequencing/"}
     ]},
     "agv": {
-      "reference": "AMR tracteur ABB Flexley Tug T702",
+      "reference": "ABB Flexley Tug T702 towing AMR",
       "specs": [
-        {"label": "Charge utile", "value": "2 000", "unit": "kg"},
-        {"label": "Capacité de traction", "value": "1 600", "unit": "N"},
-        {"label": "Batterie", "value": "Li-ion 48 V / 40", "unit": "Ah"},
-        {"label": "Vitesse", "value": "0,01 à 1,5", "unit": "m/s"},
-        {"label": "Précision de positionnement", "value": "± 10", "unit": "mm"}
+        {"label": "Payload", "value": "2,000", "unit": "kg"},
+        {"label": "Towing capacity", "value": "1,600", "unit": "N"},
+        {"label": "Battery", "value": "Li-ion 48 V / 40", "unit": "Ah"},
+        {"label": "Speed", "value": "0.01 to 1.5", "unit": "m/s"},
+        {"label": "Positioning accuracy", "value": "± 10", "unit": "mm"}
       ],
       "sources": [
-        {"label": "ABB AMR T702 : fiche technique", "url": "https://new.abb.com/docs/librariesprovider89/default-document-library/abb_datasheet_amr-t702.pdf"}
+        {"label": "ABB AMR T702: datasheet", "url": "https://new.abb.com/docs/librariesprovider89/default-document-library/abb_datasheet_amr-t702.pdf"}
       ]
     }
   },
   "marry": {
-    "carriers": {"reference": "AGV porteurs de caisses et de groupes motopropulseurs", "specs": [], "sources": []},
+    "carriers": {"reference": "AGVs carrying bodies and powertrains", "specs": [], "sources": []},
     "lift": {
-      "reference": "Élévateur hydraulique de mariage, capteurs calibrés sur le banc hydraulique ZeMA (université de la Sarre)",
+      "reference": "Hydraulic marriage lift, sensors calibrated on the ZeMA hydraulic test rig (Saarland University)",
       "data": "zema_hydraulic",
       "specs": [
-        {"label": "Pression de service mesurée (PS1, moyenne de cycle)", "value": "≈ 161", "unit": "bar"},
-        {"label": "Débit de pompe mesuré (FS1)", "value": "≈ 6,7", "unit": "L/min"},
-        {"label": "Puissance moteur de pompe mesurée (EPS1)", "value": "≈ 2,5", "unit": "kW"},
-        {"label": "Huile en régime sain (TS1)", "value": "≈ 36", "unit": "°C"},
-        {"label": "Cycle de charge enregistré", "value": "60", "unit": "s"},
-        {"label": "Acquisition d'origine", "value": "pressions et puissance 100 Hz, débits 10 Hz, températures et vibration 1 Hz", "unit": null},
-        {"label": "Campagne réelle", "value": "2 205 cycles, états de composants connus", "unit": null}
+        {"label": "Measured operating pressure (PS1, cycle mean)", "value": "≈ 161", "unit": "bar"},
+        {"label": "Measured pump flow (FS1)", "value": "≈ 6.7", "unit": "L/min"},
+        {"label": "Measured pump motor power (EPS1)", "value": "≈ 2.5", "unit": "kW"},
+        {"label": "Oil in healthy operation (TS1)", "value": "≈ 36", "unit": "°C"},
+        {"label": "Recorded load cycle", "value": "60", "unit": "s"},
+        {"label": "Original acquisition", "value": "pressures and power 100 Hz, flows 10 Hz, temperatures and vibration 1 Hz", "unit": null},
+        {"label": "Real campaign", "value": "2,205 cycles, known component states", "unit": null}
       ],
       "sources": [
         {"label": "UCI : Condition monitoring of hydraulic systems", "url": "https://archive.ics.uci.edu/dataset/447/condition+monitoring+of+hydraulic+systems"},
-        {"label": "Zenodo 1323611 (données brutes, CC BY 4.0)", "url": "https://zenodo.org/records/1323611"},
+        {"label": "Zenodo 1323611 (raw data, CC BY 4.0)", "url": "https://zenodo.org/records/1323611"},
         {"label": "Helwig et al., I2MTC 2015", "url": "https://doi.org/10.1109/I2MTC.2015.7151267"}
       ]
     },
     "screwdrivers": {
-      "reference": "Visseuses électriques Atlas Copco Tensor (contrôle couple + angle)",
+      "reference": "Atlas Copco Tensor electric nutrunners (torque + angle control)",
       "specs": [
-        {"label": "Plage de couple (gamme STR)", "value": "1 à 200", "unit": "Nm"},
-        {"label": "Fixations châssis / berceau moteur", "value": "115 à 300", "unit": "Nm"},
-        {"label": "Précision des visseuses DC", "value": "± 2 à 20", "unit": "% selon le modèle"}
+        {"label": "Torque range (STR series)", "value": "1 to 200", "unit": "Nm"},
+        {"label": "Chassis / engine cradle fasteners", "value": "115 to 300", "unit": "Nm"},
+        {"label": "DC nutrunner accuracy", "value": "± 2 to 20", "unit": "% depending on model"}
       ],
       "sources": [
         {"label": "Atlas Copco Tensor STR31 / STR61", "url": "https://www.atlascopco.com/content/dam/atlas-copco/local-countries/united-states/documents/itba/Introducing%20Tensor%20STR31%20and%20STR61.pdf"},
-        {"label": "Atlas Copco : couple et angle", "url": "https://www.atlascopco.com/en-us/itba/expert-hub/articles/torque-and-angle"}
+        {"label": "Atlas Copco: torque and angle", "url": "https://www.atlascopco.com/en-us/itba/expert-hub/articles/torque-and-angle"}
       ]
     },
-    "engines": {"reference": "Approvisionnement des groupes motopropulseurs", "specs": [], "sources": []}
+    "engines": {"reference": "Powertrain supply", "specs": [], "sources": []}
   },
   "qc": {
     "geometry": {
-      "reference": "Mesure optique en ligne jeu et affleurement (type ZEISS AIMax / Hexagon CALIPRI)",
-      "specs": [{"label": "Tolérance typique jeu et affleurement", "value": "± 0,5 (± 0,6 à 0,8 selon zone)", "unit": "mm"}],
+      "reference": "Inline optical gap and flush measurement (ZEISS AIMax / Hexagon CALIPRI type)",
+      "specs": [{"label": "Typical gap and flush tolerance", "value": "± 0.5 (± 0.6 to 0.8 depending on area)", "unit": "mm"}],
       "sources": [
         {"label": "ZEISS AIMax twin UV", "url": "https://asset-downloads.zeiss.com/catalogs/download/iqs/7053386c-f0ff-428a-9516-d88ee7960f2c/ZEISS_AIMax_twin_UV_Product_Information_EN.pdf.pdf"},
         {"label": "Hexagon CALIPRI CB20", "url": "https://hexagon.com/products/calipri-cb20"}
       ]
     },
     "rollers": {
-      "reference": "Banc à rouleaux de fin de ligne (type Burke Porter / ROFA)",
+      "reference": "End-of-line roller test bench (Burke Porter / ROFA type)",
       "specs": [
-        {"label": "Test de freinage basse vitesse", "value": "≤ 10", "unit": "km/h"},
-        {"label": "Banc dynamique", "value": "jusqu'à 200", "unit": "km/h"},
-        {"label": "Charge par essieu / effort de freinage mesuré", "value": "3 000 / 6 000", "unit": "kg / N"}
+        {"label": "Low-speed brake test", "value": "≤ 10", "unit": "km/h"},
+        {"label": "Dynamic test bench", "value": "up to 200", "unit": "km/h"},
+        {"label": "Axle load / measured braking force", "value": "3,000 / 6,000", "unit": "kg / N"}
       ],
       "sources": []
     },
-    "leak": {"reference": "Cabine de test d'étanchéité par aspersion", "specs": [], "sources": []},
-    "rework": {"reference": "Zone de retouches", "specs": [], "sources": []}
+    "leak": {"reference": "Spray water leak test booth", "specs": [], "sources": []},
+    "rework": {"reference": "Rework area", "specs": [], "sources": []}
   }
 }

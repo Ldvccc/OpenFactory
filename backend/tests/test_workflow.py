@@ -94,7 +94,7 @@ def test_escalate_is_immediate(wear10):
     rec = wear10.apply({"type": "escalate", "reason": "Pas de réponse"})
     assert rec["status"] == "executed"
     assert wear10.state["escalation_level"] == 1
-    assert events(wear10, "escalation")[-1]["role"] == "Responsable de production"
+    assert events(wear10, "escalation")[-1]["role"] == "Production manager"
 
 
 def test_unanswered_proposal_escalates_without_executing(wear10):
@@ -116,9 +116,9 @@ def test_wear_alarm_lifecycle():
     eng.tick(1)
     al = next(a for a in eng.state["alarms"] if a["key"] == "weld:process")
     assert al["raised_at_min"] == 10 and al["severity"] == "warning"
-    assert al["title"] == "Refroidissement insuffisant"
+    assert al["title"] == "Insufficient cooling"
     assert {"weld.water_flow", "weld.tip_temp", "weld.flow_ok"} <= set(al["variables"])
-    assert al["owner_role"] == "Astreinte maintenance" and al["handling"] == "human_approval"
+    assert al["owner_role"] == "Maintenance on-call" and al["handling"] == "human_approval"
     eng.tick(10)  # aucune proposition : escalade à la minute 20
     assert al["escalated"] and events(eng, "escalation")
     eng.tick(10)

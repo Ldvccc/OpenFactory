@@ -9,6 +9,7 @@ import Link from "next/link";
 import { storedHumanToken, storeHumanToken, twinApi } from "@/lib/twinClient";
 import { EquipmentCard, RealDataBadge } from "@/components/EquipmentCard";
 import { IconChart } from "@/components/icons";
+import { reasonLabel } from "@/lib/labels";
 import TimeSeriesChart from "@/components/TimeSeriesChart";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -16,15 +17,15 @@ type Raw = any;
 
 const noSubscribe = () => () => {};
 const fmt = (v: unknown, d = 2) =>
-  typeof v === "number" ? v.toLocaleString("fr-FR", { maximumFractionDigits: d }) : v == null ? "—" : String(v);
+  typeof v === "number" ? v.toLocaleString("en-GB", { maximumFractionDigits: d }) : v == null ? "—" : String(v);
 
 /** État d'une variable ou d'un poste : pastille, couleur du texte, libellé français. */
 const STATE: Record<string, { dot: string; text: string; label: string }> = {
   normal: { dot: "bg-emerald-500", text: "text-slate-900", label: "normal" },
-  warning: { dot: "bg-amber-500", text: "text-amber-700 font-semibold", label: "alerte" },
-  critical: { dot: "bg-red-600", text: "text-red-600 font-semibold", label: "critique" },
-  stopped: { dot: "bg-slate-500", text: "text-slate-600 font-semibold", label: "arrêté" },
-  unknown: { dot: "bg-slate-300", text: "text-slate-400", label: "inconnu" },
+  warning: { dot: "bg-amber-500", text: "text-amber-700 font-semibold", label: "warning" },
+  critical: { dot: "bg-red-600", text: "text-red-600 font-semibold", label: "critical" },
+  stopped: { dot: "bg-slate-500", text: "text-slate-600 font-semibold", label: "stopped" },
+  unknown: { dot: "bg-slate-300", text: "text-slate-400", label: "no data" },
   info: { dot: "bg-blue-500", text: "text-blue-700", label: "info" },
 };
 const RISK_CLASS: Record<string, string> = {
@@ -35,11 +36,11 @@ const RISK_CLASS: Record<string, string> = {
 };
 const ANDON_DOT: Record<string, string> = { green: "bg-emerald-500", orange: "bg-amber-500", red: "bg-red-600", blue: "bg-blue-500" };
 const FLOW_LABEL: Record<string, string> = {
-  running: "en production",
-  starved: "en attente de pièces",
-  blocked: "saturé (aval plein)",
-  break: "pause équipe",
-  down: "arrêté",
+  running: "in production",
+  starved: "waiting for parts",
+  blocked: "blocked (downstream full)",
+  break: "shift break",
+  down: "stopped",
 };
 const abnormal = (v: Raw) => v && (v.status === "warning" || v.status === "critical");
 
@@ -95,7 +96,7 @@ export default function BackendPage() {
       setState(data.state);
       setError("");
     } catch (e) {
-      setError(`Jumeau injoignable : ${e instanceof Error ? e.message : e}`);
+      setError(`Twin unreachable: ${e instanceof Error ? e.message : e}`);
     }
   }, []);
 
@@ -117,7 +118,7 @@ export default function BackendPage() {
         await refresh();
         return out;
       } catch (e) {
-        setError(`${label} : ${e instanceof Error ? e.message : e}`);
+        setError(`${label}: ${e instanceof Error ? e.message : e}`);
         return null;
       } finally {
         setBusy("");
@@ -136,7 +137,7 @@ export default function BackendPage() {
     return (
       <div className="flex min-h-full flex-col bg-canvas">
         <Header state={null} />
-        <p className="p-6 text-sm text-slate-500">{error || "Connexion au jumeau…"}</p>
+        <p className="p-6 text-sm text-slate-500">{error || "Connecting to the twin…"}</p>
       </div>
     );
   }
@@ -164,14 +165,14 @@ export default function BackendPage() {
       <Header state={state} />
 
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-white px-4 py-2 text-xs">
-        <Btn tone="primary" onClick={() => act("Horloge", "/clock", { mode: c.paused ? "resume" : "pause" })}>
-          {c.paused ? "▶ Reprendre" : "⏸ Pause"}
+        <Btn tone="primary" onClick={() => act("Clock", "/clock", { mode: c.paused ? "resume" : "pause" })}>
+          {c.paused ? "▶ Resume" : "⏸ Pause"}
         </Btn>
-        <span className="text-slate-500">Vitesse ×</span>
+        <span className="text-slate-500">Speed ×</span>
         <input type="number" min={1} max={600} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} className="w-16 rounded-md border border-slate-300 px-2 py-1" />
-        <Btn onClick={() => act("Vitesse", "/clock", { speed })}>Appliquer</Btn>
-        <Btn tone="danger" onClick={() => confirm("Réinitialiser l'usine ?") && act("Reset", "/reset", {})}>
-          Usine neuve
+        <Btn onClick={() => act("Speed", "/clock", { speed })}>Apply</Btn>
+        <Btn tone="danger" onClick={() => confirm("Reset the plant?") && act("Reset", "/reset", {})}>
+          Fresh plant
         </Btn>
         <span className="ml-auto flex items-center gap-2">
           {busy && <span className="text-slate-400">{busy}…</span>}
@@ -182,8 +183,8 @@ export default function BackendPage() {
               setToken(e.target.value);
               storeHumanToken(e.target.value);
             }}
-            placeholder="Jeton humain"
-            aria-label="Jeton humain"
+            placeholder="Human token"
+            aria-label="Human token"
             autoComplete="off"
             className="w-36 rounded-md border border-slate-300 px-2 py-1"
           />
@@ -193,21 +194,21 @@ export default function BackendPage() {
 
       {/* KPI du poste en cours */}
       <div className="grid grid-cols-2 gap-2 px-4 pt-3 sm:grid-cols-4">
-        <Kpi label="Véhicules produits" value={`${fmt(k.vehicles_produced, 0)} / ${fmt(k.reference_veh, 0)}`} />
-        <Kpi label="Écart à la référence" value={`${fmt(k.delta_veh, 1)} véh`} tone={k.delta_veh < -0.5 ? "bad" : undefined} />
-        <Kpi label="Coût cumulé" value={`${fmt(k.cumulated_cost_eur, 0)} €`} />
-        <Kpi label="TRS" value={`${fmt(k.oee_pct, 1)} %`} />
+        <Kpi label="Vehicles produced" value={`${fmt(k.vehicles_produced, 0)} / ${fmt(k.reference_veh, 0)}`} />
+        <Kpi label="Gap to reference" value={`${fmt(k.delta_veh, 1)} veh`} tone={k.delta_veh < -0.5 ? "bad" : undefined} />
+        <Kpi label="Cumulated cost" value={`€${fmt(k.cumulated_cost_eur, 0)}`} />
+        <Kpi label="OEE" value={`${fmt(k.oee_pct, 1)} %`} />
       </div>
 
       <main className="grid flex-1 grid-cols-1 gap-3 p-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="flex min-w-0 flex-col gap-3">
           {/* ------------------------------------------------------------ postes et variables */}
           <Card
-            title="Postes et variables"
+            title="Stations and variables"
             extra={
               <label className="flex items-center gap-1.5 text-xs text-slate-600">
                 <input type="checkbox" checked={onlyIssues} onChange={(e) => setOnlyIssues(e.target.checked)} />
-                Anomalies seulement
+                Anomalies only
               </label>
             }
           >
@@ -238,20 +239,20 @@ export default function BackendPage() {
               <span className="flex items-center gap-1.5">
                 <span className={`h-2 w-2 rounded-full ${stState.dot}`} />
                 <b className={stState.text}>{stState.label}</b>
-                {st.reason ? <span>({st.reason})</span> : null}
+                {st.reason ? <span>({reasonLabel(st.reason, state.variables)})</span> : null}
               </span>
               <span>{FLOW_LABEL[st.flow_state] ?? st.flow_state}</span>
               <span>
-                Débit <b className="text-slate-900">{fmt(st.throughput_vph, 1)}</b> véh/h
-                {st.capacity_limit_vph ? ` (limité à ${st.capacity_limit_vph})` : ""}
+                Throughput <b className="text-slate-900">{fmt(st.throughput_vph, 1)}</b> veh/h
+                {st.capacity_limit_vph ? ` (limited to ${st.capacity_limit_vph})` : ""}
               </span>
               <span>
-                Charge <b className="text-slate-900">{fmt(st.load_pct, 0)} %</b>
+                Load <b className="text-slate-900">{fmt(st.load_pct, 0)} %</b>
               </span>
               <span>
-                Santé <b className="text-slate-900">{fmt(st.health_pct, 0)} %</b>
+                Health <b className="text-slate-900">{fmt(st.health_pct, 0)} %</b>
               </span>
-              {st.interlock && <span className="font-semibold text-red-600">Verrouillage : {st.interlock.labels.join(", ")}</span>}
+              {st.interlock && <span className="font-semibold text-red-600">Interlock: {st.interlock.labels.join(", ")}</span>}
             </div>
 
             <div className="grid grid-cols-1 items-start gap-2 lg:grid-cols-2">
@@ -261,28 +262,28 @@ export default function BackendPage() {
             </div>
 
             <details className="mt-3 text-xs">
-              <summary className="cursor-pointer text-slate-500">Forcer un capteur terrain (test, jeton humain)</summary>
+              <summary className="cursor-pointer text-slate-500">Force a field sensor (test, human token)</summary>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <select value={sensor} onChange={(e) => setSensor(e.target.value)} className="rounded-md border border-slate-300 px-2 py-1">
-                  <option value="">choisir un capteur…</option>
+                  <option value="">choose a sensor…</option>
                   {sensors.map((v: Raw) => (
                     <option key={v.id} value={v.id}>
                       {v.machine_label} · {v.label}
                     </option>
                   ))}
                 </select>
-                <Btn disabled={!sensor} onClick={() => act("Capteur", `/sensors/${sensor}`, { value: false })}>
-                  forcer à 0
+                <Btn disabled={!sensor} onClick={() => act("Sensor", `/sensors/${sensor}`, { value: false })}>
+                  force to 0
                 </Btn>
-                <Btn disabled={!sensor} onClick={() => act("Capteur", `/sensors/${sensor}`, { value: true })}>
-                  forcer à 1
+                <Btn disabled={!sensor} onClick={() => act("Sensor", `/sensors/${sensor}`, { value: true })}>
+                  force to 1
                 </Btn>
               </div>
             </details>
           </Card>
 
           {/* ------------------------------------------------------------ pannes */}
-          <Card title="Injecter une panne">
+          <Card title="Inject a fault">
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <select value={faultStation} onChange={(e) => { setFaultStation(e.target.value); setFaultMachine(""); }} className="rounded-md border border-slate-300 px-2 py-1">
                 {state.stations.map((s: Raw) => (
@@ -290,13 +291,13 @@ export default function BackendPage() {
                 ))}
               </select>
               <select value={faultMachine} onChange={(e) => { setFaultMachine(e.target.value); setFaultMode(""); }} className="rounded-md border border-slate-300 px-2 py-1">
-                <option value="">Poste entier</option>
+                <option value="">Whole station</option>
                 {(state.stations.find((s: Raw) => s.id === faultStation)?.machines ?? [])
                   .filter((m: Raw) => m.id !== "plc")
                   .map((m: Raw) => (
                     <option key={m.id} value={m.id}>
                       {m.label}
-                      {m.fault?.effect === "data" ? " (données réelles)" : m.fault?.effect === "degraded" ? " (redondant)" : ""}
+                      {m.fault?.effect === "data" ? " (real data)" : m.fault?.effect === "degraded" ? " (redundant)" : ""}
                     </option>
                   ))}
               </select>
@@ -308,19 +309,19 @@ export default function BackendPage() {
                 </select>
               )}
               <select value={faultDuration} onChange={(e) => setFaultDuration(e.target.value)} className="rounded-md border border-slate-300 px-2 py-1">
-                <option value="">jusqu&apos;à réparation</option>
+                <option value="">until repaired</option>
                 {[15, 30, 60, 90].map((d) => (
                   <option key={d} value={d}>{d} min</option>
                 ))}
               </select>
-              <Btn tone="danger" onClick={() => act("Panne", "/faults", { station: faultStation, machine: faultMachine || null, duration_min: faultDuration ? Number(faultDuration) : null, mode: (faultMode || Object.keys(faultModes)[0]) ?? null })}>
-                Injecter
+              <Btn tone="danger" onClick={() => act("Fault", "/faults", { station: faultStation, machine: faultMachine || null, duration_min: faultDuration ? Number(faultDuration) : null, mode: (faultMode || Object.keys(faultModes)[0]) ?? null })}>
+                Inject
               </Btn>
             </div>
             {faultSeq && (
               <p className="mt-1.5 rounded-md bg-emerald-50 px-2 py-1 text-[11px] text-emerald-900">
-                Dégradation réelle enregistrée ({faultDs.short}) : {faultSeq.cycles} cycles réels, puis casse.
-                {faultSeq.signature ? <> Signature : <b>{faultSeq.signature}</b>.</> : null}
+                Real recorded degradation ({faultDs.short}): {faultSeq.cycles} real cycles, then breakdown.
+                {faultSeq.signature ? <> Signature: <b>{faultSeq.signature}</b>.</> : null}
               </p>
             )}
             {activeFaults.length > 0 && (
@@ -328,9 +329,9 @@ export default function BackendPage() {
                 {activeFaults.map((f: Raw) => (
                   <li key={f.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-red-50 px-2 py-1 text-red-800">
                     <b>{f.station_name}</b> · {f.machine_label} ·{" "}
-                    {f.effect === "degraded" ? `cadence ${f.capacity_pct} %` : f.effect === "data" ? f.mode_label : "poste arrêté"} · depuis t = {f.started_at_min}
-                    {f.until_min != null ? `, fin t = ${f.until_min}` : ""}
-                    <Btn onClick={() => act("Réparation", `/faults/${f.id}/repair`, {})}>Réparer</Btn>
+                    {f.effect === "degraded" ? `rate ${f.capacity_pct} %` : f.effect === "data" ? f.mode_label : "station stopped"} · since t = {f.started_at_min}
+                    {f.until_min != null ? `, ends t = ${f.until_min}` : ""}
+                    <Btn onClick={() => act("Repair", `/faults/${f.id}/repair`, {})}>Repair</Btn>
                   </li>
                 ))}
               </ul>
@@ -348,7 +349,7 @@ export default function BackendPage() {
           </Card>
 
           {/* ------------------------------------------------------------ tampons */}
-          <Card title="Stocks entre postes">
+          <Card title="Buffers between stations">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
               {state.buffers.map((b: Raw) => (
                 <div key={b.id} className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs">
@@ -369,34 +370,34 @@ export default function BackendPage() {
 
         <aside className="flex min-w-0 flex-col gap-3">
           {/* ------------------------------------------------------------ décision */}
-          <Card title="Action en attente">
+          <Card title="Pending action">
             {pending ? (
               <div className="space-y-2 text-xs">
                 <p className="font-medium">{pending.label}</p>
                 <p className="text-slate-600">
-                  Écart {fmt(pending.simulation.delta_veh, 1)} véh · coût {fmt(pending.simulation.total_cost_eur, 0)} € · risque{" "}
+                  Gap {fmt(pending.simulation.delta_veh, 1)} veh · cost €{fmt(pending.simulation.total_cost_eur, 0)} · risk{" "}
                   <b className={RISK_CLASS[pending.simulation.risk]}>{pending.simulation.risk_label ?? pending.simulation.risk}</b>
                 </p>
                 {pending.rationale && <p className="italic text-slate-500">{pending.rationale}</p>}
                 <div className="flex flex-wrap gap-2">
-                  <Btn tone="primary" onClick={() => act("Validation", `/actions/${pending.id}/approve`, {})}>
-                    Valider
+                  <Btn tone="primary" onClick={() => act("Approval", `/actions/${pending.id}/approve`, {})}>
+                    Approve
                   </Btn>
-                  <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="motif du refus" className="min-w-0 flex-1 rounded-md border border-slate-300 px-2 py-1" />
-                  <Btn tone="danger" onClick={() => act("Refus", `/actions/${pending.id}/reject`, { reason })}>
-                    Refuser
+                  <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="reason for rejection" className="min-w-0 flex-1 rounded-md border border-slate-300 px-2 py-1" />
+                  <Btn tone="danger" onClick={() => act("Rejection", `/actions/${pending.id}/reject`, { reason })}>
+                    Reject
                   </Btn>
                 </div>
               </div>
             ) : (
-              <p className="text-xs text-slate-500">Aucune.</p>
+              <p className="text-xs text-slate-500">None.</p>
             )}
           </Card>
 
           {/* ------------------------------------------------------------ alertes */}
-          <Card title="Alertes">
+          <Card title="Alerts">
             {state.alarms.length === 0 && (state.forecasts ?? []).length === 0 ? (
-              <p className="text-xs text-emerald-700">Rien à signaler.</p>
+              <p className="text-xs text-emerald-700">All clear.</p>
             ) : (
               <ul className="space-y-1.5 text-xs">
                 {state.alarms.map((a: Raw) => {
@@ -406,8 +407,8 @@ export default function BackendPage() {
                       <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${s.dot}`} />
                       <span>
                         <b className={s.text}>{a.title}</b>
-                        <span className="text-slate-500"> · depuis t = {a.raised_at_min}</span>
-                        {a.escalated && <span className="text-amber-700"> · escaladée</span>}
+                        <span className="text-slate-500"> · since t = {a.raised_at_min}</span>
+                        {a.escalated && <span className="text-amber-700"> · escalated</span>}
                       </span>
                     </li>
                   );
@@ -418,7 +419,7 @@ export default function BackendPage() {
                     <li key={`${f.variable}-${f.level}`} className="flex gap-2 text-slate-600">
                       <span className="mt-1 h-2 w-2 shrink-0 rounded-full border border-amber-500" />
                       <span>
-                        Prévision : {v ? `${v.machine_label} · ${v.label}` : f.variable} atteindra le seuil {f.level === "breakdown" ? "de casse" : f.level === "critical" ? "critique" : "d'alerte"} dans
+                        Forecast: {v ? `${v.machine_label} · ${v.label}` : f.variable} will reach the {f.level === "breakdown" ? "breakdown" : f.level === "critical" ? "critical" : "warning"} threshold in
                         ~{fmt(f.eta_min, 0)} min
                       </span>
                     </li>
@@ -428,11 +429,11 @@ export default function BackendPage() {
             )}
           </Card>
 
-          <Card title="Comparer des options" extra={<Btn onClick={simulate}>Simuler</Btn>}>
+          <Card title="Compare options" extra={<Btn onClick={simulate}>Simulate</Btn>}>
             {!sim ? (
-              <p className="text-xs text-slate-500">Le moteur compare les options A/B/C sur une copie de l&apos;usine.</p>
+              <p className="text-xs text-slate-500">The engine compares options A/B/C on a copy of the plant.</p>
             ) : sim.loading ? (
-              <p className="text-xs text-slate-500">Simulation en cours…</p>
+              <p className="text-xs text-slate-500">Simulating…</p>
             ) : (
               <ul className="space-y-1.5 text-xs">
                 {sim.options.map((o: Raw) => (
@@ -440,17 +441,17 @@ export default function BackendPage() {
                     <span>
                       <b>{o.id}</b> {o.label}
                       <span className="block text-[11px] text-slate-500">
-                        écart {fmt(o.delta_veh, 1)} véh · {fmt(o.total_cost_eur, 0)} € · <span className={RISK_CLASS[o.risk]}>risque {o.risk_label}</span>
+                        gap {fmt(o.delta_veh, 1)} veh · €{fmt(o.total_cost_eur, 0)} · <span className={RISK_CLASS[o.risk]}>risk {o.risk_label}</span>
                       </span>
                     </span>
-                    <Btn onClick={() => act("Proposition", "/actions", { option: o.id, rationale: "Proposé depuis la vue backend" })}>Proposer</Btn>
+                    <Btn onClick={() => act("Proposal", "/actions", { option: o.id, rationale: "Proposed from the backend view" })}>Propose</Btn>
                   </li>
                 ))}
               </ul>
             )}
           </Card>
 
-          <Card title="Derniers événements">
+          <Card title="Latest events">
             <ul className="space-y-1 text-[11px]">
               {[...state.events]
                 .filter((e: Raw) => e.type !== "digest") // points de veille : destinés à l'agent
@@ -465,24 +466,24 @@ export default function BackendPage() {
           </Card>
 
           <details className="rounded-xl border border-slate-200 bg-white p-3 text-xs">
-            <summary className="cursor-pointer text-sm font-semibold text-slate-900">Plus d&apos;options</summary>
+            <summary className="cursor-pointer text-sm font-semibold text-slate-900">More options</summary>
             <div className="mt-2 space-y-3">
               <div>
-                <p className="mb-1 font-medium text-slate-700">Scénarios de démonstration</p>
+                <p className="mb-1 font-medium text-slate-700">Demo scenarios</p>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Btn onClick={() => act("Démo", "/demo", { scenario: "wear", speed })}>Usure refroidissement</Btn>
-                  <span className="text-slate-500">Surcadence +</span>
+                  <Btn onClick={() => act("Demo", "/demo", { scenario: "wear", speed })}>Cooling wear</Btn>
+                  <span className="text-slate-500">Overspeed +</span>
                   <input type="number" min={0} max={20} value={x} onChange={(e) => setX(Number(e.target.value))} className="w-14 rounded-md border border-slate-300 px-2 py-1" />
                   <span className="text-slate-500">%</span>
-                  <Btn onClick={() => act("Démo", "/demo", { scenario: "overload", x, speed })}>Lancer</Btn>
+                  <Btn onClick={() => act("Demo", "/demo", { scenario: "overload", x, speed })}>Run</Btn>
                 </div>
-                <p className="mt-1 text-[11px] text-slate-500">Chaque démo repart d&apos;une usine neuve.</p>
+                <p className="mt-1 text-[11px] text-slate-500">Each demo starts from a fresh plant.</p>
               </div>
               {(state.datasets ?? []).map((d: Raw) => (
                 <div key={d.id}>
-                  <p className="mb-0.5 font-medium text-slate-700">Données réelles rejouées</p>
+                  <p className="mb-0.5 font-medium text-slate-700">Real data replayed</p>
                   <p className="text-slate-600">
-                    {d.label} · {d.available ? <span className="text-emerald-700">installé</span> : <span className="text-red-600">non installé</span>} · séquence{" "}
+                    {d.label} · {d.available ? <span className="text-emerald-700">installed</span> : <span className="text-red-600">not installed</span>} · sequence{" "}
                     <b>{d.sequences[d.current_sequence]?.label ?? d.current_sequence}</b>
                   </p>
                   <p className="text-[10px] text-slate-400">
@@ -521,7 +522,7 @@ function MachineBlock({ stationId, m, vars, dsById, onlyIssues }: { stationId: s
           {measures.map((v: Raw) => {
             const s = STATE[v.status] ?? STATE.unknown;
             const value = v.type === "enum" ? (v.values?.[v.value] ?? v.value) : fmt(v.value);
-            const limits = v.direction ? `Seuils ${v.direction === "above" ? "max" : "min"} : alerte ${fmt(v.warn)}, critique ${fmt(v.crit)}` : "";
+            const limits = v.direction ? `${v.direction === "above" ? "High" : "Low"} thresholds: warning ${fmt(v.warn)}, critical ${fmt(v.crit)}` : "";
             return (
               <li key={v.id} className="flex items-center justify-between gap-2 py-1 text-xs">
                 <span className="flex min-w-0 flex-1 items-center gap-1.5 text-slate-700" title={`${v.tag} · ${v.id}${limits ? ` · ${limits}` : ""}`}>
@@ -546,10 +547,10 @@ function MachineBlock({ stationId, m, vars, dsById, onlyIssues }: { stationId: s
             return (
               <span
                 key={v.id}
-                title={`${v.tag} · ${v.id}${v.safety ? " · sécurité (lecture seule)" : ""}`}
+                title={`${v.tag} · ${v.id}${v.safety ? " · safety (read-only)" : ""}`}
                 className={`rounded-full px-2 py-0.5 text-[11px] ${ok ? "bg-slate-100 text-slate-600" : "bg-red-100 font-semibold text-red-700"}`}
               >
-                {v.label} : <b>{v.value ? "oui" : "non"}</b>
+                {v.label}: <b>{v.value ? "yes" : "no"}</b>
                 {v.safety && " 🛡"}
               </span>
             );
@@ -568,7 +569,7 @@ function MachineBlock({ stationId, m, vars, dsById, onlyIssues }: { stationId: s
               <Thumb src={thumb} />
               {m.label}
             </span>
-            <span className={issues ? "text-amber-700" : "font-normal text-slate-400"}>{issues ? `${issues} anomalie${issues > 1 ? "s" : ""}` : "tout est normal"}</span>
+            <span className={issues ? "text-amber-700" : "font-normal text-slate-400"}>{issues ? `${issues} anomal${issues > 1 ? "ies" : "y"}` : "all normal"}</span>
           </summary>
           <div className="mt-1.5">{body}</div>
         </details>
@@ -579,12 +580,12 @@ function MachineBlock({ stationId, m, vars, dsById, onlyIssues }: { stationId: s
               <Thumb src={thumb} />
               {m.label}
             </h3>
-            {issues > 0 && <span className="text-[11px] font-semibold text-amber-700">{issues} anomalie{issues > 1 ? "s" : ""}</span>}
+            {issues > 0 && <span className="text-[11px] font-semibold text-amber-700">{issues} anomal{issues > 1 ? "ies" : "y"}</span>}
           </div>
           {body}
           {m.equipment && (
             <details className="mt-1.5">
-              <summary className="cursor-pointer text-[11px] text-slate-500">Fiche équipement</summary>
+              <summary className="cursor-pointer text-[11px] text-slate-500">Equipment sheet</summary>
               <div className="mt-1">
                 <EquipmentCard equipment={m.equipment} dataset={m.equipment?.data ? dsById[m.equipment.data] : null} />
               </div>
@@ -631,7 +632,7 @@ function TrendHover({ v }: { v: Raw }) {
         type="button"
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
-        aria-label={`Courbe : ${v.label}`}
+        aria-label={`Trend: ${v.label}`}
         className={`flex h-5 w-5 items-center justify-center rounded text-slate-400 hover:bg-slate-100 hover:text-slate-700 ${open ? "bg-slate-100 text-slate-700" : ""}`}
       >
         <IconChart className="h-3.5 w-3.5" />
@@ -645,7 +646,7 @@ function TrendHover({ v }: { v: Raw }) {
             </span>
           </div>
           {points == null ? (
-            <p className="py-6 text-center text-[11px] text-slate-400">Chargement…</p>
+            <p className="py-6 text-center text-[11px] text-slate-400">Loading…</p>
           ) : (
             <TimeSeriesChart
               series={[{ label: v.label, color: v.status === "critical" ? "#dc2626" : v.status === "warning" ? "#d97706" : "#334155", points }]}
@@ -656,8 +657,8 @@ function TrendHover({ v }: { v: Raw }) {
             />
           )}
           <p className="mt-1 text-[10px] text-slate-400">
-            60 dernières minutes simulées
-            {v.direction ? ` · seuils ${v.direction === "above" ? "hauts" : "bas"} : alerte ${fmt(v.warn)}, critique ${fmt(v.crit)}` : ""}
+            Last 60 simulated minutes
+            {v.direction ? ` · ${v.direction === "above" ? "high" : "low"} thresholds: warning ${fmt(v.warn)}, critical ${fmt(v.crit)}` : ""}
           </p>
         </div>
       )}
@@ -680,14 +681,14 @@ function Header({ state }: { state: Raw | null }) {
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-2">
       <div className="flex flex-wrap items-center gap-3">
         <div>
-          <h1 className="text-base font-bold leading-tight">Open Factory — Backend du jumeau</h1>
-          <p className="text-[11px] text-slate-500">Pilotage, état des postes, pannes et décisions</p>
+          <h1 className="text-base font-bold leading-tight">Open Factory — Twin backend</h1>
+          <p className="text-[11px] text-slate-500">Control, station status, faults and decisions</p>
         </div>
         {c && (
           <span className={`rounded-full px-2 py-0.5 text-[11px] tabular-nums ${c.paused ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>
             t = {c.sim_minute} min · ×{c.speed} ·{" "}
-            {c.paused ? (c.pause_reason === "auto" ? "pause auto (agent)" : "en pause") : "en marche"}
-            {c.on_break ? " · pause équipe" : ""}
+            {c.paused ? (c.pause_reason === "auto" ? "auto pause (agent)" : "paused") : "running"}
+            {c.on_break ? " · shift break" : ""}
           </span>
         )}
       </div>

@@ -33,12 +33,12 @@
     "digest_every_min": 60
   },
   "stations": [
-    {"id": "stamp", "name": "Emboutissage", "capacity_vph": 75, "last_maintenance_h": 36},
-    {"id": "weld", "name": "Ferrage", "capacity_vph": 66, "last_maintenance_h": 36},
-    {"id": "paint", "name": "Peinture", "capacity_vph": 63, "last_maintenance_h": 36},
-    {"id": "trim", "name": "Habillage", "capacity_vph": 62, "last_maintenance_h": 36},
-    {"id": "marry", "name": "Mariage châssis-moteur", "capacity_vph": 60, "last_maintenance_h": 36},
-    {"id": "qc", "name": "Contrôle qualité", "capacity_vph": 66, "last_maintenance_h": 36}
+    {"id": "stamp", "name": "Stamping", "capacity_vph": 75, "last_maintenance_h": 36},
+    {"id": "weld", "name": "Body in white", "capacity_vph": 66, "last_maintenance_h": 36},
+    {"id": "paint", "name": "Paint", "capacity_vph": 63, "last_maintenance_h": 36},
+    {"id": "trim", "name": "Trim", "capacity_vph": 62, "last_maintenance_h": 36},
+    {"id": "marry", "name": "Marriage", "capacity_vph": 60, "last_maintenance_h": 36},
+    {"id": "qc", "name": "Quality control", "capacity_vph": 66, "last_maintenance_h": 36}
   ],
   "buffers": [
     {"id": "stamp_weld", "from": "stamp", "to": "weld", "initial_veh": 80, "max_veh": 120},
@@ -49,12 +49,12 @@
   ],
   "escalation": {
     "delay_min": 10,
-    "roles": ["Astreinte maintenance", "Responsable de production", "Directeur d'usine"]
+    "roles": ["Maintenance on-call", "Production manager", "Plant manager"]
   },
   "context": {
     "technicians_available": 1,
     "technician_eta_min": 10,
     "spare_parts": {"cooling_hose_kit": 2},
-    "on_call": {"role": "Astreinte maintenance", "channel": "telephone", "response_delay_min": 5}
+    "on_call": {"role": "Maintenance on-call", "channel": "telephone", "response_delay_min": 5}
   }
 }

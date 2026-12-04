@@ -29,7 +29,7 @@
             "pause_reason": "auto",
             "paused_by": "engine",
             "paused_at_min": 10,
-            "pause_event": "Alarme warning : Refroidissement insuffisant (weld.tip_temp = 71 °C, weld.water_flow = 4.8 L/min, weld.flow_ok = False).",
+            "pause_event": "Warning alarm: Insufficient cooling (Gun temperature = 71 °C, Cooling water flow = 4.8 L/min, Water flow switch OK = no).",
             "auto_resume_in_s": 119,
             "auto_pause_enabled": true,
             "on_break": false,
@@ -40,7 +40,7 @@
           },
           "scenario": {
             "id": "wear",
-            "label": "Usure du circuit de refroidissement du robot de ferrage",
+            "label": "Body-in-white robot cooling circuit wear",
             "injected_at_min": 0,
             "active": true,
             "params": {},
@@ -67,7 +67,7 @@
           "stations": [
             {
               "id": "stamp",
-              "name": "Emboutissage",
+              "name": "Stamping",
               "status": "normal",
               "reason": null,
               "capacity_vph": 75.0,
@@ -95,7 +95,7 @@
               "machines": [
                 {
                   "id": "coil",
-                  "label": "Dérouleur de bobines",
+                  "label": "Coil uncoiler",
                   "variables": [
                     "stamp.coil_stock",
                     "stamp.coil_diameter",
@@ -104,15 +104,15 @@
                     "stamp.loop_ok"
                   ],
                   "equipment": {
-                    "reference": "Ligne de déroulage et redressage de bobines",
+                    "reference": "Coil uncoiling and straightening line",
                     "specs": [
                       {
-                        "label": "Diamètre extérieur de bobine",
-                        "value": "jusqu'à 2 000",
+                        "label": "Coil outer diameter",
+                        "value": "up to 2,000",
                         "unit": "mm"
                       },
                       {
-                        "label": "Mandrin",
+                        "label": "Mandrel",
                         "value": "610",
                         "unit": "mm"
                       }
@@ -125,7 +125,7 @@
             },
             {
               "id": "weld",
-              "name": "Ferrage",
+              "name": "Body in white",
               "status": "warning",
               "reason": "weld.tip_temp",
               "capacity_vph": 66.0,
@@ -153,7 +153,7 @@
               "machines": [
                 {
                   "id": "robots",
-                  "label": "Robots de soudage par points (x4)",
+                  "label": "Spot welding robots (x4)",
                   "variables": [
                     "weld.robot_speed",
                     "weld.motor_current",
@@ -162,32 +162,32 @@
                     "weld.cycle_active"
                   ],
                   "equipment": {
-                    "reference": "4 robots de soudage par points ABB IRB 6700",
+                    "reference": "4 ABB IRB 6700 spot welding robots",
                     "specs": [
                       {
-                        "label": "Charge utile",
-                        "value": "150 à 300",
+                        "label": "Payload",
+                        "value": "150 to 300",
                         "unit": "kg"
                       },
                       {
-                        "label": "Portée",
-                        "value": "2,6 à 3,2",
+                        "label": "Reach",
+                        "value": "2.6 to 3.2",
                         "unit": "m"
                       },
                       {
-                        "label": "Répétabilité de position",
-                        "value": "0,04 à 0,06",
+                        "label": "Position repeatability",
+                        "value": "0.04 to 0.06",
                         "unit": "mm"
                       },
                       {
-                        "label": "Rythme mesuré (cellule 4 robots, étude Strathclyde)",
-                        "value": "209 points en 532",
+                        "label": "Measured pace (4-robot cell, Strathclyde study)",
+                        "value": "209 welds in 532",
                         "unit": "s"
                       }
                     ],
                     "sources": [
                       {
-                        "label": "ABB IRB 6700 : fiche technique",
+                        "label": "ABB IRB 6700: datasheet",
                         "url": "https://library.e.abb.com/public/a2698bc8d34a36a048257d4000330712/IRB_6700_EN.pdf"
                       }
                     ]
@@ -195,7 +195,7 @@
                   "fault": {
                     "effect": "degraded",
                     "capacity_pct": 75,
-                    "label": "un robot sur quatre hors service, les trois autres se répartissent ses points"
+                    "label": "one robot out of four down, the other three share its welds"
                   }
                 },
                 "... autres machines, même format"
@@ -246,9 +246,9 @@
               "tag": "TT-2201",
               "station": "weld",
               "machine": "gun",
-              "machine_label": "Pinces de soudage",
+              "machine_label": "Welding guns",
               "dataset": null,
-              "label": "Température de pince",
+              "label": "Gun temperature",
               "type": "analog",
               "value": 71.0,
               "unit": "°C",
@@ -266,9 +266,9 @@
               "tag": "FT-2301",
               "station": "weld",
               "machine": "cooling",
-              "machine_label": "Circuit d'eau de refroidissement",
+              "machine_label": "Cooling water circuit",
               "dataset": null,
-              "label": "Débit d'eau de refroidissement",
+              "label": "Cooling water flow",
               "type": "analog",
               "value": 4.8,
               "unit": "L/min",
@@ -286,9 +286,9 @@
               "tag": "FS-2305",
               "station": "weld",
               "machine": "cooling",
-              "machine_label": "Circuit d'eau de refroidissement",
+              "machine_label": "Cooling water circuit",
               "dataset": null,
-              "label": "Contrôleur de débit d'eau OK",
+              "label": "Water flow switch OK",
               "type": "tor",
               "value": false,
               "unit": "-",
@@ -308,20 +308,30 @@
               "raised_at_min": 10,
               "station": "weld",
               "severity": "warning",
-              "title": "Refroidissement insuffisant",
+              "title": "Insufficient cooling",
               "variables": [
                 "weld.tip_temp",
                 "weld.water_flow",
                 "weld.flow_ok"
               ],
-              "owner_role": "Astreinte maintenance",
+              "owner_role": "Maintenance on-call",
               "handling": "human_approval",
               "status": "open",
               "escalate_after_min": 10,
               "escalated": false,
-              "resolved_at_min": null
+              "resolved_at_min": null,
+              "acknowledged": false,
+              "acked_by": null,
+              "acked_at_min": null,
+              "state": "active_unack"
             }
           ],
+          "alarm_counts": {
+            "active": 1,
+            "unacknowledged": 1,
+            "returned_unacknowledged": 0,
+            "critical_active": 0
+          },
           "context": {
             "technicians_available": 1,
             "technician_eta_min": 10,
@@ -329,11 +339,11 @@
               "cooling_hose_kit": 2
             },
             "on_call": {
-              "role": "Astreinte maintenance",
+              "role": "Maintenance on-call",
               "channel": "telephone",
               "response_delay_min": 5
             },
-            "escalation_role": "Astreinte maintenance",
+            "escalation_role": "Maintenance on-call",
             "escalation_level": 0,
             "escalation_delay_min": 10,
             "scheduled_interventions": [],
@@ -351,7 +361,7 @@
               "kind": "trend",
               "variable": "weld.bad_spots",
               "station": "weld",
-              "label": "Taux de points non conformes",
+              "label": "Non-conforming weld rate",
               "level": "warning",
               "value": 1.6,
               "threshold": 2,
@@ -359,13 +369,13 @@
               "slope_per_min": 0.1543,
               "eta_min": 2.6,
               "at_min": 13,
-              "text": "weld.bad_spots (Taux de points non conformes) atteindrait le seuil d'alerte 2 % dans ~3 min (valeur 1.6, pente +0.15/min)."
+              "text": "Non-conforming weld rate (weld.bad_spots) would reach the warning threshold 2 % in ~3 min (value 1.6, slope +0.15/min)."
             },
             {
               "kind": "trend",
               "variable": "weld.water_out_temp",
               "station": "weld",
-              "label": "Température d'eau en sortie",
+              "label": "Outlet water temperature",
               "level": "warning",
               "value": 28.3,
               "threshold": 30,
@@ -373,13 +383,13 @@
               "slope_per_min": 0.3743,
               "eta_min": 4.5,
               "at_min": 15,
-              "text": "weld.water_out_temp (Température d'eau en sortie) atteindrait le seuil d'alerte 30 °C dans ~5 min (valeur 28.3, pente +0.37/min)."
+              "text": "Outlet water temperature (weld.water_out_temp) would reach the warning threshold 30 °C in ~5 min (value 28.3, slope +0.37/min)."
             },
             {
               "kind": "trend",
               "variable": "weld.tip_temp",
               "station": "weld",
-              "label": "Température de pince",
+              "label": "Gun temperature",
               "level": "critical",
               "value": 71.0,
               "threshold": 85,
@@ -387,13 +397,13 @@
               "slope_per_min": 3.0,
               "eta_min": 4.7,
               "at_min": 15,
-              "text": "weld.tip_temp (Température de pince) atteindrait le seuil critique 85 °C dans ~5 min (valeur 71, pente +3.00/min)."
+              "text": "Gun temperature (weld.tip_temp) would reach the critical threshold 85 °C in ~5 min (value 71, slope +3.00/min)."
             },
             {
               "kind": "trend",
               "variable": "weld.water_flow",
               "station": "weld",
-              "label": "Débit d'eau de refroidissement",
+              "label": "Cooling water flow",
               "level": "critical",
               "value": 4.8,
               "threshold": 3,
@@ -401,19 +411,19 @@
               "slope_per_min": -0.2743,
               "eta_min": 6.6,
               "at_min": 17,
-              "text": "weld.water_flow (Débit d'eau de refroidissement) atteindrait le seuil critique 3 L/min dans ~7 min (valeur 4.8, pente -0.27/min)."
+              "text": "Cooling water flow (weld.water_flow) would reach the critical threshold 3 L/min in ~7 min (value 4.8, slope -0.27/min)."
             }
           ],
           "faults": [],
           "datasets": [
             {
               "id": "zema_hydraulic",
-              "label": "Banc hydraulique ZeMA, université de la Sarre (UCI Machine Learning Repository)",
+              "label": "ZeMA hydraulic test rig, Saarland University (UCI Machine Learning Repository)",
               "short": "ZeMA / UCI",
               "license": "CC BY 4.0",
               "citation": "N. Helwig, E. Pignanelli, A. Schütze, « Condition Monitoring of a Complex Hydraulic System Using Multivariate Statistics », I2MTC 2015 ; UCI, DOI 10.24432/C5CW21",
               "url": "https://archive.ics.uci.edu/dataset/447/condition+monitoring+of+hydraulic+systems",
-              "note": "Signaux réels d'une centrale hydraulique d'essai (cycles de charge de 60 s) rejoués sur l'élévateur du mariage : 1 cycle réel = 1 minute simulée. Les niveaux de dégradation ont été réglés sur le banc d'essai ; leur enchaînement (~35 à 50 min jusqu'à la casse) est accéléré pour la démonstration. Le ralentissement du poste suit le débit réel de la pompe (vitesse du vérin proportionnelle au débit). Les seuils d'alarme sont calibrés sur ces mesures. Équipement comparable, pas l'élévateur d'une usine automobile précise.",
+              "note": "Real signals from a hydraulic test rig (60 s load cycles) replayed on the marriage lift: 1 real cycle = 1 simulated minute. Degradation levels were set on the test rig; their sequence (~35 to 50 min until breakdown) is accelerated for the demo. The station slowdown follows the real pump flow (cylinder speed proportional to flow). Alarm thresholds are calibrated on these measurements. Comparable equipment, not the lift of a specific car plant.",
               "station": "marry",
               "machine": "lift",
               "variables": {
@@ -428,29 +438,29 @@
               "available": true,
               "sequences": {
                 "healthy": {
-                  "label": "Fonctionnement nominal",
+                  "label": "Normal operation",
                   "cycles": 21,
                   "signature": null
                 },
                 "pump_leakage": {
-                  "label": "Fuite interne de la pompe",
+                  "label": "Internal pump leakage",
                   "cycles": 34,
-                  "signature": "débit et rendement en baisse, puissance moteur en hausse"
+                  "signature": "flow and efficiency down, motor power up"
                 },
                 "cooler": {
-                  "label": "Défaillance du refroidisseur",
+                  "label": "Cooler failure",
                   "cycles": 36,
-                  "signature": "huile qui chauffe, refroidissement effondré, vibration en hausse"
+                  "signature": "oil heating up, cooling collapsed, vibration up"
                 },
                 "valve": {
-                  "label": "Usure de la valve de commande",
+                  "label": "Control valve wear",
                   "cycles": 42,
-                  "signature": "signature faible sur les moyennes (dynamique de commutation)"
+                  "signature": "weak signature on averages (switching dynamics)"
                 },
                 "accumulator": {
-                  "label": "Perte de pression de l'accumulateur",
+                  "label": "Accumulator pressure loss",
                   "cycles": 48,
-                  "signature": "signature faible sur les moyennes (amortissement des pics)"
+                  "signature": "weak signature on averages (peak damping)"
                 }
               },
               "current_sequence": "healthy",
@@ -466,7 +476,7 @@
               "seq": 9,
               "min": 10,
               "type": "alarm_raised",
-              "text": "Alarme warning : Refroidissement insuffisant (weld.tip_temp = 71 °C, weld.water_flow = 4.8 L/min, weld.flow_ok = False).",
+              "text": "Warning alarm: Insufficient cooling (Gun temperature = 71 °C, Cooling water flow = 4.8 L/min, Water flow switch OK = no).",
               "notify": true,
               "alarm_id": "al-001",
               "severity": "warning"
@@ -475,7 +485,7 @@
               "seq": 10,
               "min": 10,
               "type": "early_warning",
-              "text": "Prévision : weld.tip_temp (Température de pince) atteindrait le seuil critique 85 °C dans ~5 min (valeur 71, pente +3.00/min).",
+              "text": "Forecast: Gun temperature (weld.tip_temp) would reach the critical threshold 85 °C in ~5 min (value 71, slope +3.00/min).",
               "notify": false,
               "variable": "weld.tip_temp",
               "level": "critical",
@@ -487,7 +497,7 @@
               "seq": 11,
               "min": 10,
               "type": "early_warning",
-              "text": "Prévision : weld.water_flow (Débit d'eau de refroidissement) atteindrait le seuil critique 3 L/min dans ~7 min (valeur 4.8, pente -0.27/min).",
+              "text": "Forecast: Cooling water flow (weld.water_flow) would reach the critical threshold 3 L/min in ~7 min (value 4.8, slope -0.27/min).",
               "notify": false,
               "variable": "weld.water_flow",
               "level": "critical",

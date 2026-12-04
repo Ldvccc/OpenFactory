@@ -53,13 +53,13 @@ def test_demo_assistant_reasons_simulates_and_proposes(api):
     reply = t["messages"][-1]
     kinds = [s["kind"] for s in reply["steps"]]
     assert kinds[:4] == ["understand", "analysis", "simulation", "search"] and kinds[-1] == "decision"
-    assert "casse" in reply["steps"][2]["text"]  # le nominal casse le mariage avec ce mix
+    assert "breaks down" in reply["steps"][2]["text"]  # le nominal casse le mariage avec ce mix
     prop = reply["proposal"]
     assert prop["feasible"] and prop["risk"] == "low" and prop["params"]["rate_increase_pct"] < 0
     # Chiffres du moteur : la proposition est exactement ce que donne evaluate pour ces paramètres.
     again = planning.evaluate(Engine(), t["order"], prop["params"], prop["label"])
     assert again["total_cost_eur"] == prop["total_cost_eur"] and again["completion_min"] == prop["completion_min"]
-    assert "Je recommande" in reply["text"] and reply["alternatives"]
+    assert "I recommend" in reply["text"] and reply["alternatives"]
     studies = api.planning_studies(ctx())["studies"]
     assert studies[-1]["id"] == reply["study_id"] and studies[-1]["by"] == "assistant"
 
@@ -71,9 +71,9 @@ def test_follow_up_constraint_and_unclear_request(api):
     t = api.planning_post(ctx({"text": "sans heures sup", "thread_id": t["id"]}))["thread"]
     second = t["messages"][-1]
     assert second["proposal"]["params"]["overtime_min"] == 0 and len(t["messages"]) == 4
-    assert "sans heures sup" in second["text"]
+    assert "no overtime" in second["text"]
     unclear = api.planning_post(ctx({"text": "bonjour"}))["thread"]["messages"][-1]
-    assert unclear["proposal"] is None and "quantité" in unclear["text"]
+    assert unclear["proposal"] is None and "quantity" in unclear["text"]
 
 
 def test_conversations_live_outside_the_engine_state(api, tmp_path):

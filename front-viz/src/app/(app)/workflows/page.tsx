@@ -72,7 +72,7 @@ export default function WorkflowsPage() {
   const editable = !wf.builtin;
   const updateSteps = (steps: Step[]) => saveCustom(custom.map((w) => (w.id === wf.id ? { ...w, steps } : w)));
   const duplicate = () => {
-    const copy: Workflow = { ...wf, id: sid(), name: `${wf.name} (copie)`, builtin: false, steps: wf.steps.map((s) => ({ ...s, id: sid() })) };
+    const copy: Workflow = { ...wf, id: sid(), name: `${wf.name} (copy)`, builtin: false, steps: wf.steps.map((s) => ({ ...s, id: sid() })) };
     saveCustom([...custom, copy]);
     setSelected(copy.id);
   };
@@ -83,21 +83,21 @@ export default function WorkflowsPage() {
 
   return (
     <div className="pb-12">
-      <PageHeader eyebrow="Intelligence · tests automatiques" title="Workflows">
-        <Chip>{runs.length} exécution{runs.length > 1 ? "s" : ""}</Chip>
-        {passRate != null && <Chip tone={passRate >= 80 ? "acid" : "warn"}>{passRate} % réussis</Chip>}
-        {avgTtp != null && <Chip>réaction moyenne {avgTtp.toFixed(1)} min</Chip>}
+      <PageHeader eyebrow="Intelligence · automated tests" title="Workflows">
+        <Chip>{runs.length} run{runs.length > 1 ? "s" : ""}</Chip>
+        {passRate != null && <Chip tone={passRate >= 80 ? "acid" : "warn"}>{passRate} % passed</Chip>}
+        {avgTtp != null && <Chip>average reaction {avgTtp.toFixed(1)} min</Chip>}
       </PageHeader>
 
       <div className="grid grid-cols-1 gap-4 px-8 xl:grid-cols-[280px_minmax(0,1fr)]">
-        <Card title="Bibliothèque" bodyClassName="p-2">
+        <Card title="Library" bodyClassName="p-2">
           {all.map((w) => (
             <button key={w.id} type="button" onClick={() => !running && setSelected(w.id)} className={`block w-full px-3 py-2.5 text-left ${selected === w.id ? "bg-slate-100" : "hover:bg-slate-50"}`}>
               <span className="flex items-center gap-2 text-[13.5px]">
                 <PixelIcon name="flow" size={11} className={selected === w.id ? "text-acid" : "text-muted"} />
                 {w.name}
               </span>
-              <span className="mt-0.5 block font-mono text-[10.5px] text-muted">{w.steps.length} étapes{w.builtin ? " · modèle" : " · perso"}</span>
+              <span className="mt-0.5 block font-mono text-[10.5px] text-muted">{w.steps.length} steps{w.builtin ? " · template" : " · custom"}</span>
             </button>
           ))}
         </Card>
@@ -107,12 +107,12 @@ export default function WorkflowsPage() {
             title={wf.name}
             action={
               <div className="flex gap-2">
-                <Button onClick={duplicate} disabled={running}>{wf.builtin ? "Dupliquer pour modifier" : "Dupliquer"}</Button>
-                {editable && <Button tone="danger" disabled={running} onClick={() => { saveCustom(custom.filter((w) => w.id !== wf.id)); setSelected(BUILTIN[0].id); }}>Supprimer</Button>}
+                <Button onClick={duplicate} disabled={running}>{wf.builtin ? "Duplicate to edit" : "Duplicate"}</Button>
+                {editable && <Button tone="danger" disabled={running} onClick={() => { saveCustom(custom.filter((w) => w.id !== wf.id)); setSelected(BUILTIN[0].id); }}>Delete</Button>}
                 {running ? (
-                  <Button tone="danger" onClick={() => (signal.current.cancelled = true)}>Arrêter</Button>
+                  <Button tone="danger" onClick={() => (signal.current.cancelled = true)}>Stop</Button>
                 ) : (
-                  <Button tone="ink" onClick={start}><PixelIcon name="play" size={10} /> Lancer</Button>
+                  <Button tone="ink" onClick={start}><PixelIcon name="play" size={10} /> Run</Button>
                 )}
               </div>
             }
@@ -135,7 +135,7 @@ export default function WorkflowsPage() {
             </ol>
             {editable && !running && (
               <div className="mt-3 flex flex-wrap gap-1.5 border-t border-line pt-3">
-                <span className="eyebrow mr-1 self-center !text-[10px]">Ajouter</span>
+                <span className="eyebrow mr-1 self-center !text-[10px]">Add</span>
                 {(Object.keys(STEP_LABEL) as StepKind[]).map((k) => (
                   <button key={k} type="button" onClick={() => updateSteps([...wf.steps, { id: sid(), kind: k, scenario: "wear", timeoutS: 240, threshold: 5, agent: "of-chief", prompt: "" }])}
                     className="border border-line px-2 py-1 font-mono text-[11px] text-ink-soft hover:border-ink/40 hover:text-ink">
@@ -146,15 +146,15 @@ export default function WorkflowsPage() {
             )}
           </Card>
 
-          <Card title="Exécution" action={running && <span className="dot-pulse flex gap-0.5"><span className="size-1.5 bg-acid" /><span className="size-1.5 bg-acid" /><span className="size-1.5 bg-acid" /></span>}>
+          <Card title="Run" action={running && <span className="dot-pulse flex gap-0.5"><span className="size-1.5 bg-acid" /><span className="size-1.5 bg-acid" /><span className="size-1.5 bg-acid" /></span>}>
             {log.length === 0 ? (
-              <EmptyState>Lance un workflow : le journal et les comptes rendus des agents s&apos;afficheront ici.</EmptyState>
+              <EmptyState>Run a workflow: the log and the agents&apos; reports will show up here.</EmptyState>
             ) : (
               <div className="flex flex-col gap-1 font-mono text-[12px]">
                 {log.map((l, i) => (
                   <div key={i}>
                     <p className={l.level === "err" ? "text-red-700" : l.level === "warn" ? "text-amber-700" : l.level === "ok" ? "text-acid" : "text-ink-soft"}>
-                      <span className="text-muted">{new Date(l.at).toLocaleTimeString("fr-FR")} </span>
+                      <span className="text-muted">{new Date(l.at).toLocaleTimeString("en-GB")} </span>
                       {l.text}
                     </p>
                     {l.report && <div className="my-2 border-l-2 border-acid bg-slate-50 px-4 py-3 font-sans"><Markdown text={l.report} /></div>}
@@ -164,20 +164,20 @@ export default function WorkflowsPage() {
             )}
           </Card>
 
-          <Card title="Historique des tests" bodyClassName="p-0">
+          <Card title="Test history" bodyClassName="p-0">
             {runs.length === 0 ? (
-              <div className="p-5"><EmptyState>Aucune exécution pour l&apos;instant.</EmptyState></div>
+              <div className="p-5"><EmptyState>No run yet.</EmptyState></div>
             ) : (
               <table className="w-full text-left text-[12.5px]">
                 <thead>
                   <tr className="eyebrow border-b border-line !text-[10px]">
-                    {["Quand", "Workflow", "Verdict", "Réaction", "Option", "Meilleure", "Risque", "Rapports", "Durée"].map((h) => <th key={h} className="px-4 py-2 font-normal">{h}</th>)}
+                    {["When", "Workflow", "Verdict", "Reaction", "Option", "Best", "Risk", "Reports", "Duration"].map((h) => <th key={h} className="px-4 py-2 font-normal">{h}</th>)}
                   </tr>
                 </thead>
                 <tbody>
                   {runs.map((r) => (
                     <tr key={r.id} className="border-b border-line/60 font-mono last:border-0">
-                      <td className="px-4 py-2 text-muted">{new Date(r.startedAt).toLocaleTimeString("fr-FR")}</td>
+                      <td className="px-4 py-2 text-muted">{new Date(r.startedAt).toLocaleTimeString("en-GB")}</td>
                       <td className="px-4 py-2 font-sans">{r.workflow}</td>
                       <td className="px-4 py-2"><Chip tone={r.verdict === "pass" ? "acid" : r.verdict === "warn" ? "warn" : "bad"}>{r.verdict}</Chip></td>
                       <td className="px-4 py-2">{r.timeToProposalMin != null ? `${r.timeToProposalMin} min` : "–"}</td>
@@ -226,15 +226,15 @@ function StepRow({ step, index, last, editable, onChange, onRemove, onMove }: {
           <div className="mt-2 flex flex-wrap gap-2">
             {step.kind === "demo" && (
               <select className={field} value={step.scenario} onChange={(e) => onChange({ ...step, scenario: e.target.value as Step["scenario"] })}>
-                <option value="wear">usure ferrage</option>
-                <option value="overload">surcadence +10 %</option>
+                <option value="wear">body-in-white wear</option>
+                <option value="overload">overspeed +10 %</option>
               </select>
             )}
             {step.kind === "wait_decision" && (
-              <label className="flex items-center gap-2 text-[12px] text-muted">délai <input type="number" className={`${field} w-20`} value={step.timeoutS} onChange={(e) => onChange({ ...step, timeoutS: Number(e.target.value) })} /> s</label>
+              <label className="flex items-center gap-2 text-[12px] text-muted">timeout <input type="number" className={`${field} w-20`} value={step.timeoutS} onChange={(e) => onChange({ ...step, timeoutS: Number(e.target.value) })} /> s</label>
             )}
             {step.kind === "if_lost" && (
-              <label className="flex items-center gap-2 text-[12px] text-muted">seuil <input type="number" className={`${field} w-20`} value={step.threshold} onChange={(e) => onChange({ ...step, threshold: Number(e.target.value) })} /> véh</label>
+              <label className="flex items-center gap-2 text-[12px] text-muted">threshold <input type="number" className={`${field} w-20`} value={step.threshold} onChange={(e) => onChange({ ...step, threshold: Number(e.target.value) })} /> veh</label>
             )}
             {usesAgent && (
               <>

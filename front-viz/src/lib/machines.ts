@@ -16,37 +16,37 @@ export interface MachineSpec {
 }
 
 export const MACHINES: MachineSpec[] = [
-  { station: "stamp", id: "press", name: "Ligne de presses", type: "Presse hydraulique", pos: [0, 4.6, 0] },
-  { station: "stamp", id: "coil", name: "Dérouleur de bobines", type: "Manutention de bobines", pos: [-3, 2.2, 2.2] },
-  { station: "stamp", id: "die", name: "Outils", type: "Outillage d'emboutissage", pos: [2.6, 2.1, 2.5] },
-  { station: "stamp", id: "plc", name: "Automate du poste", type: "Automate et armoire électrique", pos: [3.3, 2.4, -2.9] },
+  { station: "stamp", id: "press", name: "Press line", type: "Presse hydraulique", pos: [0, 4.6, 0] },
+  { station: "stamp", id: "coil", name: "Coil uncoiler", type: "Coil handling", pos: [-3, 2.2, 2.2] },
+  { station: "stamp", id: "die", name: "Dies", type: "Outillage d'emboutissage", pos: [2.6, 2.1, 2.5] },
+  { station: "stamp", id: "plc", name: "Station PLC", type: "PLC and electrical cabinet", pos: [3.3, 2.4, -2.9] },
 
-  { station: "weld", id: "robots", name: "Robots de soudage par points (x4)", type: "Robot articulé 6 axes", pos: [1.6, 3.2, 1.6], factorynet: "aursad" },
-  { station: "weld", id: "gun", name: "Pinces de soudage", type: "Pince de soudage par points", pos: [-3.1, 2, -2.3] },
-  { station: "weld", id: "cooling", name: "Circuit d'eau de refroidissement", type: "Groupe de refroidissement", pos: [3.1, 2.2, -2.7] },
-  { station: "weld", id: "plc", name: "Automate du poste", type: "Automate et armoire électrique", pos: [-3.3, 2.4, 2.9] },
+  { station: "weld", id: "robots", name: "Spot welding robots (x4)", type: "6-axis articulated robot", pos: [1.6, 3.2, 1.6], factorynet: "aursad" },
+  { station: "weld", id: "gun", name: "Welding guns", type: "Spot welding gun", pos: [-3.1, 2, -2.3] },
+  { station: "weld", id: "cooling", name: "Cooling water circuit", type: "Chiller unit", pos: [3.1, 2.2, -2.7] },
+  { station: "weld", id: "plc", name: "Station PLC", type: "PLC and electrical cabinet", pos: [-3.3, 2.4, 2.9] },
 
-  { station: "paint", id: "ecoat", name: "Bain de cataphorèse", type: "Bain d'immersion électrophorétique", pos: [-2.4, 2, 0.9] },
-  { station: "paint", id: "booth", name: "Cabines de peinture", type: "Cabine de peinture robotisée", pos: [0.8, 3.4, 0] },
-  { station: "paint", id: "oven", name: "Four de laque et vernis", type: "Four de cuisson", pos: [0, 2.8, -2.7] },
-  { station: "paint", id: "plc", name: "Automate du poste", type: "Automate et armoire électrique", pos: [3.3, 2.4, 2.9] },
+  { station: "paint", id: "ecoat", name: "E-coat bath", type: "Electrophoretic dip bath", pos: [-2.4, 2, 0.9] },
+  { station: "paint", id: "booth", name: "Paint booths", type: "Robotic paint booth", pos: [0.8, 3.4, 0] },
+  { station: "paint", id: "oven", name: "Basecoat and clearcoat oven", type: "Curing oven", pos: [0, 2.8, -2.7] },
+  { station: "paint", id: "plc", name: "Station PLC", type: "PLC and electrical cabinet", pos: [3.3, 2.4, 2.9] },
 
-  { station: "trim", id: "assembly", name: "Postes d'assemblage", type: "Poste d'assemblage (cockpit, vitrage)", pos: [0, 3.2, 0] },
-  { station: "trim", id: "seats", name: "Approvisionnement sièges", type: "Stockage bord de ligne", pos: [-2.5, 2.2, 2.5] },
-  { station: "trim", id: "agv", name: "AGV d'approvisionnement", type: "Véhicule à guidage automatique", pos: [1.2, 1.4, 2.1] },
-  { station: "trim", id: "plc", name: "Automate du poste", type: "Automate et armoire électrique", pos: [3.3, 2.4, -2.9] },
+  { station: "trim", id: "assembly", name: "Assembly stations", type: "Assembly station (cockpit, glazing)", pos: [0, 3.2, 0] },
+  { station: "trim", id: "seats", name: "Seat supply", type: "Lineside storage", pos: [-2.5, 2.2, 2.5] },
+  { station: "trim", id: "agv", name: "Supply AGV", type: "Automated guided vehicle", pos: [1.2, 1.4, 2.1] },
+  { station: "trim", id: "plc", name: "Station PLC", type: "PLC and electrical cabinet", pos: [3.3, 2.4, -2.9] },
 
-  { station: "marry", id: "lift", name: "Élévateur", type: "Élévateur hydraulique", pos: [0, 3.4, 0] },
-  { station: "marry", id: "screwdrivers", name: "Visseuses", type: "Visseuse industrielle multibroche", pos: [1.7, 2, 1.8], factorynet: "aursad" },
-  { station: "marry", id: "carriers", name: "AGV porteurs", type: "AGV porteur", pos: [-1.2, 1.3, -2] },
-  { station: "marry", id: "engines", name: "Approvisionnement groupes motopropulseurs", type: "Stockage GMP", pos: [-2.7, 1.9, 2.5] },
-  { station: "marry", id: "plc", name: "Automate du poste", type: "Automate et armoire électrique", pos: [3.3, 2.4, -2.9] },
+  { station: "marry", id: "lift", name: "Lift", type: "Hydraulic lift", pos: [0, 3.4, 0] },
+  { station: "marry", id: "screwdrivers", name: "Nutrunners", type: "Visseuse industrielle multibroche", pos: [1.7, 2, 1.8], factorynet: "aursad" },
+  { station: "marry", id: "carriers", name: "Carrier AGVs", type: "AGV porteur", pos: [-1.2, 1.3, -2] },
+  { station: "marry", id: "engines", name: "Powertrain supply", type: "Stockage GMP", pos: [-2.7, 1.9, 2.5] },
+  { station: "marry", id: "plc", name: "Station PLC", type: "PLC and electrical cabinet", pos: [3.3, 2.4, -2.9] },
 
-  { station: "qc", id: "geometry", name: "Contrôle géométrique", type: "Portique de mesure", pos: [-1.6, 3.6, 0] },
-  { station: "qc", id: "rollers", name: "Banc à rouleaux", type: "Banc d'essai à rouleaux", pos: [1.5, 1.4, 0.9] },
-  { station: "qc", id: "leak", name: "Test d'étanchéité", type: "Cabine d'aspersion", pos: [0.6, 3, -2.6] },
-  { station: "qc", id: "rework", name: "Retouches", type: "Zone de retouches", pos: [-2.4, 1.8, 2.6] },
-  { station: "qc", id: "plc", name: "Automate du poste", type: "Automate et armoire électrique", pos: [3.3, 2.4, 2.9] },
+  { station: "qc", id: "geometry", name: "Geometry inspection", type: "Measuring gantry", pos: [-1.6, 3.6, 0] },
+  { station: "qc", id: "rollers", name: "Roller test bench", type: "Roller test bench", pos: [1.5, 1.4, 0.9] },
+  { station: "qc", id: "leak", name: "Leak test", type: "Cabine d'aspersion", pos: [0.6, 3, -2.6] },
+  { station: "qc", id: "rework", name: "Rework", type: "Rework area", pos: [-2.4, 1.8, 2.6] },
+  { station: "qc", id: "plc", name: "Station PLC", type: "PLC and electrical cabinet", pos: [3.3, 2.4, 2.9] },
 ];
 
 export function machineSpec(station: string, id: string): MachineSpec | undefined {
@@ -85,7 +85,7 @@ export const MACHINE_STATUS_COLOR: Record<MachineStatus, string> = {
 
 export const MACHINE_STATUS_LABEL: Record<MachineStatus, string> = {
   normal: "Normal",
-  warning: "Alerte",
+  warning: "Warning",
   critical: "Critique",
   unknown: "N/A",
 };

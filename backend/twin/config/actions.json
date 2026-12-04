@@ -1,7 +1,7 @@
 {
   "_comment": "Liste fermée des actions de l'agent. Tout autre type est refusé. Bornes vérifiées par le moteur.",
   "stop_station": {
-    "label": "Arrêter un poste",
+    "label": "Stop a station",
     "requires_approval": true,
     "params": {
       "station": {"type": "station"},
@@ -9,7 +9,7 @@
     }
   },
   "set_capacity": {
-    "label": "Limiter la cadence d'un poste",
+    "label": "Limit a station's rate",
     "requires_approval": true,
     "params": {
       "station": {"type": "station"},
@@ -18,14 +18,14 @@
     }
   },
   "set_target_increase": {
-    "label": "Changer l'augmentation de cadence",
+    "label": "Change the rate increase",
     "requires_approval": true,
     "params": {
       "pct": {"type": "number", "min": 0, "max": 20}
     }
   },
   "schedule_repair": {
-    "label": "Planifier une réparation",
+    "label": "Schedule a repair",
     "requires_approval": true,
     "params": {
       "station": {"type": "station"},
@@ -34,7 +34,7 @@
     }
   },
   "schedule_maintenance": {
-    "label": "Planifier une maintenance préventive",
+    "label": "Schedule preventive maintenance",
     "requires_approval": true,
     "cost_eur": 5000,
     "params": {
@@ -44,7 +44,7 @@
     }
   },
   "escalate": {
-    "label": "Escalader au rôle suivant",
+    "label": "Escalate to the next role",
     "requires_approval": false,
     "params": {
       "reason": {"type": "text", "optional": true, "max_len": 300}

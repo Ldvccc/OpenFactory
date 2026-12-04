@@ -23,10 +23,10 @@ import {
 } from "@/lib/planning";
 
 const noSubscribe = () => () => {};
-const eur = (v: number) => `${Math.round(v).toLocaleString("fr-FR")} €`;
+const eur = (v: number) => `€${Math.round(v).toLocaleString("en-GB")}`;
 const hhmm = (iso: string) => {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 };
 const RISK_CLASS: Record<string, string> = {
   low: "bg-emerald-100 text-emerald-800",
@@ -43,10 +43,10 @@ const STEP_ICON: Record<ChatStep["kind"], { icon: string; tone: string }> = {
   note: { icon: "…", tone: "bg-amber-100 text-amber-800" },
 };
 const SUGGESTIONS = [
-  "300 citadines, 250 SUV et 200 électriques en 1 jour",
-  "1 000 véhicules dont 40 % de SUV en 2 jours, au plus vite",
-  "500 utilitaires sur 3 postes, sans heures sup",
-  "600 citadines et 400 SUV en 1 jour",
+  "300 city cars, 250 SUVs and 200 EVs in 1 day",
+  "1,000 vehicles with 40 % SUVs in 2 days, asap",
+  "500 vans over 3 shifts, without overtime",
+  "600 city cars and 400 SUVs in 1 day",
 ];
 
 /** Réglage affiché dans le panneau de droite : complet (proposition) ou résumé (variante). */
@@ -141,10 +141,10 @@ export default function PlanningPage() {
     for (const m of thread.messages) {
       if (m.role !== "assistant") continue;
       if (m.proposal) {
-        out.push({ key: `${m.id}:best`, label: m.proposal.label ?? "Réglage proposé", params: m.proposal.params, full: m.proposal, order: m.proposal.order, by: m.author });
+        out.push({ key: `${m.id}:best`, label: m.proposal.label ?? "Proposed settings", params: m.proposal.params, full: m.proposal, order: m.proposal.order, by: m.author });
       }
       (m.alternatives ?? []).forEach((a, i) =>
-        out.push({ key: `${m.id}:alt${i}`, label: a.label ?? `Variante ${i + 1}`, params: a.params, summary: a, order: m.proposal?.order ?? thread.order, by: m.author }),
+        out.push({ key: `${m.id}:alt${i}`, label: a.label ?? `Variant ${i + 1}`, params: a.params, summary: a, order: m.proposal?.order ?? thread.order, by: m.author }),
       );
     }
     return out;
@@ -157,7 +157,7 @@ export default function PlanningPage() {
     const t = text.trim();
     if (!t || sending) return;
     if (!token) {
-      setError("Saisissez le jeton humain (en haut à droite) pour écrire à l'assistant.");
+      setError("Enter the human token (top right) to write to the assistant.");
       return;
     }
     setSending(true);
@@ -203,10 +203,10 @@ export default function PlanningPage() {
     <div className="flex h-full min-h-0 flex-col bg-slate-100 text-slate-900">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-2">
         <div>
-          <h1 className="text-sm font-semibold">Planification de production</h1>
+          <h1 className="text-sm font-semibold">Production planning</h1>
           <p className="text-[11px] text-slate-500">
-            Décrivez la production voulue : l&apos;agent raisonne, simule sur le jumeau et propose le réglage des machines. L&apos;usine réelle ne
-            change pas.
+            Describe the production you want: the agent reasons, simulates on the twin and proposes the machine settings. The real plant does not
+            change.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -217,15 +217,15 @@ export default function PlanningPage() {
               setToken(e.target.value);
               storeHumanToken(e.target.value);
             }}
-            placeholder="Jeton humain"
+            placeholder="Human token"
             className="w-36 rounded-md border border-slate-300 px-2 py-1 text-xs"
-            aria-label="Jeton humain"
+            aria-label="Human token"
           />
         </div>
       </header>
 
       {loadError && (
-        <p className="m-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">Jumeau injoignable ou planification non configurée : {loadError}</p>
+        <p className="m-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">Twin unreachable or planning not configured: {loadError}</p>
       )}
 
       <main className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)] xl:grid-cols-[240px_minmax(0,1fr)_380px]">
@@ -237,11 +237,11 @@ export default function PlanningPage() {
               onClick={newConversation}
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-left text-xs font-medium hover:bg-slate-50"
             >
-              + Nouvelle conversation
+              + New conversation
             </button>
           </div>
           <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-2 pb-2">
-            {threads.length === 0 && <p className="px-2 text-[11px] text-slate-400">Aucune conversation.</p>}
+            {threads.length === 0 && <p className="px-2 text-[11px] text-slate-400">No conversation yet.</p>}
             {threads.map((t) => (
               <button
                 key={t.id}
@@ -289,12 +289,12 @@ export default function PlanningPage() {
                 <div className="flex items-start gap-3">
                   <Avatar author={thread.handler === "builtin" ? "builtin" : "agent"} />
                   <div className="rounded-2xl rounded-tl-sm bg-white px-4 py-3 text-xs text-slate-600 shadow-sm">
-                    <Dots /> {thread.handler === "builtin" ? "L'assistant prend la demande…" : "En attente de l'agent d'optimisation…"}
+                    <Dots /> {thread.handler === "builtin" ? "The assistant is picking up the request…" : "Waiting for the optimization agent…"}
                     {canFallback && (
                       <div className="mt-2 border-t border-slate-100 pt-2">
-                        <p className="text-[11px] text-slate-500">L&apos;agent ne répond pas ({Math.round(waitingS)} s).</p>
+                        <p className="text-[11px] text-slate-500">The agent is not answering ({Math.round(waitingS)} s).</p>
                         <button type="button" onClick={fallback} className="mt-1 text-[11px] font-medium text-blue-700 hover:underline">
-                          Laisser l&apos;assistant de démonstration répondre
+                          Let the demo assistant answer
                         </button>
                       </div>
                     )}
@@ -328,21 +328,21 @@ export default function PlanningPage() {
                   rows={Math.min(5, Math.max(1, draft.split("\n").length))}
                   maxLength={2000}
                   placeholder={
-                    threadId ? "Affinez : « et en 2 jours ? », « sans heures sup », « ajoute 100 utilitaires »…" : "Décrivez la production voulue : modèles, quantités, délai…"
+                    threadId ? "Refine: \"and in 2 days?\", \"no overtime\", \"add 100 vans\"…" : "Describe the production you want: models, quantities, deadline…"
                   }
                   className="max-h-40 min-h-[1.5rem] flex-1 resize-none bg-transparent text-sm outline-none placeholder:text-slate-400"
-                  aria-label="Message à l'assistant de planification"
+                  aria-label="Message to the planning assistant"
                 />
                 <button
                   type="submit"
                   disabled={sending || busy || !draft.trim()}
                   className="rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-700 disabled:opacity-40"
                 >
-                  {sending ? "Envoi…" : busy ? "Réflexion…" : "Envoyer"}
+                  {sending ? "Sending…" : busy ? "Thinking…" : "Send"}
                 </button>
               </form>
               <p className="mt-1 text-[10px] text-slate-400">
-                Entrée pour envoyer, Maj+Entrée pour aller à la ligne. Chaque simulation est jouée par le moteur sur une usine neuve.
+                Enter to send, Shift+Enter for a new line. Each simulation is run by the engine on a fresh plant.
               </p>
             </div>
           </div>
@@ -350,7 +350,7 @@ export default function PlanningPage() {
 
         {/* ---------------------------------------------------------------- réglage figé */}
         <aside className="hidden min-h-0 overflow-y-auto border-l border-slate-200 bg-white xl:block">
-          {catalog ? <SettingsPanel catalog={catalog} view={shown} views={views} onPick={setPickedKey} /> : <p className="p-4 text-xs text-slate-400">Chargement…</p>}
+          {catalog ? <SettingsPanel catalog={catalog} view={shown} views={views} onPick={setPickedKey} /> : <p className="p-4 text-xs text-slate-400">Loading…</p>}
         </aside>
       </main>
     </div>
@@ -364,12 +364,12 @@ function ModeBadge({ info }: { info: AssistantInfo }) {
     <div className="border-t border-slate-200 p-3 text-[10px] leading-snug text-slate-500">
       <span className={`mb-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold ${agent ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
         <span className={`h-1.5 w-1.5 rounded-full ${agent ? "bg-emerald-600" : "bg-amber-500"}`} />
-        {agent ? "Agent d'optimisation" : "Mode démonstration"}
+        {agent ? "Optimization agent" : "Demo mode"}
       </span>
       <p>
         {agent
-          ? "Les demandes réveillent l'agent OpenClaw, qui simule sur le jumeau et répond ici."
-          : "Assistant à règles simples, sans IA. L'agent d'optimisation le remplacera par les mêmes canaux (outils MCP planning_*)."}
+          ? "Requests wake the OpenClaw agent, which simulates on the twin and answers here."
+          : "Simple-rule assistant, no AI. The optimization agent will replace it through the same channels (MCP planning_* tools)."}
       </p>
     </div>
   );
@@ -378,10 +378,10 @@ function ModeBadge({ info }: { info: AssistantInfo }) {
 function EmptyState({ catalog, onPick }: { catalog: PlanCatalog | null; onPick: (s: string) => void }) {
   return (
     <div className="pt-10 text-center">
-      <h2 className="text-xl font-semibold text-slate-900">Quelle production voulez-vous ?</h2>
+      <h2 className="text-xl font-semibold text-slate-900">What production do you need?</h2>
       <p className="mx-auto mt-2 max-w-lg text-sm text-slate-500">
-        Donnez les modèles, les quantités et le délai. L&apos;agent analyse le mix, lance des simulations et vous propose le réglage des machines,
-        chiffré par le jumeau.
+        Give the models, the quantities and the deadline. The agent analyses the mix, runs simulations and proposes the machine settings,
+        priced by the twin.
       </p>
       <div className="mx-auto mt-6 grid max-w-2xl gap-2 sm:grid-cols-2">
         {SUGGESTIONS.map((s) => (
@@ -397,8 +397,8 @@ function EmptyState({ catalog, onPick }: { catalog: PlanCatalog | null; onPick: 
       </div>
       {catalog && (
         <p className="mt-6 text-[11px] text-slate-400">
-          Modèles : {catalog.models.map((m) => m.label).join(" · ")} — délai jusqu&apos;à {catalog.calendar.max_days} jours, {catalog.calendar.shifts_per_day}{" "}
-          postes de {catalog.calendar.shift_min / 60} h par jour par défaut.
+          Models: {catalog.models.map((m) => m.label).join(" · ")} — deadline up to {catalog.calendar.max_days} days, {catalog.calendar.shifts_per_day}{" "}
+          shifts of {catalog.calendar.shift_min / 60} h per day by default.
         </p>
       )}
     </div>
@@ -421,7 +421,7 @@ function Avatar({ author }: { author: ChatMessage["author"] }) {
   return (
     <div
       className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${agent ? "bg-blue-700 text-white" : "bg-amber-100 text-amber-800"}`}
-      title={agent ? "Agent d'optimisation" : "Assistant de démonstration"}
+      title={agent ? "Optimization agent" : "Demo assistant"}
     >
       {agent ? "IA" : "D"}
     </div>
@@ -460,7 +460,7 @@ function AssistantMessage({
       <Avatar author={m.author} />
       <div className="min-w-0 flex-1">
         <div className="mb-1 flex items-baseline gap-2 text-[11px]">
-          <b className="text-slate-800">{m.author === "agent" ? "Agent d'optimisation" : m.author === "builtin" ? "Assistant de démonstration" : "Humain"}</b>
+          <b className="text-slate-800">{m.author === "agent" ? "Optimization agent" : m.author === "builtin" ? "Demo assistant" : "Human"}</b>
           <span className="text-slate-400">{hhmm(m.at)}</span>
         </div>
 
@@ -469,7 +469,7 @@ function AssistantMessage({
             <button type="button" onClick={() => setOpen(!expanded)} className="flex w-full items-center justify-between px-3 py-2 text-left text-[11px] text-slate-600">
               <span>
                 {!m.done && <Dots />}
-                Raisonnement · {steps.length} étape{steps.length > 1 ? "s" : ""}
+                Reasoning · {steps.length} step{steps.length > 1 ? "s" : ""}
                 {steps.filter((s) => s.kind === "simulation" || s.kind === "search").length > 0 &&
                   ` · ${steps.reduce((a, s) => a + (s.kind === "search" ? (s.result?.evaluated ?? 0) : s.kind === "simulation" ? 1 : 0), 0)} simulations`}
               </span>
@@ -510,7 +510,7 @@ function AssistantMessage({
         ) : (
           !m.done && (
             <p className="text-xs text-slate-500">
-              <Dots /> Réflexion en cours…
+              <Dots /> Thinking…
             </p>
           )
         )}
@@ -523,10 +523,10 @@ function AssistantMessage({
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-semibold text-slate-900">
-                <span className="mr-1.5 rounded bg-blue-700 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-white">Réglage proposé</span>
+                <span className="mr-1.5 rounded bg-blue-700 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-white">Proposed settings</span>
                 {m.proposal.label}
               </span>
-              <span className="text-[11px] text-blue-700">Voir le réglage machine →</span>
+              <span className="text-[11px] text-blue-700">View machine settings →</span>
             </div>
             <div className="mt-1.5 flex flex-wrap gap-1.5 text-[11px]">
               <ResultChips r={m.proposal} stationName={stationName} />
@@ -536,7 +536,7 @@ function AssistantMessage({
 
         {(m.alternatives?.length ?? 0) > 0 && (
           <div className="mt-2 rounded-xl border border-slate-200 bg-white">
-            <p className="px-3 pt-2 text-[10px] uppercase tracking-wide text-slate-500">Autres réglages simulés</p>
+            <p className="px-3 pt-2 text-[10px] uppercase tracking-wide text-slate-500">Other settings simulated</p>
             <ul className="divide-y divide-slate-100">
               {m.alternatives!.map((a, i) => (
                 <li key={i}>
@@ -563,18 +563,18 @@ function ResultChips({ r, stationName }: { r: Partial<PlanCompact>; stationName:
   return (
     <>
       {r.feasible ? (
-        <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-emerald-700">{r.on_time_without_overtime === false ? "délai tenu (heures sup)" : "délai tenu"}</span>
+        <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-emerald-700">{r.on_time_without_overtime === false ? "deadline met (overtime)" : "deadline met"}</span>
       ) : (
-        <span className="rounded bg-red-50 px-1.5 py-0.5 font-semibold text-red-700">manque {Math.round(r.shortfall_veh ?? 0)} véh</span>
+        <span className="rounded bg-red-50 px-1.5 py-0.5 font-semibold text-red-700">short by {Math.round(r.shortfall_veh ?? 0)} veh</span>
       )}
       {r.completion && (
         <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-600">
-          fin J{r.completion.day} P{r.completion.shift} {fmtHM(r.completion.minute_in_shift)}
+          done D{r.completion.day} S{r.completion.shift} {fmtHM(r.completion.minute_in_shift)}
         </span>
       )}
-      {r.risk && <span className={`rounded px-1.5 py-0.5 font-semibold ${RISK_CLASS[r.risk]}`}>risque {r.risk_label}</span>}
+      {r.risk && <span className={`rounded px-1.5 py-0.5 font-semibold ${RISK_CLASS[r.risk]}`}>risk {r.risk_label}</span>}
       {r.breakdowns && r.breakdowns.length > 0 && (
-        <span className="rounded bg-red-50 px-1.5 py-0.5 text-red-700">casse {stationName(r.breakdowns[0].station)}</span>
+        <span className="rounded bg-red-50 px-1.5 py-0.5 text-red-700">breakdown {stationName(r.breakdowns[0].station)}</span>
       )}
       {r.total_cost_eur !== undefined && <span className="rounded bg-slate-100 px-1.5 py-0.5 font-medium tabular-nums text-slate-700">{eur(r.total_cost_eur)}</span>}
     </>
@@ -657,24 +657,24 @@ function SettingsPanel({
     <div className="space-y-4 p-4">
       <div>
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-slate-900">Réglage des machines</h2>
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600" title="Le réglage est choisi par l'agent : il n'est pas modifiable à la main.">
-            🔒 figé
+          <h2 className="text-sm font-semibold text-slate-900">Machine settings</h2>
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600" title="The settings are chosen by the agent: they cannot be edited by hand.">
+            🔒 locked
           </span>
         </div>
         {view ? (
           <p className="mt-1 text-xs text-slate-600">
-            <b>{view.label}</b> — {view.full ? "proposé" : "variante simulée"} par {view.by === "agent" ? "l'agent d'optimisation" : "l'assistant de démonstration"}.
+            <b>{view.label}</b> — {view.full ? "proposed" : "variant simulated"} by the {view.by === "agent" ? "optimization agent" : "demo assistant"}.
           </p>
         ) : (
-          <p className="mt-1 text-xs text-slate-500">Réglage nominal. Décrivez une production : le réglage proposé par l&apos;agent s&apos;affichera ici.</p>
+          <p className="mt-1 text-xs text-slate-500">Nominal settings. Describe a production: the settings proposed by the agent will show up here.</p>
         )}
         {bestViews.length > 1 && (
           <select
             value={view?.key ?? ""}
             onChange={(e) => onPick(e.target.value)}
             className="mt-2 w-full rounded-md border border-slate-300 px-2 py-1 text-xs"
-            aria-label="Réglage affiché"
+            aria-label="Settings shown"
           >
             {views.map((v) => (
               <option key={v.key} value={v.key}>
@@ -688,17 +688,17 @@ function SettingsPanel({
 
       {res && (
         <div className="grid grid-cols-2 gap-2">
-          <Kpi label="Délai" value={res.feasible ? (res.on_time_without_overtime === false ? "tenu (h. sup)" : "tenu") : `manque ${Math.round(res.shortfall_veh ?? 0)}`} tone={res.feasible ? "ok" : "bad"} />
-          <Kpi label="Fin" value={res.completion ? `J${res.completion.day} P${res.completion.shift} ${fmtHM(res.completion.minute_in_shift)}` : "—"} />
-          <Kpi label="Risque" value={res.risk_label ?? "—"} tone={res.risk === "low" ? "ok" : res.risk === "medium" ? undefined : "bad"} />
-          <Kpi label="Coût total" value={res.total_cost_eur !== undefined ? eur(res.total_cost_eur) : "—"} />
+          <Kpi label="Deadline" value={res.feasible ? (res.on_time_without_overtime === false ? "met (overtime)" : "met") : `short by ${Math.round(res.shortfall_veh ?? 0)}`} tone={res.feasible ? "ok" : "bad"} />
+          <Kpi label="Done" value={res.completion ? `D${res.completion.day} S${res.completion.shift} ${fmtHM(res.completion.minute_in_shift)}` : "—"} />
+          <Kpi label="Risk" value={res.risk_label ?? "—"} tone={res.risk === "low" ? "ok" : res.risk === "medium" ? undefined : "bad"} />
+          <Kpi label="Total cost" value={res.total_cost_eur !== undefined ? eur(res.total_cost_eur) : "—"} />
         </div>
       )}
 
       <div>
-        <p className="mb-1 text-[10px] uppercase tracking-wide text-slate-500">Ligne</p>
-        <Fixed label={catalog.levers.rate_increase_pct.label} value={`${params.rate_increase_pct >= 0 ? "+" : ""}${params.rate_increase_pct} %`} hint={`${lineRate.toFixed(1)} véh/h`} />
-        <Fixed label={catalog.levers.overtime_min.label} value={`${params.overtime_min} min`} hint={full ? `${full.overtime_used_min} min utilisées` : undefined} />
+        <p className="mb-1 text-[10px] uppercase tracking-wide text-slate-500">Line</p>
+        <Fixed label={catalog.levers.rate_increase_pct.label} value={`${params.rate_increase_pct >= 0 ? "+" : ""}${params.rate_increase_pct} %`} hint={`${lineRate.toFixed(1)} veh/h`} />
+        <Fixed label={catalog.levers.overtime_min.label} value={`${params.overtime_min} min`} hint={full ? `${full.overtime_used_min} min used` : undefined} />
       </div>
 
       <div>
@@ -737,11 +737,11 @@ function SettingsPanel({
                   <span>{s.max} %</span>
                 </div>
                 <div className="mt-1 flex flex-wrap gap-x-3 text-[10px] text-slate-500">
-                  <span>capacité {cap.toFixed(1)} véh/h</span>
-                  {st && <span>utilisation {Math.round(st.utilization_pct)} %</span>}
+                  <span>capacity {cap.toFixed(1)} veh/h</span>
+                  {st && <span>utilization {Math.round(st.utilization_pct)} %</span>}
                   {st && (
                     <span className={st.damage_peak >= 0.8 ? "font-semibold text-red-600" : st.damage_peak >= 0.4 ? "text-amber-700" : ""}>
-                      usure pic {Math.round(st.damage_peak * 100)} %
+                      peak wear {Math.round(st.damage_peak * 100)} %
                     </span>
                   )}
                 </div>
@@ -753,19 +753,19 @@ function SettingsPanel({
 
       {full && (
         <div className="text-xs">
-          <p className="mb-1 text-[10px] uppercase tracking-wide text-slate-500">Coûts simulés</p>
-          <Row label="Heures supplémentaires" value={`${eur(full.costs_eur.overtime)}`} />
-          <Row label="Pénalités de retard" value={eur(full.costs_eur.late_penalty)} />
-          <Row label={`Retouches (FPY ${full.first_pass_yield_pct.toFixed(1)} %)`} value={eur(full.costs_eur.rework)} />
-          <Row label={`Réparations (${full.breakdowns.length} casse${full.breakdowns.length > 1 ? "s" : ""})`} value={eur(full.costs_eur.repairs)} />
+          <p className="mb-1 text-[10px] uppercase tracking-wide text-slate-500">Simulated costs</p>
+          <Row label="Overtime" value={`${eur(full.costs_eur.overtime)}`} />
+          <Row label="Late penalties" value={eur(full.costs_eur.late_penalty)} />
+          <Row label={`Rework (FPY ${full.first_pass_yield_pct.toFixed(1)} %)`} value={eur(full.costs_eur.rework)} />
+          <Row label={`Repairs (${full.breakdowns.length} breakdown${full.breakdowns.length > 1 ? "s" : ""})`} value={eur(full.costs_eur.repairs)} />
           <Row label="Total" value={eur(full.total_cost_eur)} strong />
-          <p className="mt-2 text-[11px] text-slate-500">Goulot : {full.bottleneck_note}.</p>
+          <p className="mt-2 text-[11px] text-slate-500">Bottleneck: {full.bottleneck_note}.</p>
         </div>
       )}
 
       <p className="rounded-lg bg-slate-50 px-2.5 py-2 text-[10px] leading-snug text-slate-500">
-        Réglage choisi par l&apos;agent et chiffré par le jumeau, en lecture seule. L&apos;appliquer à l&apos;usine réelle passera par la validation humaine
-        (à venir). {catalog.note}
+        Settings chosen by the agent and priced by the twin, read-only. Applying them to the real plant will go through human approval
+        (coming soon). {catalog.note}
       </p>
     </div>
   );

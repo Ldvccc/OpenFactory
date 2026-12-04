@@ -1,5 +1,6 @@
 import Sidebar from "@/components/shell/Sidebar";
 import TopBar from "@/components/shell/TopBar";
+import StaleBanner from "@/components/shell/StaleBanner";
 import { TwinProvider } from "@/lib/TwinProvider";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
@@ -9,6 +10,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar />
+          <StaleBanner />
           <main className="min-h-0 flex-1 overflow-y-auto">{children}</main>
         </div>
       </div>

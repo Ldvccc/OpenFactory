@@ -13,7 +13,7 @@
     "action": {
       "id": "act-001",
       "option_id": "B",
-      "label": "Ferrage à 45 véh/h puis réparation de 15 min pendant la pause",
+      "label": "Body in white at 45 veh/h, then 15 min repair during the break",
       "actions": [
         {
           "type": "set_capacity",
@@ -57,7 +57,7 @@
         "total_cost_eur": 4000,
         "net_eur": -4000,
         "risk": "medium",
-        "risk_label": "Surveillance requise",
+        "risk_label": "Monitoring required",
         "breakdowns": [],
         "guardrail_triggers": []
       }

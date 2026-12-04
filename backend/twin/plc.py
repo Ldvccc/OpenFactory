@@ -51,12 +51,12 @@ def scan(engine, vals: dict) -> None:
         if old != new:
             st["interlock"] = new
             if new:
-                what = "Défaut de sécurité" if new["kind"] == "safety" else "Verrouillage automate"
-                engine.log("interlock", f"{what} sur {st['name']} : {', '.join(new['labels'])}. Poste arrêté par "
-                           "l'automate, intervention humaine requise.", notify=True, station=sid,
+                what = "Safety fault" if new["kind"] == "safety" else "PLC interlock"
+                engine.log("interlock", f"{what} on {st['name']}: {', '.join(new['labels'])}. Station stopped by "
+                           "the PLC, human intervention required.", notify=True, station=sid,
                            variables=new["variables"], interlock_kind=new["kind"])
             else:
-                engine.log("interlock_cleared", f"Verrouillage levé sur {st['name']} : l'automate autorise la marche.",
+                engine.log("interlock_cleared", f"Interlock cleared on {st['name']}: the PLC allows running.",
                            notify=True, station=sid)
         down = line_mod.station_down(s, st)
         state = plc_state(engine, st)

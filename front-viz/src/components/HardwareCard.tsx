@@ -32,8 +32,8 @@ export default function HardwareCard({ state, ops }: { state: LiveTwinState | nu
           <IconRadio />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[13px] font-semibold text-slate-900">Dispositif hardware</span>
-          <span className="block truncate text-[10px] text-slate-500">Badges opérateurs (écran + boutons) · voyant andon</span>
+          <span className="block text-[13px] font-semibold text-slate-900">Hardware devices</span>
+          <span className="block truncate text-[10px] text-slate-500">Operator badges (screen + buttons) · andon light</span>
         </span>
         <span className="flex shrink-0 items-center gap-1 text-[10px] text-slate-600">
           <span className={`h-2 w-2 rounded-full ${reachable ? "bg-emerald-500" : "bg-slate-300"}`} />
@@ -47,13 +47,13 @@ export default function HardwareCard({ state, ops }: { state: LiveTwinState | nu
             <IllustrativeAlert />
           ) : !reachable ? (
             <p className="text-slate-500">
-              Service ops injoignable (<code>GET /badges</code>, <code>GET /tasks</code>) : dispositifs, alertes et accusés N/A.
+              Ops service unreachable (<code>GET /badges</code>, <code>GET /tasks</code>): devices, alerts and acks N/A.
             </p>
           ) : (
             <>
               <LastAlert task={last} badgeName={ops?.badges.find((b) => b.id === last?.badge)?.name ?? null} />
               <div>
-                <div className="mb-1 font-mono text-[10px] uppercase tracking-wider text-slate-500">Dispositifs</div>
+                <div className="mb-1 font-mono text-[10px] uppercase tracking-wider text-slate-500">Devices</div>
                 <ul className="space-y-0.5">
                   {ops!.badges.map((b) => {
                     const t = [...tasks].reverse().find((x) => x.badge === b.id);
@@ -62,8 +62,8 @@ export default function HardwareCard({ state, ops }: { state: LiveTwinState | nu
                         <span className="truncate text-slate-800">
                           {b.name} <span className="font-mono text-[10px] text-slate-400">{b.id}</span>
                         </span>
-                        <span className="shrink-0 text-slate-500" title="Le service ops n'expose pas d'état de connexion des badges">
-                          connexion N/A · {t ? statusLabel(t) : "aucune consigne"}
+                        <span className="shrink-0 text-slate-500" title="The ops service does not expose the badges' connection state">
+                          connection N/A · {t ? statusLabel(t) : "no instruction"}
                         </span>
                       </li>
                     );
@@ -76,7 +76,7 @@ export default function HardwareCard({ state, ops }: { state: LiveTwinState | nu
           {state?.source === "live" && (
             <div className="border-t border-slate-100 pt-1.5">
               <div className="mb-1 flex items-center justify-between">
-                <span className="font-mono text-[10px] uppercase tracking-wider text-slate-500">Voyant andon (couleur commandée)</span>
+                <span className="font-mono text-[10px] uppercase tracking-wider text-slate-500">Andon light (commanded colour)</span>
                 <SourceBadge source="simulation" />
               </div>
               <div className="flex flex-wrap gap-x-3 gap-y-1">
@@ -90,7 +90,7 @@ export default function HardwareCard({ state, ops }: { state: LiveTwinState | nu
                   );
                 })}
               </div>
-              <p className="mt-1 text-[10px] text-slate-400">Retour d&apos;état du voyant physique : N/A (non exposé).</p>
+              <p className="mt-1 text-[10px] text-slate-400">Physical light feedback: N/A (not exposed).</p>
             </div>
           )}
         </div>
@@ -100,39 +100,39 @@ export default function HardwareCard({ state, ops }: { state: LiveTwinState | nu
 }
 
 function statusLabel(t: OpsTask): string {
-  return t.status === "done" ? "terminée" : t.status === "ack" ? "reçue" : "envoyée";
+  return t.status === "done" ? "done" : t.status === "ack" ? "received" : "sent";
 }
 
 function hhmm(iso: string | null): string {
   if (!iso) return "N/A";
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleTimeString("fr-FR");
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleTimeString("en-GB");
 }
 
 function LastAlert({ task, badgeName }: { task: OpsTask | null; badgeName: string | null }) {
-  if (!task) return <p className="text-slate-500">Aucune alerte envoyée au hardware.</p>;
+  if (!task) return <p className="text-slate-500">No alert sent to the hardware.</p>;
   const prio = PRIORITY[task.priority ?? 0];
   return (
     <div className="border border-slate-200 p-2">
       <div className="mb-1 flex items-center justify-between gap-2">
-        <span className="font-mono text-[10px] uppercase tracking-wider text-slate-500">Dernière alerte envoyée</span>
+        <span className="font-mono text-[10px] uppercase tracking-wider text-slate-500">Last alert sent</span>
         <SourceBadge source="ops" />
       </div>
       <p className="text-[12px] font-medium text-slate-900">« {task.instruction} »</p>
       <dl className="mt-1 grid grid-cols-2 gap-x-2 gap-y-0.5 text-[11px]">
         <dt className="text-slate-500">Dispositif</dt>
         <dd className="text-right">{badgeName ?? task.badge}</dd>
-        <dt className="text-slate-500">Heure d&apos;envoi</dt>
+        <dt className="text-slate-500">Sent at</dt>
         <dd className="text-right tabular-nums">{hhmm(task.created_at)}</dd>
-        <dt className="text-slate-500">Criticité</dt>
+        <dt className="text-slate-500">Criticality</dt>
         <dd className="text-right">{prio ? <span className={`px-1 ${prio.cls}`}>{prio.label}</span> : "N/A"}</dd>
         <dt className="text-slate-500">Incident / machine</dt>
         <dd className="text-right">{task.incident_id ?? "N/A"}</dd>
-        <dt className="text-slate-500">Réception</dt>
-        <dd className="text-right">{task.status === "sent" ? "en attente d'accusé" : `reçue${task.ack_by ? ` (${task.ack_by})` : ""}`}</dd>
+        <dt className="text-slate-500">Reception</dt>
+        <dd className="text-right">{task.status === "sent" ? "awaiting ack" : `received${task.ack_by ? ` (${task.ack_by})` : ""}`}</dd>
         <dt className="text-slate-500">Acquittement</dt>
         <dd className={`text-right ${task.status === "done" ? "font-semibold text-emerald-700" : ""}`}>
-          {task.status === "done" ? `terminé${task.done_by ? ` par ${task.done_by}` : ""} · ${hhmm(task.updated_at)}` : "non acquitté"}
+          {task.status === "done" ? `done${task.done_by ? ` by ${task.done_by}` : ""} · ${hhmm(task.updated_at)}` : "not acknowledged"}
         </dd>
       </dl>
       {task.note && <p className="mt-1 text-[11px] text-slate-600">Note : {task.note}</p>}
@@ -145,12 +145,12 @@ function IllustrativeAlert() {
   return (
     <div className="border border-amber-200 bg-amber-50/50 p-2">
       <div className="mb-1 flex items-center justify-between">
-        <span className="font-mono text-[10px] uppercase tracking-wider text-slate-500">Exemple d&apos;alerte</span>
+        <span className="font-mono text-[10px] uppercase tracking-wider text-slate-500">Alert example</span>
         <SourceBadge source="illustrative" />
       </div>
       <p className="text-[12px] text-slate-800">« Robot R2 ferrage : courant moteur anormal, intervention requise. »</p>
       <p className="mt-1 text-[11px] text-slate-500">
-        Badge maintenance · P1 urgent · réception et acquittement N/A (aucun service connecté).
+        Maintenance badge · P1 urgent · reception and ack N/A (no service connected).
       </p>
     </div>
   );

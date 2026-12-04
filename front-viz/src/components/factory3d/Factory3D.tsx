@@ -115,8 +115,8 @@ export default function Factory3D({
       name: `${s.order}. ${s.name}`,
       x: stationX(i),
       andon: live?.andon ?? ANDON_FROM_VISUAL[visuals[i].status],
-      line1: live ? `${Math.round(live.throughputVph)} / ${Math.round(live.capacityVph ?? s.capacityVph)} véh/h` : "—",
-      line2: `${visuals[i].label}${live?.healthPct != null ? ` · santé ${Math.round(live.healthPct)} %` : ""}`,
+      line1: live ? `${Math.round(live.throughputVph)} / ${Math.round(live.capacityVph ?? s.capacityVph)} veh/h` : "—",
+      line2: `${visuals[i].label}${live?.healthPct != null ? ` · health ${Math.round(live.healthPct)} %` : ""}`,
     };
   });
 
@@ -240,13 +240,13 @@ export default function Factory3D({
                 <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-900">
                   <span className="h-2 w-2 rounded-full" style={{ backgroundColor: color }} />
                   {s.order}. {s.name}
-                  {s.isBottleneck && <span className="font-mono text-[9px] font-bold uppercase text-amber-700">Goulot</span>}
+                  {s.isBottleneck && <span className="font-mono text-[9px] font-bold uppercase text-amber-700">Bottleneck</span>}
                 </div>
                 <div className="text-[10px] text-slate-500">
                   <span style={{ color }} className="font-semibold">
                     {visual.label}
                   </span>{" "}
-                  · {s.capacityVph} véh/h nominal
+                  · {s.capacityVph} veh/h nominal
                 </div>
               </button>
 
@@ -256,7 +256,7 @@ export default function Factory3D({
                   type="button"
                   onClick={() => onSelect(s.id)}
                   style={{ visibility: "hidden" }}
-                  title="Zoomer sur le poste et ouvrir sa fiche"
+                  title="Zoom on the station and open its card"
                   className={`pointer-events-auto absolute left-0 top-0 z-20 flex max-w-[260px] items-center gap-1.5 whitespace-nowrap px-2.5 py-1 text-[11px] font-semibold text-white shadow-lg ${
                     alert.level === "fault" ? "bg-red-600 hover:bg-red-700" : "bg-slate-600 hover:bg-slate-700"
                   }`}
@@ -319,12 +319,12 @@ export default function Factory3D({
               className="absolute left-0 top-0 whitespace-nowrap border border-slate-200 bg-white/90 px-1.5 py-0.5 text-[10px] text-slate-600 shadow-sm"
             >
               {f.count == null ? (
-                "File N/A"
+                "Queue N/A"
               ) : (
                 <>
                   {STAGE_LABEL[CONVEYOR_STAGE[f.index]]} : <b className="text-slate-900">{f.count}</b>
                   {f.max ? ` / ${f.max}` : ""}
-                  {overflow > 0 && <span className="font-semibold text-amber-700"> (+{overflow} non dessinés)</span>}
+                  {overflow > 0 && <span className="font-semibold text-amber-700"> (+{overflow} not drawn)</span>}
                 </>
               )}
             </div>
@@ -333,10 +333,10 @@ export default function Factory3D({
       </div>
 
       <p className={`pointer-events-none absolute bottom-3 right-3 hidden max-w-[300px] border border-slate-200 bg-white/90 px-2.5 py-1.5 text-[10px] leading-snug text-slate-600 shadow-sm ${exterior ? "" : "md:block"}`}>
-        <b className="text-slate-800">Représentation des flux</b> : le nombre de pièces suit les files de <code>/state</code> (max{" "}
-        {visibleCapacity(SPACING - 2 * HALF)} dessinées, {beltSlots(SPACING - 2 * HALF)} sur le tapis) ; ce n&apos;est pas un suivi
-        individuel des véhicules.
-        {state?.source !== "live" && <span className="text-amber-700"> Mode démo : files générées localement.</span>}
+        <b className="text-slate-800">Flow display</b>: the number of parts follows the <code>/state</code> queues (max{" "}
+        {visibleCapacity(SPACING - 2 * HALF)} drawn, {beltSlots(SPACING - 2 * HALF)} on the belt); this is not an individual
+        vehicle tracking.
+        {state?.source !== "live" && <span className="text-amber-700"> Demo mode: queues generated locally.</span>}
       </p>
     </div>
   );

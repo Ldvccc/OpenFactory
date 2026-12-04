@@ -11,10 +11,10 @@ import { IconArrowRight } from "./icons";
 
 const RANK: Record<VisualStatus, number> = { ok: 0, stopped: 1, warning: 2, fault: 3 };
 const GLOBAL_LABEL: Record<VisualStatus, string> = {
-  ok: "Fonctionnement normal",
-  stopped: "Arrêt / indisponible",
-  warning: "Ralentissement / alerte",
-  fault: "Panne / anomalie",
+  ok: "Normal operation",
+  stopped: "Stopped / unavailable",
+  warning: "Slowdown / warning",
+  fault: "Fault / anomaly",
 };
 
 export default function ExteriorOverlay({ state, onEnter }: { state: LiveTwinState | null; onEnter: () => void }) {
@@ -29,16 +29,16 @@ export default function ExteriorOverlay({ state, onEnter }: { state: LiveTwinSta
     <>
       <div className="pointer-events-none absolute bottom-3 left-3 z-30 flex max-w-[calc(100%-1.5rem)] flex-wrap items-stretch gap-2">
         <Indicator label="Production" source={live ? "calculated" : "demo"}>
-          {k ? `${Math.round(k.carsOk)} véh · ${Math.round(k.throughputPerHour)} / ${k.nominalPerHour} véh/h` : "N/A"}
+          {k ? `${Math.round(k.carsOk)} veh · ${Math.round(k.throughputPerHour)} / ${k.nominalPerHour} veh/h` : "N/A"}
         </Indicator>
-        <Indicator label="Statut général" source={live ? "simulation" : "demo"}>
+        <Indicator label="Overall status" source={live ? "simulation" : "demo"}>
           <span className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full" style={{ backgroundColor: VISUAL_COLOR[worst] }} />
             {GLOBAL_LABEL[worst]}
-            {affected > 0 && <span className="text-slate-500">· {affected} poste(s)</span>}
+            {affected > 0 && <span className="text-slate-500">· {affected} station(s)</span>}
           </span>
         </Indicator>
-        <Indicator label="Alarmes actives" source={live ? "simulation" : "na"}>
+        <Indicator label="Active alarms" source={live ? "simulation" : "na"}>
           {openAlarms == null ? "N/A" : openAlarms}
         </Indicator>
       </div>
@@ -49,11 +49,11 @@ export default function ExteriorOverlay({ state, onEnter }: { state: LiveTwinSta
           onClick={onEnter}
           className="pointer-events-auto flex items-center gap-2 bg-[#1f2a44] px-4 py-2 text-sm font-medium text-white shadow-lg transition-colors hover:bg-[#2a9d8f]"
         >
-          Entrer dans l&apos;usine <IconArrowRight className="size-4" />
+          Enter the plant <IconArrowRight className="size-4" />
         </button>
       </div>
       <p className="pointer-events-none absolute right-3 top-3 z-30 hidden bg-white/80 px-2 py-1 text-[11px] text-slate-600 sm:block">
-        Cliquez sur le bâtiment pour entrer · glisser pour tourner, molette pour zoomer
+        Click the building to enter · drag to rotate, scroll to zoom
       </p>
     </>
   );

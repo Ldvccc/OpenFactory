@@ -65,7 +65,7 @@ def test_roles_are_enforced(server):
     for path, body in (("/scenarios/wear/inject", {}), ("/reset", {}), ("/tick", {"minutes": 1}),
                        ("/sensors/weld.pump_on", {"value": False}), ("/actions/act-001/approve", {})):
         code, out, _ = call(server, path, body, key=AGENT)
-        assert code == 403 and "humain" in out["error"], path
+        assert code == 403 and "Human only" in out["error"], path
 
 
 def test_wear_flow_agent_proposes_human_approves(server):
@@ -76,7 +76,7 @@ def test_wear_flow_agent_proposes_human_approves(server):
     code, out, _ = call(server, "/tick", {"minutes": 5}, key=HUMAN)
     assert out["minute"] == 10
     _, out, _ = call(server, "/state")
-    assert any(a["title"] == "Refroidissement insuffisant" for a in out["state"]["alarms"])
+    assert any(a["title"] == "Insufficient cooling" for a in out["state"]["alarms"])
     _, out, _ = call(server, "/simulate", {}, key=AGENT)
     assert {o["id"] for o in out["simulation"]["options"]} == {"A", "B", "C"}
     _, out, _ = call(server, "/actions", {"option": "B", "rationale": "0 véhicule perdu"}, key=AGENT)
@@ -105,7 +105,7 @@ def test_errors_and_cors(server):
     assert call(server, "/state", {}, key=AGENT)[0] == 405
     assert call(server, "/tick", {"minutes": "x"}, key=HUMAN)[0] == 400
     code, out, _ = call(server, "/actions", {"actions": [{"type": "open_valve"}]}, key=AGENT)
-    assert code == 400 and "non autorisée" in out["error"]
+    assert code == 400 and "not allowed" in out["error"]
     _, _, headers = call(server, "/state", headers={"Origin": "http://localhost:5173"})
     assert headers["Access-Control-Allow-Origin"] == "http://localhost:5173"
     _, _, headers = call(server, "/state", headers={"Origin": "http://evil.example"})
@@ -142,4 +142,4 @@ def test_agent_client_twinctl(server):
     assert code == 0 and out["variables"] == []
     env["TWIN_AGENT_KEY"] = "mauvaise-cle"
     out, code = ctl("simulate")
-    assert code == 1 and "invalide" in out["error"]
+    assert code == 1 and "nvalid" in out["error"]

@@ -94,7 +94,7 @@ def test_process_interlock_stops_station():
     vals = eng.state["variables"]
     assert weld["interlock"]["kind"] == "process"
     assert vals["weld.plc_state"] == "interlock" and vals["weld.fault"] is True and vals["weld.run_cmd"] is False
-    assert any(a["key"] == "weld:interlock" and "pompe" in a["title"] for a in eng.state["alarms"])
+    assert any(a["key"] == "weld:interlock" and "pump" in a["title"] for a in eng.state["alarms"])
     eng.tick(3)
     assert weld["output_last"] == 0 and vals["weld.andon"] == "red"
     eng.force_sensor("weld.pump_on", True, TOKEN)

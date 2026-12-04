@@ -51,7 +51,7 @@ export default function FactoryNetReference({ subset }: { subset: "aursad" }) {
   }, [ref]);
 
   if (ref === null) return <div className="h-24 animate-pulse bg-slate-100" />;
-  if (ref === "error") return <p className="text-xs text-slate-500">Référence FactoryNet N/A (fichier absent).</p>;
+  if (ref === "error") return <p className="text-xs text-slate-500">FactoryNet reference N/A (file missing).</p>;
 
   const healthy = ref.episodes.find((e) => e.healthy);
   const faulty = ref.episodes.find((e) => !e.healthy);
@@ -69,8 +69,8 @@ export default function FactoryNetReference({ subset }: { subset: "aursad" }) {
   return (
     <div className="space-y-2 border border-violet-200 bg-violet-50/40 p-2.5">
       <p className="text-[11px] leading-snug text-violet-950">
-        Enregistrements <b>réels historiques rejoués</b> ({ref.robot}, {ref.task}). Référence de comportement d&apos;un
-        bras robotisé, <b>pas une mesure de cette usine</b> ; aucune décision n&apos;en dépend.
+        <b>Real historical recordings replayed</b> ({ref.robot}, {ref.task}). Behaviour reference for a
+        robot arm, <b>not a measurement of this plant</b>; no decision depends on it.
       </p>
       <div className="flex flex-wrap gap-3 text-[10px]">
         {healthy && <Legend color="#16a34a" text={`Sain : ${healthy.label} · ${healthy.id}`} />}

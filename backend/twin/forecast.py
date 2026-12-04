@@ -105,15 +105,15 @@ def compute(engine) -> list[dict]:
             if threshold is None or sign * (value - threshold) >= 0:
                 continue  # seuil déjà franchi : on regarde le suivant
             eta = (threshold - value) / slope
-            which = "d'alerte" if level == "warn" else "critique"
+            which = "warning" if level == "warn" else "critical"
             if 0 < eta <= p["horizon_min"]:
                 out.append({
                     "kind": "trend", "variable": vid, "station": d["station"], "label": d["label"],
                     "level": "warning" if level == "warn" else "critical", "value": round(value, 3),
                     "threshold": threshold, "unit": d.get("unit"), "slope_per_min": round(slope, 4),
                     "eta_min": round(eta, 1), "at_min": engine.minute + round(eta),
-                    "text": f"{vid} ({d['label']}) atteindrait le seuil {which} {threshold:g} "
-                            f"{d.get('unit') or ''} dans ~{eta:.0f} min (valeur {value:g}, pente {slope:+.2f}/min).",
+                    "text": f"{d['label']} ({vid}) would reach the {which} threshold {threshold:g} "
+                            f"{d.get('unit') or ''} in ~{eta:.0f} min (value {value:g}, slope {slope:+.2f}/min).",
                 })
             break
     dm = cfg["scenarios"]["overload"]["damage_model"]
@@ -131,8 +131,8 @@ def compute(engine) -> list[dict]:
                 "level": "breakdown", "value": round(100 * (1 - min(1.0, st["damage"])), 1), "threshold": 0,
                 "unit": "%", "slope_per_min": round(-100 * rate, 4), "eta_min": round(eta_prod, 1), "at_min": at,
                 "load_pct": round(100 * load, 1),
-                "text": f"{st['name']} casserait dans ~{eta_prod:.0f} min de production (vers la minute {at}) au "
-                        f"rythme d'usure actuel (charge {100 * load:.0f} %, santé {100 * (1 - st['damage']):.0f} %).",
+                "text": f"{st['name']} would break down in ~{eta_prod:.0f} min of production (around minute {at}) at the "
+                        f"current wear rate (load {100 * load:.0f} %, health {100 * (1 - st['damage']):.0f} %).",
             })
     out.sort(key=lambda f: f["eta_min"])
     return out

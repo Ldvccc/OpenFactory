@@ -43,6 +43,9 @@
     "buffers": {"type": "array", "items": {"$ref": "#/$defs/buffer"}},
     "variables": {"type": "array", "items": {"$ref": "#/$defs/variable"}},
     "alarms": {"type": "array", "items": {"$ref": "#/$defs/alarm"}},
+    "alarm_counts": {"type": "object", "description": "Compteurs d'alarmes pour l'opérateur (ISA-18.2).",
+      "properties": {"active": {"type": "integer"}, "unacknowledged": {"type": "integer"},
+                     "returned_unacknowledged": {"type": "integer"}, "critical_active": {"type": "integer"}}},
     "context": {"$ref": "#/$defs/context"},
     "agent": {"$ref": "#/$defs/agent"},
     "pending_action": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/action"}]},
@@ -186,7 +189,12 @@
         "variables": {"type": "array", "items": {"type": "string"}}, "owner_role": {"type": "string"},
         "handling": {"type": "string", "enum": ["human_approval", "agent_analysis"]},
         "status": {"type": "string", "enum": ["open", "resolved"]}, "escalate_after_min": {"type": "integer"},
-        "escalated": {"type": "boolean"}, "resolved_at_min": {"type": ["integer", "null"]}
+        "escalated": {"type": "boolean"}, "resolved_at_min": {"type": ["integer", "null"]},
+        "acknowledged": {"type": "boolean", "description": "Acquittée par l'humain (ISA-18.2)."},
+        "acked_by": {"type": ["string", "null"]}, "acked_at_min": {"type": ["integer", "null"]},
+        "ack_note": {"type": "string"},
+        "state": {"type": "string", "enum": ["active_unack", "active_ack", "rtn_unack", "cleared"],
+                  "description": "active_unack, active_ack, rtn_unack (revenue à la normale, non acquittée), cleared."}
       }
     },
     "context": {

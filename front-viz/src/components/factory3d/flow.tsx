@@ -38,12 +38,12 @@ const MAT = {
 export type PartStage = "plates" | "raw" | "painted" | "trimmed" | "chassis" | "finished";
 export const CONVEYOR_STAGE: PartStage[] = ["plates", "raw", "painted", "trimmed", "chassis"];
 export const STAGE_LABEL: Record<PartStage, string> = {
-  plates: "Tôles embouties",
-  raw: "Caisses en blanc",
+  plates: "Stamped panels",
+  raw: "Bodies in white",
   painted: "Caisses peintes",
-  trimmed: "Véhicules en habillage",
-  chassis: "Véhicules sur châssis",
-  finished: "Véhicules terminés",
+  trimmed: "Vehicles in trim",
+  chassis: "Vehicles on chassis",
+  finished: "Finished vehicles",
 };
 
 export function beltSlots(length: number) {

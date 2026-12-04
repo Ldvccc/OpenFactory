@@ -19,10 +19,10 @@ def inject(engine, scenario_id: str, params: dict | None = None) -> dict:
 
     specs = scenario_specs(engine.cfg)
     if scenario_id not in specs:
-        raise TwinError(f"Scénario inconnu : {scenario_id!r}. Scénarios possibles : {', '.join(specs)}.")
+        raise TwinError(f"Unknown scenario: {scenario_id!r}. Available scenarios: {', '.join(specs)}.")
     current = engine.state.get("scenario")
     if current and current.get("active"):
-        raise TwinError(f"Le scénario {current['id']!r} est déjà actif. Faites un reset avant d'en injecter un autre.")
+        raise TwinError(f"Scenario {current['id']!r} is already active. Reset before injecting another one.")
     spec = specs[scenario_id]
     params = _check_params(scenario_id, spec.get("params", {}), params or {})
     s = engine.state
@@ -37,12 +37,12 @@ def inject(engine, scenario_id: str, params: dict | None = None) -> dict:
     }
     if scenario_id == "wear":
         sc.update({"station": spec["station"], "wear_min": 0.0, "failed": False})
-        engine.log("scenario_injected", f"Injection : {spec['label']}.", notify=False, scenario=scenario_id)
+        engine.log("scenario_injected", f"Injected: {spec['label']}.", notify=False, scenario=scenario_id)
     elif scenario_id == "overload":
         sc["request_open"] = True
         s["target_increase_pct"] = params["x"]
         engine.log("scenario_injected", f"{spec['request_title']} : +{params['x']:g} % "
-                   f"(cadence visée {line_mod.target_rate_vph(engine.cfg, s):g} véh/h).",
+                   f"(target rate {line_mod.target_rate_vph(engine.cfg, s):g} veh/h).",
                    notify=True, scenario=scenario_id, params=params)
     s["scenario"] = sc
     engine.refresh()
@@ -54,7 +54,7 @@ def _check_params(scenario_id: str, spec: dict, params: dict) -> dict:
 
     unknown = set(params) - set(spec)
     if unknown:
-        raise TwinError(f"Paramètre(s) inconnu(s) pour {scenario_id} : {', '.join(sorted(unknown))}.")
+        raise TwinError(f"Unknown parameter(s) for {scenario_id}: {', '.join(sorted(unknown))}.")
     out = {}
     for name, p in spec.items():
         v = params.get(name, p.get("default"))
@@ -99,7 +99,7 @@ def check_failures(engine) -> None:
             sc["failed"] = True
             st = s["stations"][sc["station"]]
             engine.stop_station(st["id"], spec["downtime_min"], reason="breakdown", restore=True)
-            engine.log("breakdown", f"Casse : {st['name']} (circuit de refroidissement). Arrêt de "
+            engine.log("breakdown", f"Breakdown: {st['name']} (cooling circuit). Stopped for "
                        f"{spec['downtime_min']} min.", notify=True, station=st["id"])
     downtime = engine.cfg["line"]["breakdown_downtime_min"]
     for st in s["stations"].values():
@@ -107,7 +107,7 @@ def check_failures(engine) -> None:
         if st["damage"] >= 1.0 - 1e-9 and st["down_until"] is None:
             st["damage"] = 1.0
             engine.stop_station(st["id"], downtime, reason="breakdown", restore=True)
-            engine.log("breakdown", f"Casse : {st['name']} (usure par surcadence). Arrêt de {downtime} min.",
+            engine.log("breakdown", f"Breakdown: {st['name']} (overspeed wear). Stopped for {downtime} min.",
                        notify=True, station=st["id"])
 
 
@@ -142,7 +142,7 @@ def on_restore(engine, sid: str) -> None:
         sc["active"] = False
         sc["resolved_at_min"] = engine.minute
         engine.state["guardrails"] = [g for g in engine.state["guardrails"] if g["station"] != sid]
-        engine.log("scenario_resolved", "Circuit de refroidissement du ferrage réparé : variables revenues au nominal.",
+        engine.log("scenario_resolved", "Body-in-white cooling circuit repaired: variables back to nominal.",
                    notify=True, scenario="wear")
 
 
@@ -152,7 +152,7 @@ def standard_options(engine) -> list[dict]:
 
     sc = engine.state.get("scenario")
     if not sc or not sc.get("active"):
-        raise TwinError("Aucun scénario actif : fournissez vos propres options (liste d'actions).")
+        raise TwinError("No active scenario: provide your own options (list of actions).")
     if sc["id"] == "wear":
         out = []
         for oid, o in engine.cfg["scenarios"]["wear"]["options"].items():

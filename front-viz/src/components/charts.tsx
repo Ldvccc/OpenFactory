@@ -18,7 +18,7 @@ export function LineChart({ series, xs, height = 260, yMin, yMax, unit = "", emp
   if (xs.length < 2 || all.length === 0) {
     return (
       <div className="blueprint grid place-items-center font-mono text-[11px] text-muted" style={{ height }}>
-        {emptyText ?? "En attente de données du jumeau…"}
+        {emptyText ?? "Waiting for twin data…"}
       </div>
     );
   }

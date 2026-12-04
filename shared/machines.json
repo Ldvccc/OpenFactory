@@ -1,5 +1,5 @@
 {
-  "_comment": "Catalogue des machines du jumeau et de leurs variables (définitions, seuils, adresse Modbus). Généré depuis backend/twin/config (variables.json, equipment.json, plc.json) : valeurs de configuration, pas de mesures en direct (voir GET /api/v1/state?view=all pour les valeurs courantes).",
+  "_comment": "Catalog of the twin's machines and their variables (definitions, thresholds, Modbus address). Generated from backend/twin/config (variables.json, equipment.json, plc.json): configuration values, not live measurements (see GET /api/v1/state?view=all for current values).",
   "schema_version": "2.2",
   "counts": {
     "stations": 6,
@@ -8,42 +8,42 @@
   },
   "legend": {
     "type": {
-      "analog": "mesure analogique",
-      "tor": "tout ou rien",
-      "enum": "état (liste de valeurs)"
+      "analog": "analog measurement",
+      "tor": "digital (on/off)",
+      "enum": "state (list of values)"
     },
     "direction": {
-      "above": "seuil haut (alerte si la valeur monte)",
-      "below": "seuil bas (alerte si la valeur descend)"
+      "above": "high threshold (alarm when the value rises)",
+      "below": "low threshold (alarm when the value falls)"
     },
-    "safety": "variable de sécurité : lecture seule, jamais forcée ni contournée",
-    "signal": "impulsion de cycle (change à chaque cycle, pas de seuil)",
-    "prio": "1 = critique pour le diagnostic, 3 = secondaire",
-    "dataset": "mesures réelles rejouées (jeu de données calibré)",
-    "modbus": "unit_id (esclave), table, adresse et type sur le serveur Modbus TCP (port 5020, lecture seule) ; float32 = 2 registres"
+    "safety": "safety variable: read-only, never forced or bypassed",
+    "signal": "cycle pulse (changes every cycle, no threshold)",
+    "prio": "1 = critical for diagnosis, 3 = secondary",
+    "dataset": "real measurements replayed (calibrated dataset)",
+    "modbus": "unit_id (slave), table, address and type on the Modbus TCP server (port 5020, read-only); float32 = 2 registers"
   },
   "stations": [
     {
       "id": "stamp",
       "order": 1,
-      "name": "Emboutissage",
+      "name": "Stamping",
       "capacity_vph": 75.0,
       "modbus_unit": 1,
       "machines": [
         {
           "id": "coil",
           "station": "stamp",
-          "label": "Dérouleur de bobines",
+          "label": "Coil uncoiler",
           "equipment": {
-            "reference": "Ligne de déroulage et redressage de bobines",
+            "reference": "Coil uncoiling and straightening line",
             "specs": [
               {
-                "label": "Diamètre extérieur de bobine",
-                "value": "jusqu'à 2 000",
+                "label": "Coil outer diameter",
+                "value": "up to 2,000",
                 "unit": "mm"
               },
               {
-                "label": "Mandrin",
+                "label": "Mandrel",
                 "value": "610",
                 "unit": "mm"
               }
@@ -55,7 +55,7 @@
             {
               "id": "stamp.coil_stock",
               "tag": "KI-1101",
-              "label": "Stock de bobines d'acier",
+              "label": "Steel coil stock",
               "type": "analog",
               "unit": "h",
               "nominal": 8,
@@ -68,8 +68,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≤ 3, critique si ≤ 1",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≤ 3, critical if ≤ 1",
               "modbus": {
                 "unit_id": 1,
                 "table": "input_registers",
@@ -80,7 +80,7 @@
             {
               "id": "stamp.coil_diameter",
               "tag": "QQI-1102",
-              "label": "Diamètre de la bobine en cours",
+              "label": "Current coil diameter",
               "type": "analog",
               "unit": "mm",
               "nominal": 1700,
@@ -93,8 +93,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≤ 750, critique si ≤ 650",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≤ 750, critical if ≤ 650",
               "modbus": {
                 "unit_id": 1,
                 "table": "input_registers",
@@ -105,7 +105,7 @@
             {
               "id": "stamp.uncoiler_speed",
               "tag": "ST-1103",
-              "label": "Vitesse de déroulage",
+              "label": "Uncoiling speed",
               "type": "analog",
               "unit": "m/min",
               "nominal": 45,
@@ -115,7 +115,7 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
+              "type_label": "analog measurement",
               "modbus": {
                 "unit_id": 1,
                 "table": "input_registers",
@@ -126,7 +126,7 @@
             {
               "id": "stamp.coil_loaded",
               "tag": "ZS-1104",
-              "label": "Bobine engagée",
+              "label": "Coil engaged",
               "type": "tor",
               "normal": true,
               "severity": "warning",
@@ -135,7 +135,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 1",
               "modbus": {
                 "unit_id": 1,
@@ -146,13 +146,13 @@
             {
               "id": "stamp.loop_ok",
               "tag": "ZS-1105",
-              "label": "Boucle de tôle dans la fosse",
+              "label": "Sheet loop in pit",
               "type": "tor",
               "safety": false,
               "signal": true,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "modbus": {
                 "unit_id": 1,
                 "table": "discrete_inputs",
@@ -164,38 +164,38 @@
         {
           "id": "press",
           "station": "stamp",
-          "label": "Ligne de presses",
+          "label": "Press line",
           "equipment": {
-            "reference": "Presse de transfert Schuler MSP-2000 / ligne tandem servo AIDA",
+            "reference": "Schuler MSP-2000 transfer press / AIDA servo tandem line",
             "specs": [
               {
-                "label": "Cadence réelle (portes acier DC04 0,8 mm, VW Wolfsburg)",
+                "label": "Actual rate (DC04 0.8 mm steel doors, VW Wolfsburg)",
                 "value": "18",
-                "unit": "coups/min"
+                "unit": "strokes/min"
               },
               {
-                "label": "Presses de carrosserie AIDA MCX",
-                "value": "315 à 1 250",
-                "unit": "t, 15 à 40 coups/min"
+                "label": "AIDA MCX body presses",
+                "value": "315 to 1,250",
+                "unit": "t, 15 to 40 strokes/min"
               },
               {
-                "label": "Presse de tête de ligne tandem servo AIDA",
-                "value": "23 000",
-                "unit": "kN à 18 coups/min"
+                "label": "AIDA servo tandem line head press",
+                "value": "23,000",
+                "unit": "kN at 18 strokes/min"
               },
               {
-                "label": "Lignes tandem automatisées / servo",
+                "label": "Automated / servo tandem lines",
                 "value": "12-15 / 18-20",
-                "unit": "coups/min"
+                "unit": "strokes/min"
               }
             ],
             "sources": [
               {
-                "label": "AIDA : lignes tandem servo",
+                "label": "AIDA: servo tandem lines",
                 "url": "https://www.aida-global.com/servo-presses/servo-tandem-lines/"
               },
               {
-                "label": "The Fabricator : lignes de presses",
+                "label": "The Fabricator: press lines",
                 "url": "https://www.thefabricator.com/thefabricator/article/bending/press-to-press-automated-systems-dissected-for-metal-stampers"
               }
             ]
@@ -205,7 +205,7 @@
             {
               "id": "stamp.vibration",
               "tag": "VT-1201",
-              "label": "Vibration du palier principal",
+              "label": "Main bearing vibration",
               "type": "analog",
               "unit": "mm/s",
               "nominal": 2.0,
@@ -219,8 +219,8 @@
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 4.5, critique si ≥ 7.1",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 4.5, critical if ≥ 7.1",
               "modbus": {
                 "unit_id": 1,
                 "table": "input_registers",
@@ -231,7 +231,7 @@
             {
               "id": "stamp.tonnage",
               "tag": "WT-1202",
-              "label": "Force de frappe (presse de tête 2 000 t)",
+              "label": "Press force (2,000 t head press)",
               "type": "analog",
               "unit": "t",
               "nominal": 1600,
@@ -245,8 +245,8 @@
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 1800, critique si ≥ 2000",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 1800, critical if ≥ 2000",
               "modbus": {
                 "unit_id": 1,
                 "table": "input_registers",
@@ -256,22 +256,21 @@
             },
             {
               "id": "stamp.strokes",
-              "tag": "ST-1203",
-              "label": "Cadence de frappe",
+              "tag": "XI-1203",
+              "label": "Stroke rate",
               "type": "analog",
-              "unit": "coups/min",
+              "unit": "strokes/min",
               "nominal": 12,
               "direction": "below",
               "warn": 10,
               "crit": 7,
-              "resolution": 0.1,
               "deadband_pct": 2,
               "noise_pct": 0.5,
               "safety": false,
               "editable": true,
               "prio": 1,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≤ 10, critique si ≤ 7",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≤ 10, critical if ≤ 7",
               "modbus": {
                 "unit_id": 1,
                 "table": "input_registers",
@@ -282,7 +281,7 @@
             {
               "id": "stamp.cushion_bar",
               "tag": "PT-1204",
-              "label": "Pression du coussin de presse",
+              "label": "Die cushion pressure",
               "type": "analog",
               "unit": "bar",
               "nominal": 100,
@@ -295,8 +294,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≤ 90, critique si ≤ 80",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≤ 90, critical if ≤ 80",
               "modbus": {
                 "unit_id": 1,
                 "table": "input_registers",
@@ -307,7 +306,7 @@
             {
               "id": "stamp.counterbal_bar",
               "tag": "PT-1205",
-              "label": "Pression d'équilibrage",
+              "label": "Counterbalance pressure",
               "type": "analog",
               "unit": "bar",
               "nominal": 6,
@@ -320,8 +319,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≤ 5.4, critique si ≤ 4.8",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≤ 5.4, critical if ≤ 4.8",
               "modbus": {
                 "unit_id": 1,
                 "table": "input_registers",
@@ -332,7 +331,7 @@
             {
               "id": "stamp.oil_temp",
               "tag": "TT-1206",
-              "label": "Température d'huile",
+              "label": "Oil temperature",
               "type": "analog",
               "unit": "°C",
               "nominal": 48,
@@ -345,8 +344,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 60, critique si ≥ 70",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 60, critical if ≥ 70",
               "modbus": {
                 "unit_id": 1,
                 "table": "input_registers",
@@ -357,7 +356,7 @@
             {
               "id": "stamp.motor_current",
               "tag": "IT-1207",
-              "label": "Courant du moteur principal",
+              "label": "Main motor current",
               "type": "analog",
               "unit": "A",
               "nominal": 180,
@@ -370,8 +369,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 230, critique si ≥ 260",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 230, critical if ≥ 260",
               "modbus": {
                 "unit_id": 1,
                 "table": "input_registers",
@@ -382,16 +381,16 @@
             {
               "id": "stamp.stroke_count",
               "tag": "QQI-1208",
-              "label": "Compteur de coups",
+              "label": "Stroke counter",
               "type": "analog",
-              "unit": "coups",
+              "unit": "strokes",
               "nominal": 152300,
               "deadband_pct": 2,
               "noise_pct": 1.0,
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
+              "type_label": "analog measurement",
               "modbus": {
                 "unit_id": 1,
                 "table": "input_registers",
@@ -402,7 +401,7 @@
             {
               "id": "stamp.lube_ok",
               "tag": "PS-1209",
-              "label": "Pression de lubrification OK",
+              "label": "Lubrication pressure OK",
               "type": "tor",
               "normal": true,
               "severity": "critical",
@@ -411,7 +410,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 1",
               "modbus": {
                 "unit_id": 1,
@@ -422,7 +421,7 @@
             {
               "id": "stamp.part_present",
               "tag": "ZS-1210",
-              "label": "Pièce présente sous presse",
+              "label": "Part present under press",
               "type": "tor",
               "normal": true,
               "severity": "warning",
@@ -431,7 +430,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 1",
               "modbus": {
                 "unit_id": 1,
@@ -442,13 +441,13 @@
             {
               "id": "stamp.slide_down",
               "tag": "ZS-1211",
-              "label": "Coulisseau en point mort bas",
+              "label": "Slide at bottom dead center",
               "type": "tor",
               "safety": false,
               "signal": true,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "modbus": {
                 "unit_id": 1,
                 "table": "discrete_inputs",
@@ -460,9 +459,9 @@
         {
           "id": "die",
           "station": "stamp",
-          "label": "Outils",
+          "label": "Dies",
           "equipment": {
-            "reference": "Outils d'emboutissage de panneaux de carrosserie",
+            "reference": "Body panel stamping dies",
             "specs": [],
             "sources": []
           },
@@ -471,7 +470,7 @@
             {
               "id": "stamp.die_wear",
               "tag": "QQI-1301",
-              "label": "Usure de l'outil",
+              "label": "Die wear",
               "type": "analog",
               "unit": "%",
               "nominal": 30,
@@ -484,8 +483,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 75, critique si ≥ 90",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 75, critical if ≥ 90",
               "modbus": {
                 "unit_id": 1,
                 "table": "input_registers",
@@ -496,7 +495,7 @@
             {
               "id": "stamp.die_temp",
               "tag": "TT-1302",
-              "label": "Température de l'outil",
+              "label": "Die temperature",
               "type": "analog",
               "unit": "°C",
               "nominal": 52,
@@ -509,8 +508,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 80, critique si ≥ 95",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 80, critical if ≥ 95",
               "modbus": {
                 "unit_id": 1,
                 "table": "input_registers",
@@ -521,7 +520,7 @@
             {
               "id": "stamp.die_clamped",
               "tag": "ZS-1303",
-              "label": "Outil bridé",
+              "label": "Die clamped",
               "type": "tor",
               "normal": true,
               "severity": "critical",
@@ -530,7 +529,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 1",
               "modbus": {
                 "unit_id": 1,
@@ -543,13 +542,13 @@
         {
           "id": "plc",
           "station": "stamp",
-          "label": "Automate du poste",
+          "label": "Station PLC",
           "variable_count": 11,
           "variables": [
             {
               "id": "stamp.load_pct",
               "tag": "XI-1401",
-              "label": "Charge (cadence visée / capacité nominale)",
+              "label": "Load (target rate / nominal capacity)",
               "type": "analog",
               "unit": "%",
               "resolution": 0.1,
@@ -558,7 +557,7 @@
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "mesure analogique",
+              "type_label": "analog measurement",
               "modbus": {
                 "unit_id": 1,
                 "table": "input_registers",
@@ -569,7 +568,7 @@
             {
               "id": "stamp.health_pct",
               "tag": "XI-1402",
-              "label": "Santé machine",
+              "label": "Machine health",
               "type": "analog",
               "unit": "%",
               "nominal": 100,
@@ -583,8 +582,8 @@
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≤ 60, critique si ≤ 20",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≤ 60, critical if ≤ 20",
               "modbus": {
                 "unit_id": 1,
                 "table": "input_registers",
@@ -595,7 +594,7 @@
             {
               "id": "stamp.scan_ms",
               "tag": "KI-1403",
-              "label": "Temps de cycle automate",
+              "label": "PLC scan time",
               "type": "analog",
               "unit": "ms",
               "nominal": 8,
@@ -608,8 +607,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 20, critique si ≥ 50",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 20, critical if ≥ 50",
               "modbus": {
                 "unit_id": 1,
                 "table": "input_registers",
@@ -620,7 +619,7 @@
             {
               "id": "stamp.heartbeat",
               "tag": "XI-1404",
-              "label": "Battement de vie automate",
+              "label": "PLC heartbeat",
               "type": "analog",
               "unit": "-",
               "nominal": 0,
@@ -629,7 +628,7 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
+              "type_label": "analog measurement",
               "modbus": {
                 "unit_id": 1,
                 "table": "input_registers",
@@ -640,26 +639,26 @@
             {
               "id": "stamp.plc_state",
               "tag": "YI-1405",
-              "label": "État automate",
+              "label": "PLC state",
               "type": "enum",
               "unit": "-",
               "nominal": "running",
               "values": {
-                "running": "marche",
-                "starved": "famine",
-                "blocked": "saturé",
-                "break": "pause",
-                "stopped": "arrêt",
-                "repair": "réparation",
+                "running": "running",
+                "starved": "starved",
+                "blocked": "blocked",
+                "break": "break",
+                "stopped": "stopped",
+                "repair": "repair",
                 "maintenance": "maintenance",
-                "breakdown": "casse",
-                "interlock": "verrouillage",
-                "safety": "sécurité"
+                "breakdown": "breakdown",
+                "interlock": "interlock",
+                "safety": "safety"
               },
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "état (liste de valeurs)",
+              "type_label": "state (list of values)",
               "modbus": {
                 "unit_id": 1,
                 "table": "holding_registers",
@@ -670,20 +669,20 @@
             {
               "id": "stamp.andon",
               "tag": "XL-1406",
-              "label": "Colonne lumineuse (andon)",
+              "label": "Stack light (andon)",
               "type": "enum",
               "unit": "-",
               "nominal": "green",
               "values": {
-                "green": "vert",
+                "green": "green",
                 "orange": "orange",
-                "red": "rouge",
-                "blue": "bleu (pause)"
+                "red": "red",
+                "blue": "blue (break)"
               },
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "état (liste de valeurs)",
+              "type_label": "state (list of values)",
               "modbus": {
                 "unit_id": 1,
                 "table": "holding_registers",
@@ -694,7 +693,7 @@
             {
               "id": "stamp.estop_ok",
               "tag": "HS-1407",
-              "label": "Arrêt d'urgence non déclenché",
+              "label": "Emergency stop not triggered",
               "type": "tor",
               "normal": true,
               "severity": "critical",
@@ -702,7 +701,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 1",
               "modbus": {
                 "unit_id": 1,
@@ -713,7 +712,7 @@
             {
               "id": "stamp.guard_closed",
               "tag": "ZS-1408",
-              "label": "Barrières et portes fermées",
+              "label": "Guards and doors closed",
               "type": "tor",
               "normal": true,
               "severity": "critical",
@@ -721,7 +720,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 1",
               "modbus": {
                 "unit_id": 1,
@@ -732,7 +731,7 @@
             {
               "id": "stamp.running",
               "tag": "YS-1409",
-              "label": "Poste en marche",
+              "label": "Station running",
               "type": "tor",
               "normal": true,
               "severity": "warning",
@@ -740,7 +739,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 1",
               "modbus": {
                 "unit_id": 1,
@@ -751,7 +750,7 @@
             {
               "id": "stamp.fault",
               "tag": "XA-1410",
-              "label": "Défaut automate",
+              "label": "PLC fault",
               "type": "tor",
               "normal": false,
               "severity": "warning",
@@ -759,7 +758,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 0",
               "modbus": {
                 "unit_id": 1,
@@ -770,13 +769,13 @@
             {
               "id": "stamp.run_cmd",
               "tag": "YC-1411",
-              "label": "Commande de marche (sortie automate)",
+              "label": "Run command (PLC output)",
               "type": "tor",
               "safety": false,
               "signal": true,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "modbus": {
                 "unit_id": 1,
                 "table": "discrete_inputs",
@@ -790,41 +789,41 @@
     {
       "id": "weld",
       "order": 2,
-      "name": "Ferrage",
+      "name": "Body in white",
       "capacity_vph": 66.0,
       "modbus_unit": 2,
       "machines": [
         {
           "id": "robots",
           "station": "weld",
-          "label": "Robots de soudage par points (x4)",
+          "label": "Spot welding robots (x4)",
           "equipment": {
-            "reference": "4 robots de soudage par points ABB IRB 6700",
+            "reference": "4 ABB IRB 6700 spot welding robots",
             "specs": [
               {
-                "label": "Charge utile",
-                "value": "150 à 300",
+                "label": "Payload",
+                "value": "150 to 300",
                 "unit": "kg"
               },
               {
-                "label": "Portée",
-                "value": "2,6 à 3,2",
+                "label": "Reach",
+                "value": "2.6 to 3.2",
                 "unit": "m"
               },
               {
-                "label": "Répétabilité de position",
-                "value": "0,04 à 0,06",
+                "label": "Position repeatability",
+                "value": "0.04 to 0.06",
                 "unit": "mm"
               },
               {
-                "label": "Rythme mesuré (cellule 4 robots, étude Strathclyde)",
-                "value": "209 points en 532",
+                "label": "Measured pace (4-robot cell, Strathclyde study)",
+                "value": "209 welds in 532",
                 "unit": "s"
               }
             ],
             "sources": [
               {
-                "label": "ABB IRB 6700 : fiche technique",
+                "label": "ABB IRB 6700: datasheet",
                 "url": "https://library.e.abb.com/public/a2698bc8d34a36a048257d4000330712/IRB_6700_EN.pdf"
               }
             ]
@@ -832,14 +831,14 @@
           "fault": {
             "effect": "degraded",
             "capacity_pct": 75,
-            "label": "un robot sur quatre hors service, les trois autres se répartissent ses points"
+            "label": "one robot out of four down, the other three share its welds"
           },
           "variable_count": 5,
           "variables": [
             {
               "id": "weld.robot_speed",
               "tag": "XI-2101",
-              "label": "Vitesse des robots",
+              "label": "Robot speed",
               "type": "analog",
               "unit": "%",
               "nominal": 100,
@@ -849,7 +848,7 @@
               "safety": false,
               "editable": true,
               "prio": 1,
-              "type_label": "mesure analogique",
+              "type_label": "analog measurement",
               "modbus": {
                 "unit_id": 2,
                 "table": "input_registers",
@@ -860,7 +859,7 @@
             {
               "id": "weld.motor_current",
               "tag": "IT-2102",
-              "label": "Courant moteur du robot",
+              "label": "Robot motor current",
               "type": "analog",
               "unit": "A",
               "nominal": 12,
@@ -873,8 +872,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 15, critique si ≥ 18",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 15, critical if ≥ 18",
               "modbus": {
                 "unit_id": 2,
                 "table": "input_registers",
@@ -885,7 +884,7 @@
             {
               "id": "weld.robots_in_cycle",
               "tag": "XI-2103",
-              "label": "Robots en cycle",
+              "label": "Robots in cycle",
               "type": "analog",
               "unit": "robots",
               "nominal": 4,
@@ -894,7 +893,7 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
+              "type_label": "analog measurement",
               "modbus": {
                 "unit_id": 2,
                 "table": "input_registers",
@@ -905,7 +904,7 @@
             {
               "id": "weld.spot_count",
               "tag": "QQI-2104",
-              "label": "Points soudés par les 4 robots (cumul)",
+              "label": "Welds by the 4 robots (total)",
               "type": "analog",
               "unit": "points",
               "nominal": 2410000,
@@ -914,7 +913,7 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
+              "type_label": "analog measurement",
               "modbus": {
                 "unit_id": 2,
                 "table": "input_registers",
@@ -925,13 +924,13 @@
             {
               "id": "weld.cycle_active",
               "tag": "ZS-2105",
-              "label": "Cycle robot en cours",
+              "label": "Robot cycle in progress",
               "type": "tor",
               "safety": false,
               "signal": true,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "modbus": {
                 "unit_id": 2,
                 "table": "discrete_inputs",
@@ -943,38 +942,38 @@
         {
           "id": "gun",
           "station": "weld",
-          "label": "Pinces de soudage",
+          "label": "Welding guns",
           "equipment": {
-            "reference": "Pinces de soudage servo-électriques ABB",
+            "reference": "ABB servo-electric welding guns",
             "specs": [
               {
-                "label": "Mise en effort (servo / pneumatique)",
-                "value": "0,16 / 0,6",
+                "label": "Force build-up (servo / pneumatic)",
+                "value": "0.16 / 0.6",
                 "unit": "s"
               },
               {
-                "label": "Courant de soudage (acier automobile)",
-                "value": "5 à 16",
+                "label": "Welding current (automotive steel)",
+                "value": "5 to 16",
                 "unit": "kA"
               },
               {
-                "label": "Effort aux électrodes",
-                "value": "2,45 × épaisseur",
+                "label": "Electrode force",
+                "value": "2.45 × thickness",
                 "unit": "kN/mm"
               },
               {
-                "label": "Rodage d'électrode (exemple)",
+                "label": "Electrode tip dressing (example)",
                 "value": "200",
                 "unit": "points"
               }
             ],
             "sources": [
               {
-                "label": "Nippon Steel : soudage par points",
+                "label": "Nippon Steel: spot welding",
                 "url": "https://www.nipponsteel.com/en/tech/report/nsc/pdf/n9508.pdf"
               },
               {
-                "label": "Brevet : rodage tous les 200 points",
+                "label": "Patent: tip dressing every 200 welds",
                 "url": "https://patents.justia.com/patent/20080237303"
               }
             ]
@@ -984,7 +983,7 @@
             {
               "id": "weld.tip_temp",
               "tag": "TT-2201",
-              "label": "Température de pince",
+              "label": "Gun temperature",
               "type": "analog",
               "unit": "°C",
               "nominal": 45,
@@ -997,8 +996,8 @@
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 70, critique si ≥ 85",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 70, critical if ≥ 85",
               "modbus": {
                 "unit_id": 2,
                 "table": "input_registers",
@@ -1009,7 +1008,7 @@
             {
               "id": "weld.current",
               "tag": "IT-2202",
-              "label": "Courant de soudage",
+              "label": "Welding current",
               "type": "analog",
               "unit": "kA",
               "nominal": 10.0,
@@ -1022,8 +1021,8 @@
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≤ 5, critique si ≤ 10",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≤ 5, critical if ≤ 10",
               "modbus": {
                 "unit_id": 2,
                 "table": "input_registers",
@@ -1034,7 +1033,7 @@
             {
               "id": "weld.bad_spots",
               "tag": "XI-2203",
-              "label": "Taux de points non conformes",
+              "label": "Non-conforming weld rate",
               "type": "analog",
               "unit": "%",
               "nominal": 0.5,
@@ -1047,8 +1046,8 @@
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 2, critique si ≥ 4",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 2, critical if ≥ 4",
               "modbus": {
                 "unit_id": 2,
                 "table": "input_registers",
@@ -1059,7 +1058,7 @@
             {
               "id": "weld.force",
               "tag": "WT-2204",
-              "label": "Effort aux électrodes",
+              "label": "Electrode force",
               "type": "analog",
               "unit": "kN",
               "nominal": 3.7,
@@ -1072,8 +1071,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≤ 8, critique si ≤ 15",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≤ 8, critical if ≤ 15",
               "modbus": {
                 "unit_id": 2,
                 "table": "input_registers",
@@ -1084,7 +1083,7 @@
             {
               "id": "weld.tip_points",
               "tag": "QQI-2205",
-              "label": "Points depuis le dernier rodage d'électrode",
+              "label": "Welds since last tip dressing",
               "type": "analog",
               "unit": "points",
               "nominal": 40,
@@ -1096,8 +1095,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 220, critique si ≥ 260",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 220, critical if ≥ 260",
               "modbus": {
                 "unit_id": 2,
                 "table": "input_registers",
@@ -1108,7 +1107,7 @@
             {
               "id": "weld.clamps_closed",
               "tag": "ZS-2206",
-              "label": "Brides de maintien fermées",
+              "label": "Holding clamps closed",
               "type": "tor",
               "normal": true,
               "severity": "warning",
@@ -1117,7 +1116,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 1",
               "modbus": {
                 "unit_id": 2,
@@ -1128,13 +1127,13 @@
             {
               "id": "weld.gun_closed",
               "tag": "ZS-2207",
-              "label": "Pince fermée (soudure en cours)",
+              "label": "Gun closed (welding)",
               "type": "tor",
               "safety": false,
               "signal": true,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "modbus": {
                 "unit_id": 2,
                 "table": "discrete_inputs",
@@ -1146,29 +1145,29 @@
         {
           "id": "cooling",
           "station": "weld",
-          "label": "Circuit d'eau de refroidissement",
+          "label": "Cooling water circuit",
           "equipment": {
-            "reference": "Circuit d'eau de refroidissement des électrodes",
+            "reference": "Electrode cooling water circuit",
             "specs": [
               {
-                "label": "Débit recommandé (tôle nue / revêtue)",
-                "value": "4 / 6 et plus",
+                "label": "Recommended flow (bare / coated sheet)",
+                "value": "4 / 6 and more",
                 "unit": "L/min"
               },
               {
-                "label": "Débit par électrode",
-                "value": "1 à 4",
+                "label": "Flow per electrode",
+                "value": "1 to 4",
                 "unit": "L/min"
               },
               {
-                "label": "Eau en entrée / en sortie",
+                "label": "Water inlet / outlet",
                 "value": "≤ 20 / ≤ 30",
                 "unit": "°C"
               }
             ],
             "sources": [
               {
-                "label": "TWI : usure et refroidissement des électrodes",
+                "label": "TWI: electrode wear and cooling",
                 "url": "https://www.twi-global.com/technical-knowledge/faqs/faq-how-can-i-minimise-electrode-wear-in-resistance-spot-welding"
               }
             ]
@@ -1178,7 +1177,7 @@
             {
               "id": "weld.water_flow",
               "tag": "FT-2301",
-              "label": "Débit d'eau de refroidissement",
+              "label": "Cooling water flow",
               "type": "analog",
               "unit": "L/min",
               "nominal": 8.0,
@@ -1191,8 +1190,8 @@
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≤ 5, critique si ≤ 3",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≤ 5, critical if ≤ 3",
               "modbus": {
                 "unit_id": 2,
                 "table": "input_registers",
@@ -1203,7 +1202,7 @@
             {
               "id": "weld.water_in_temp",
               "tag": "TT-2302",
-              "label": "Température d'eau en entrée",
+              "label": "Inlet water temperature",
               "type": "analog",
               "unit": "°C",
               "nominal": 20,
@@ -1216,8 +1215,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 25, critique si ≥ 30",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 25, critical if ≥ 30",
               "modbus": {
                 "unit_id": 2,
                 "table": "input_registers",
@@ -1228,7 +1227,7 @@
             {
               "id": "weld.water_out_temp",
               "tag": "TT-2303",
-              "label": "Température d'eau en sortie",
+              "label": "Outlet water temperature",
               "type": "analog",
               "unit": "°C",
               "nominal": 25,
@@ -1241,8 +1240,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 30, critique si ≥ 35",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 30, critical if ≥ 35",
               "modbus": {
                 "unit_id": 2,
                 "table": "input_registers",
@@ -1253,7 +1252,7 @@
             {
               "id": "weld.pump_pressure",
               "tag": "PT-2304",
-              "label": "Pression de refoulement pompe",
+              "label": "Pump discharge pressure",
               "type": "analog",
               "unit": "bar",
               "nominal": 4.5,
@@ -1266,8 +1265,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≤ 3.5, critique si ≤ 3.0",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≤ 3.5, critical if ≤ 3.0",
               "modbus": {
                 "unit_id": 2,
                 "table": "input_registers",
@@ -1278,7 +1277,7 @@
             {
               "id": "weld.flow_ok",
               "tag": "FS-2305",
-              "label": "Contrôleur de débit d'eau OK",
+              "label": "Water flow switch OK",
               "type": "tor",
               "normal": true,
               "severity": "warning",
@@ -1287,7 +1286,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 1",
               "modbus": {
                 "unit_id": 2,
@@ -1298,7 +1297,7 @@
             {
               "id": "weld.pump_on",
               "tag": "YS-2306",
-              "label": "Pompe de refroidissement en marche",
+              "label": "Cooling pump running",
               "type": "tor",
               "normal": true,
               "severity": "critical",
@@ -1307,7 +1306,7 @@
               "signal": false,
               "editable": true,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 1",
               "modbus": {
                 "unit_id": 2,
@@ -1320,13 +1319,13 @@
         {
           "id": "plc",
           "station": "weld",
-          "label": "Automate du poste",
+          "label": "Station PLC",
           "variable_count": 11,
           "variables": [
             {
               "id": "weld.load_pct",
               "tag": "XI-2401",
-              "label": "Charge (cadence visée / capacité nominale)",
+              "label": "Load (target rate / nominal capacity)",
               "type": "analog",
               "unit": "%",
               "resolution": 0.1,
@@ -1335,7 +1334,7 @@
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "mesure analogique",
+              "type_label": "analog measurement",
               "modbus": {
                 "unit_id": 2,
                 "table": "input_registers",
@@ -1346,7 +1345,7 @@
             {
               "id": "weld.health_pct",
               "tag": "XI-2402",
-              "label": "Santé machine",
+              "label": "Machine health",
               "type": "analog",
               "unit": "%",
               "nominal": 100,
@@ -1360,8 +1359,8 @@
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≤ 60, critique si ≤ 20",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≤ 60, critical if ≤ 20",
               "modbus": {
                 "unit_id": 2,
                 "table": "input_registers",
@@ -1372,7 +1371,7 @@
             {
               "id": "weld.scan_ms",
               "tag": "KI-2403",
-              "label": "Temps de cycle automate",
+              "label": "PLC scan time",
               "type": "analog",
               "unit": "ms",
               "nominal": 8,
@@ -1385,8 +1384,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 20, critique si ≥ 50",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 20, critical if ≥ 50",
               "modbus": {
                 "unit_id": 2,
                 "table": "input_registers",
@@ -1397,7 +1396,7 @@
             {
               "id": "weld.heartbeat",
               "tag": "XI-2404",
-              "label": "Battement de vie automate",
+              "label": "PLC heartbeat",
               "type": "analog",
               "unit": "-",
               "nominal": 0,
@@ -1406,7 +1405,7 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
+              "type_label": "analog measurement",
               "modbus": {
                 "unit_id": 2,
                 "table": "input_registers",
@@ -1417,26 +1416,26 @@
             {
               "id": "weld.plc_state",
               "tag": "YI-2405",
-              "label": "État automate",
+              "label": "PLC state",
               "type": "enum",
               "unit": "-",
               "nominal": "running",
               "values": {
-                "running": "marche",
-                "starved": "famine",
-                "blocked": "saturé",
-                "break": "pause",
-                "stopped": "arrêt",
-                "repair": "réparation",
+                "running": "running",
+                "starved": "starved",
+                "blocked": "blocked",
+                "break": "break",
+                "stopped": "stopped",
+                "repair": "repair",
                 "maintenance": "maintenance",
-                "breakdown": "casse",
-                "interlock": "verrouillage",
-                "safety": "sécurité"
+                "breakdown": "breakdown",
+                "interlock": "interlock",
+                "safety": "safety"
               },
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "état (liste de valeurs)",
+              "type_label": "state (list of values)",
               "modbus": {
                 "unit_id": 2,
                 "table": "holding_registers",
@@ -1447,20 +1446,20 @@
             {
               "id": "weld.andon",
               "tag": "XL-2406",
-              "label": "Colonne lumineuse (andon)",
+              "label": "Stack light (andon)",
               "type": "enum",
               "unit": "-",
               "nominal": "green",
               "values": {
-                "green": "vert",
+                "green": "green",
                 "orange": "orange",
-                "red": "rouge",
-                "blue": "bleu (pause)"
+                "red": "red",
+                "blue": "blue (break)"
               },
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "état (liste de valeurs)",
+              "type_label": "state (list of values)",
               "modbus": {
                 "unit_id": 2,
                 "table": "holding_registers",
@@ -1471,7 +1470,7 @@
             {
               "id": "weld.estop_ok",
               "tag": "HS-2407",
-              "label": "Arrêt d'urgence non déclenché",
+              "label": "Emergency stop not triggered",
               "type": "tor",
               "normal": true,
               "severity": "critical",
@@ -1479,7 +1478,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 1",
               "modbus": {
                 "unit_id": 2,
@@ -1490,7 +1489,7 @@
             {
               "id": "weld.guard_closed",
               "tag": "ZS-2408",
-              "label": "Barrières et portes fermées",
+              "label": "Guards and doors closed",
               "type": "tor",
               "normal": true,
               "severity": "critical",
@@ -1498,7 +1497,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 1",
               "modbus": {
                 "unit_id": 2,
@@ -1509,7 +1508,7 @@
             {
               "id": "weld.running",
               "tag": "YS-2409",
-              "label": "Poste en marche",
+              "label": "Station running",
               "type": "tor",
               "normal": true,
               "severity": "warning",
@@ -1517,7 +1516,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 1",
               "modbus": {
                 "unit_id": 2,
@@ -1528,7 +1527,7 @@
             {
               "id": "weld.fault",
               "tag": "XA-2410",
-              "label": "Défaut automate",
+              "label": "PLC fault",
               "type": "tor",
               "normal": false,
               "severity": "warning",
@@ -1536,7 +1535,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 0",
               "modbus": {
                 "unit_id": 2,
@@ -1547,13 +1546,13 @@
             {
               "id": "weld.run_cmd",
               "tag": "YC-2411",
-              "label": "Commande de marche (sortie automate)",
+              "label": "Run command (PLC output)",
               "type": "tor",
               "safety": false,
               "signal": true,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "modbus": {
                 "unit_id": 2,
                 "table": "discrete_inputs",
@@ -1567,36 +1566,36 @@
     {
       "id": "paint",
       "order": 3,
-      "name": "Peinture",
+      "name": "Paint",
       "capacity_vph": 63.0,
       "modbus_unit": 3,
       "machines": [
         {
           "id": "ecoat",
           "station": "paint",
-          "label": "Bain de cataphorèse",
+          "label": "E-coat bath",
           "equipment": {
-            "reference": "Bain de cataphorèse (type BASF CathoGuard)",
+            "reference": "E-coat bath (BASF CathoGuard type)",
             "specs": [
               {
-                "label": "Température du bain",
-                "value": "28 à 36",
+                "label": "Bath temperature",
+                "value": "28 to 36",
                 "unit": "°C"
               },
               {
-                "label": "Tension d'application",
-                "value": "120 à 400",
+                "label": "Application voltage",
+                "value": "120 to 400",
                 "unit": "V"
               },
               {
-                "label": "Conductivité (préférée)",
-                "value": "900 à 1 800",
+                "label": "Conductivity (preferred)",
+                "value": "900 to 1,800",
                 "unit": "µS/cm"
               }
             ],
             "sources": [
               {
-                "label": "Fiche BASF CathoGuard",
+                "label": "BASF CathoGuard datasheet",
                 "url": "https://promo.basf.com/campaign/tasa/fichas-tecnicas/Ficha%20T%c3%a9cnica%20-%20CathoGuard%c2%ae%20580%20e%20800%20RE%20.pdf"
               }
             ]
@@ -1606,7 +1605,7 @@
             {
               "id": "paint.ecoat_temp",
               "tag": "TT-3101",
-              "label": "Température du bain de cataphorèse",
+              "label": "E-coat bath temperature",
               "type": "analog",
               "unit": "°C",
               "nominal": 30,
@@ -1619,8 +1618,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≤ 2.5, critique si ≤ 4",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≤ 2.5, critical if ≤ 4",
               "modbus": {
                 "unit_id": 3,
                 "table": "input_registers",
@@ -1631,7 +1630,7 @@
             {
               "id": "paint.ecoat_ph",
               "tag": "AT-3102",
-              "label": "pH du bain de cataphorèse",
+              "label": "E-coat bath pH",
               "type": "analog",
               "unit": "pH",
               "nominal": 6.2,
@@ -1645,8 +1644,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≤ 0.3, critique si ≤ 0.5",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≤ 0.3, critical if ≤ 0.5",
               "modbus": {
                 "unit_id": 3,
                 "table": "input_registers",
@@ -1657,7 +1656,7 @@
             {
               "id": "paint.bath_conductivity",
               "tag": "AT-3103",
-              "label": "Conductivité du bain",
+              "label": "Bath conductivity",
               "type": "analog",
               "unit": "µS/cm",
               "nominal": 1400,
@@ -1670,8 +1669,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≤ 15, critique si ≤ 25",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≤ 15, critical if ≤ 25",
               "modbus": {
                 "unit_id": 3,
                 "table": "input_registers",
@@ -1682,7 +1681,7 @@
             {
               "id": "paint.rectifier_voltage",
               "tag": "ET-3104",
-              "label": "Tension du redresseur",
+              "label": "Rectifier voltage",
               "type": "analog",
               "unit": "V",
               "nominal": 280,
@@ -1693,7 +1692,7 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
+              "type_label": "analog measurement",
               "modbus": {
                 "unit_id": 3,
                 "table": "input_registers",
@@ -1704,7 +1703,7 @@
             {
               "id": "paint.ecoat_oven_temp",
               "tag": "TT-3105",
-              "label": "Température du four de cataphorèse",
+              "label": "E-coat oven temperature",
               "type": "analog",
               "unit": "°C",
               "nominal": 175,
@@ -1717,8 +1716,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≤ 5, critique si ≤ 10",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≤ 5, critical if ≤ 10",
               "modbus": {
                 "unit_id": 3,
                 "table": "input_registers",
@@ -1729,7 +1728,7 @@
             {
               "id": "paint.ecoat_circulation",
               "tag": "XS-3106",
-              "label": "Circulation du bain",
+              "label": "Bath circulation",
               "type": "tor",
               "normal": true,
               "severity": "warning",
@@ -1737,7 +1736,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 1",
               "modbus": {
                 "unit_id": 3,
@@ -1750,39 +1749,39 @@
         {
           "id": "booth",
           "station": "paint",
-          "label": "Cabines de peinture",
+          "label": "Paint booths",
           "equipment": {
-            "reference": "Cabines hydrobase avec bols rotatifs Dürr EcoBell",
+            "reference": "Waterborne paint booths with Dürr EcoBell rotary bells",
             "specs": [
               {
-                "label": "Vitesse des bols (usuelle)",
-                "value": "30 000 à 70 000 (≈ 50 000)",
-                "unit": "tr/min"
+                "label": "Bell speed (typical)",
+                "value": "30,000 to 70,000 (≈ 50,000)",
+                "unit": "rpm"
               },
               {
-                "label": "Distance de pulvérisation",
-                "value": "150 à 300",
+                "label": "Spray distance",
+                "value": "150 to 300",
                 "unit": "mm"
               },
               {
-                "label": "Débit de peinture",
-                "value": "jusqu'à 700",
+                "label": "Paint flow",
+                "value": "up to 700",
                 "unit": "ml/min"
               },
               {
-                "label": "Flux d'air descendant",
-                "value": "≈ 0,5",
+                "label": "Downdraft airflow",
+                "value": "≈ 0.5",
                 "unit": "m/s"
               },
               {
-                "label": "Température cabine hydrobase",
-                "value": "21 à 24",
+                "label": "Waterborne booth temperature",
+                "value": "21 to 24",
                 "unit": "°C"
               }
             ],
             "sources": [
               {
-                "label": "Dürr EcoBell3 : fiche technique",
+                "label": "Dürr EcoBell3: datasheet",
                 "url": "https://www.durr.com/fileadmin/durr.com/01_Products/02_Paint_Shop_Application_Technology/06_Paint_Application/01_EcoBell_Rotary_Atomizer/duerr-datasheet-ecobell3-en.pdf"
               }
             ]
@@ -1792,7 +1791,7 @@
             {
               "id": "paint.booth_temp",
               "tag": "TT-3201",
-              "label": "Température cabine",
+              "label": "Booth temperature",
               "type": "analog",
               "unit": "°C",
               "nominal": 23,
@@ -1805,8 +1804,8 @@
               "safety": false,
               "editable": true,
               "prio": 1,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 26, critique si ≥ 28",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 26, critical if ≥ 28",
               "modbus": {
                 "unit_id": 3,
                 "table": "input_registers",
@@ -1817,7 +1816,7 @@
             {
               "id": "paint.humidity",
               "tag": "XI-3202",
-              "label": "Humidité cabine",
+              "label": "Booth humidity",
               "type": "analog",
               "unit": "%",
               "nominal": 65,
@@ -1830,8 +1829,8 @@
               "safety": false,
               "editable": true,
               "prio": 1,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 72, critique si ≥ 78",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 72, critical if ≥ 78",
               "modbus": {
                 "unit_id": 3,
                 "table": "input_registers",
@@ -1842,7 +1841,7 @@
             {
               "id": "paint.defect_rate",
               "tag": "XI-3203",
-              "label": "Taux de défauts",
+              "label": "Defect rate",
               "type": "analog",
               "unit": "%",
               "nominal": 2,
@@ -1855,8 +1854,8 @@
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 5, critique si ≥ 8",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 5, critical if ≥ 8",
               "modbus": {
                 "unit_id": 3,
                 "table": "input_registers",
@@ -1867,7 +1866,7 @@
             {
               "id": "paint.hvac_setpoint",
               "tag": "XI-3204",
-              "label": "Consigne de ventilation",
+              "label": "Ventilation setpoint",
               "type": "analog",
               "unit": "%",
               "nominal": 70,
@@ -1877,7 +1876,7 @@
               "safety": false,
               "editable": true,
               "prio": 1,
-              "type_label": "mesure analogique",
+              "type_label": "analog measurement",
               "modbus": {
                 "unit_id": 3,
                 "table": "input_registers",
@@ -1888,7 +1887,7 @@
             {
               "id": "paint.downdraft",
               "tag": "FT-3205",
-              "label": "Vitesse d'air descendant",
+              "label": "Downdraft air speed",
               "type": "analog",
               "unit": "m/s",
               "nominal": 0.45,
@@ -1902,8 +1901,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≤ 0.35, critique si ≤ 0.28",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≤ 0.35, critical if ≤ 0.28",
               "modbus": {
                 "unit_id": 3,
                 "table": "input_registers",
@@ -1914,7 +1913,7 @@
             {
               "id": "paint.filter_dp",
               "tag": "QQI-3206",
-              "label": "Encrassement des filtres (perte de charge)",
+              "label": "Filter clogging (pressure drop)",
               "type": "analog",
               "unit": "Pa",
               "nominal": 120,
@@ -1927,8 +1926,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 220, critique si ≥ 300",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 220, critical if ≥ 300",
               "modbus": {
                 "unit_id": 3,
                 "table": "input_registers",
@@ -1939,7 +1938,7 @@
             {
               "id": "paint.fan_on",
               "tag": "YS-3207",
-              "label": "Ventilation en marche",
+              "label": "Ventilation running",
               "type": "tor",
               "normal": true,
               "severity": "critical",
@@ -1948,7 +1947,7 @@
               "signal": false,
               "editable": true,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 1",
               "modbus": {
                 "unit_id": 3,
@@ -1959,7 +1958,7 @@
             {
               "id": "paint.fire_alarm",
               "tag": "BS-3208",
-              "label": "Détection incendie",
+              "label": "Fire detection",
               "type": "tor",
               "normal": false,
               "severity": "critical",
@@ -1968,7 +1967,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 0",
               "modbus": {
                 "unit_id": 3,
@@ -1979,13 +1978,13 @@
             {
               "id": "paint.atomizer_on",
               "tag": "ZS-3209",
-              "label": "Bols de pulvérisation actifs",
+              "label": "Spray bells active",
               "type": "tor",
               "safety": false,
               "signal": true,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "modbus": {
                 "unit_id": 3,
                 "table": "discrete_inputs",
@@ -1997,24 +1996,24 @@
         {
           "id": "oven",
           "station": "paint",
-          "label": "Four de laque et vernis",
+          "label": "Basecoat and clearcoat oven",
           "equipment": {
-            "reference": "Four de cuisson laque et vernis à convection",
+            "reference": "Convection basecoat and clearcoat oven",
             "specs": [
               {
-                "label": "Cuisson laque / vernis",
-                "value": "≈ 140 (285 °F) pendant 20",
+                "label": "Basecoat / clearcoat curing",
+                "value": "≈ 140 (285 °F) for 20",
                 "unit": "°C / min"
               },
               {
-                "label": "Cuisson cataphorèse",
-                "value": "≈ 170 (340 °F) pendant 20",
+                "label": "E-coat curing",
+                "value": "≈ 170 (340 °F) for 20",
                 "unit": "°C / min"
               }
             ],
             "sources": [
               {
-                "label": "Brevet : four à convection automobile",
+                "label": "Patent: automotive convection oven",
                 "url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/8535054"
               }
             ]
@@ -2024,7 +2023,7 @@
             {
               "id": "paint.oven_temp",
               "tag": "TT-3301",
-              "label": "Température du four de laque et vernis",
+              "label": "Basecoat and clearcoat oven temperature",
               "type": "analog",
               "unit": "°C",
               "nominal": 140,
@@ -2037,8 +2036,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≤ 5, critique si ≤ 10",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≤ 5, critical if ≤ 10",
               "modbus": {
                 "unit_id": 3,
                 "table": "input_registers",
@@ -2049,7 +2048,7 @@
             {
               "id": "paint.conveyor_speed",
               "tag": "ST-3302",
-              "label": "Vitesse du convoyeur",
+              "label": "Conveyor speed",
               "type": "analog",
               "unit": "m/min",
               "nominal": 4.5,
@@ -2059,7 +2058,7 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
+              "type_label": "analog measurement",
               "modbus": {
                 "unit_id": 3,
                 "table": "input_registers",
@@ -2070,13 +2069,13 @@
             {
               "id": "paint.burner_on",
               "tag": "ZS-3303",
-              "label": "Brûleur en chauffe (régulation)",
+              "label": "Burner firing (control)",
               "type": "tor",
               "safety": false,
               "signal": true,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "modbus": {
                 "unit_id": 3,
                 "table": "discrete_inputs",
@@ -2088,13 +2087,13 @@
         {
           "id": "plc",
           "station": "paint",
-          "label": "Automate du poste",
+          "label": "Station PLC",
           "variable_count": 11,
           "variables": [
             {
               "id": "paint.load_pct",
               "tag": "XI-3401",
-              "label": "Charge (cadence visée / capacité nominale)",
+              "label": "Load (target rate / nominal capacity)",
               "type": "analog",
               "unit": "%",
               "resolution": 0.1,
@@ -2103,7 +2102,7 @@
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "mesure analogique",
+              "type_label": "analog measurement",
               "modbus": {
                 "unit_id": 3,
                 "table": "input_registers",
@@ -2114,7 +2113,7 @@
             {
               "id": "paint.health_pct",
               "tag": "XI-3402",
-              "label": "Santé machine",
+              "label": "Machine health",
               "type": "analog",
               "unit": "%",
               "nominal": 100,
@@ -2128,8 +2127,8 @@
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≤ 60, critique si ≤ 20",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≤ 60, critical if ≤ 20",
               "modbus": {
                 "unit_id": 3,
                 "table": "input_registers",
@@ -2140,7 +2139,7 @@
             {
               "id": "paint.scan_ms",
               "tag": "KI-3403",
-              "label": "Temps de cycle automate",
+              "label": "PLC scan time",
               "type": "analog",
               "unit": "ms",
               "nominal": 8,
@@ -2153,8 +2152,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 20, critique si ≥ 50",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 20, critical if ≥ 50",
               "modbus": {
                 "unit_id": 3,
                 "table": "input_registers",
@@ -2165,7 +2164,7 @@
             {
               "id": "paint.heartbeat",
               "tag": "XI-3404",
-              "label": "Battement de vie automate",
+              "label": "PLC heartbeat",
               "type": "analog",
               "unit": "-",
               "nominal": 0,
@@ -2174,7 +2173,7 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
+              "type_label": "analog measurement",
               "modbus": {
                 "unit_id": 3,
                 "table": "input_registers",
@@ -2185,26 +2184,26 @@
             {
               "id": "paint.plc_state",
               "tag": "YI-3405",
-              "label": "État automate",
+              "label": "PLC state",
               "type": "enum",
               "unit": "-",
               "nominal": "running",
               "values": {
-                "running": "marche",
-                "starved": "famine",
-                "blocked": "saturé",
-                "break": "pause",
-                "stopped": "arrêt",
-                "repair": "réparation",
+                "running": "running",
+                "starved": "starved",
+                "blocked": "blocked",
+                "break": "break",
+                "stopped": "stopped",
+                "repair": "repair",
                 "maintenance": "maintenance",
-                "breakdown": "casse",
-                "interlock": "verrouillage",
-                "safety": "sécurité"
+                "breakdown": "breakdown",
+                "interlock": "interlock",
+                "safety": "safety"
               },
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "état (liste de valeurs)",
+              "type_label": "state (list of values)",
               "modbus": {
                 "unit_id": 3,
                 "table": "holding_registers",
@@ -2215,20 +2214,20 @@
             {
               "id": "paint.andon",
               "tag": "XL-3406",
-              "label": "Colonne lumineuse (andon)",
+              "label": "Stack light (andon)",
               "type": "enum",
               "unit": "-",
               "nominal": "green",
               "values": {
-                "green": "vert",
+                "green": "green",
                 "orange": "orange",
-                "red": "rouge",
-                "blue": "bleu (pause)"
+                "red": "red",
+                "blue": "blue (break)"
               },
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "état (liste de valeurs)",
+              "type_label": "state (list of values)",
               "modbus": {
                 "unit_id": 3,
                 "table": "holding_registers",
@@ -2239,7 +2238,7 @@
             {
               "id": "paint.estop_ok",
               "tag": "HS-3407",
-              "label": "Arrêt d'urgence non déclenché",
+              "label": "Emergency stop not triggered",
               "type": "tor",
               "normal": true,
               "severity": "critical",
@@ -2247,7 +2246,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 1",
               "modbus": {
                 "unit_id": 3,
@@ -2258,7 +2257,7 @@
             {
               "id": "paint.guard_closed",
               "tag": "ZS-3408",
-              "label": "Barrières et portes fermées",
+              "label": "Guards and doors closed",
               "type": "tor",
               "normal": true,
               "severity": "critical",
@@ -2266,7 +2265,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 1",
               "modbus": {
                 "unit_id": 3,
@@ -2277,7 +2276,7 @@
             {
               "id": "paint.running",
               "tag": "YS-3409",
-              "label": "Poste en marche",
+              "label": "Station running",
               "type": "tor",
               "normal": true,
               "severity": "warning",
@@ -2285,7 +2284,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 1",
               "modbus": {
                 "unit_id": 3,
@@ -2296,7 +2295,7 @@
             {
               "id": "paint.fault",
               "tag": "XA-3410",
-              "label": "Défaut automate",
+              "label": "PLC fault",
               "type": "tor",
               "normal": false,
               "severity": "warning",
@@ -2304,7 +2303,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 0",
               "modbus": {
                 "unit_id": 3,
@@ -2315,13 +2314,13 @@
             {
               "id": "paint.run_cmd",
               "tag": "YC-3411",
-              "label": "Commande de marche (sortie automate)",
+              "label": "Run command (PLC output)",
               "type": "tor",
               "safety": false,
               "signal": true,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "modbus": {
                 "unit_id": 3,
                 "table": "discrete_inputs",
@@ -2335,16 +2334,16 @@
     {
       "id": "trim",
       "order": 4,
-      "name": "Habillage",
+      "name": "Trim",
       "capacity_vph": 62.0,
       "modbus_unit": 4,
       "machines": [
         {
           "id": "assembly",
           "station": "trim",
-          "label": "Postes d'assemblage (faisceaux, cockpit, vitrage)",
+          "label": "Assembly stations (harnesses, cockpit, glazing)",
           "equipment": {
-            "reference": "Postes d'assemblage manuels avec pick-to-light",
+            "reference": "Manual assembly stations with pick-to-light",
             "specs": [],
             "sources": []
           },
@@ -2353,7 +2352,7 @@
             {
               "id": "trim.pick_errors",
               "tag": "XI-4101",
-              "label": "Erreurs de prélèvement (pick-to-light)",
+              "label": "Picking errors (pick-to-light)",
               "type": "analog",
               "unit": "/h",
               "nominal": 1,
@@ -2365,8 +2364,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 4, critique si ≥ 8",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 4, critical if ≥ 8",
               "modbus": {
                 "unit_id": 4,
                 "table": "input_registers",
@@ -2377,7 +2376,7 @@
             {
               "id": "trim.staffing",
               "tag": "XI-4102",
-              "label": "Opérateurs présents / prévus",
+              "label": "Operators present / planned",
               "type": "analog",
               "unit": "%",
               "nominal": 99,
@@ -2390,8 +2389,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≤ 92, critique si ≤ 85",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≤ 92, critical if ≤ 85",
               "modbus": {
                 "unit_id": 4,
                 "table": "input_registers",
@@ -2402,16 +2401,16 @@
             {
               "id": "trim.screw_count",
               "tag": "QQI-4103",
-              "label": "Vissages réalisés (cumul)",
+              "label": "Screw runs completed (total)",
               "type": "analog",
-              "unit": "vissages",
+              "unit": "screw runs",
               "nominal": 845000,
               "deadband_pct": 2,
               "noise_pct": 1.0,
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
+              "type_label": "analog measurement",
               "modbus": {
                 "unit_id": 4,
                 "table": "input_registers",
@@ -2422,7 +2421,7 @@
             {
               "id": "trim.sequence",
               "tag": "XI-4104",
-              "label": "Ordre de passage des véhicules",
+              "label": "Vehicle sequence",
               "type": "enum",
               "unit": "-",
               "nominal": "plan",
@@ -2432,7 +2431,7 @@
               "safety": false,
               "editable": true,
               "prio": 1,
-              "type_label": "état (liste de valeurs)",
+              "type_label": "state (list of values)",
               "modbus": {
                 "unit_id": 4,
                 "table": "holding_registers",
@@ -2443,13 +2442,13 @@
             {
               "id": "trim.pick_light_on",
               "tag": "ZS-4105",
-              "label": "Voyant pick-to-light allumé",
+              "label": "Pick-to-light lamp on",
               "type": "tor",
               "safety": false,
               "signal": true,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "modbus": {
                 "unit_id": 4,
                 "table": "discrete_inputs",
@@ -2461,13 +2460,13 @@
         {
           "id": "seats",
           "station": "trim",
-          "label": "Approvisionnement sièges",
+          "label": "Seat supply",
           "equipment": {
-            "reference": "Approvisionnement des sièges en flux synchrone (JIS)",
+            "reference": "Just-in-sequence (JIS) seat supply",
             "specs": [],
             "sources": [
               {
-                "label": "Umbrex : flux synchrone (JIS)",
+                "label": "Umbrex: just-in-sequence (JIS)",
                 "url": "https://umbrex.com/resources/umbrex-explainers/automotive-mobility-explainers/jis-sequencing/"
               }
             ]
@@ -2477,7 +2476,7 @@
             {
               "id": "trim.seat_stock",
               "tag": "KI-4201",
-              "label": "Stock de sièges en bord de ligne",
+              "label": "Lineside seat stock",
               "type": "analog",
               "unit": "min",
               "nominal": 45,
@@ -2490,8 +2489,8 @@
               "safety": false,
               "editable": true,
               "prio": 1,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≤ 15, critique si ≤ 5",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≤ 15, critical if ≤ 5",
               "modbus": {
                 "unit_id": 4,
                 "table": "input_registers",
@@ -2502,7 +2501,7 @@
             {
               "id": "trim.delivery_delay",
               "tag": "KI-4202",
-              "label": "Retard de livraison des sièges",
+              "label": "Seat delivery delay",
               "type": "analog",
               "unit": "min",
               "nominal": 0,
@@ -2515,8 +2514,8 @@
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 10, critique si ≥ 25",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 10, critical if ≥ 25",
               "modbus": {
                 "unit_id": 4,
                 "table": "input_registers",
@@ -2529,39 +2528,39 @@
         {
           "id": "agv",
           "station": "trim",
-          "label": "AGV d'approvisionnement",
+          "label": "Supply AGV",
           "equipment": {
-            "reference": "AMR tracteur ABB Flexley Tug T702",
+            "reference": "ABB Flexley Tug T702 towing AMR",
             "specs": [
               {
-                "label": "Charge utile",
-                "value": "2 000",
+                "label": "Payload",
+                "value": "2,000",
                 "unit": "kg"
               },
               {
-                "label": "Capacité de traction",
-                "value": "1 600",
+                "label": "Towing capacity",
+                "value": "1,600",
                 "unit": "N"
               },
               {
-                "label": "Batterie",
+                "label": "Battery",
                 "value": "Li-ion 48 V / 40",
                 "unit": "Ah"
               },
               {
-                "label": "Vitesse",
-                "value": "0,01 à 1,5",
+                "label": "Speed",
+                "value": "0.01 to 1.5",
                 "unit": "m/s"
               },
               {
-                "label": "Précision de positionnement",
+                "label": "Positioning accuracy",
                 "value": "± 10",
                 "unit": "mm"
               }
             ],
             "sources": [
               {
-                "label": "ABB AMR T702 : fiche technique",
+                "label": "ABB AMR T702: datasheet",
                 "url": "https://new.abb.com/docs/librariesprovider89/default-document-library/abb_datasheet_amr-t702.pdf"
               }
             ]
@@ -2571,7 +2570,7 @@
             {
               "id": "trim.agv_battery",
               "tag": "XI-4301",
-              "label": "Batterie de l'AGV",
+              "label": "AGV battery",
               "type": "analog",
               "unit": "%",
               "nominal": 80,
@@ -2584,8 +2583,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≤ 30, critique si ≤ 15",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≤ 30, critical if ≤ 15",
               "modbus": {
                 "unit_id": 4,
                 "table": "input_registers",
@@ -2596,16 +2595,16 @@
             {
               "id": "trim.agv_trips",
               "tag": "QQI-4302",
-              "label": "Tournées AGV (cumul)",
+              "label": "AGV trips (total)",
               "type": "analog",
-              "unit": "tournées",
+              "unit": "trips",
               "nominal": 3120,
               "deadband_pct": 2,
               "noise_pct": 1.0,
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
+              "type_label": "analog measurement",
               "modbus": {
                 "unit_id": 4,
                 "table": "input_registers",
@@ -2616,7 +2615,7 @@
             {
               "id": "trim.agv_state",
               "tag": "XI-4303",
-              "label": "État de l'AGV d'approvisionnement",
+              "label": "Supply AGV state",
               "type": "enum",
               "unit": "-",
               "nominal": "running",
@@ -2624,16 +2623,16 @@
               "warn": "slow",
               "crit": "down",
               "values": {
-                "running": "en service",
-                "charging": "en charge",
-                "slow": "ralenti",
-                "down": "en panne"
+                "running": "in service",
+                "charging": "charging",
+                "slow": "slow",
+                "down": "down"
               },
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "état (liste de valeurs)",
-              "threshold_rule": "alerte si ≤ slow, critique si ≤ down",
+              "type_label": "state (list of values)",
+              "threshold_rule": "warning if ≤ slow, critical if ≤ down",
               "modbus": {
                 "unit_id": 4,
                 "table": "holding_registers",
@@ -2644,7 +2643,7 @@
             {
               "id": "trim.agv_obstacle",
               "tag": "ZS-4304",
-              "label": "Obstacle détecté par l'AGV",
+              "label": "Obstacle detected by AGV",
               "type": "tor",
               "normal": false,
               "severity": "warning",
@@ -2653,7 +2652,7 @@
               "signal": false,
               "editable": true,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 0",
               "modbus": {
                 "unit_id": 4,
@@ -2666,13 +2665,13 @@
         {
           "id": "plc",
           "station": "trim",
-          "label": "Automate du poste",
+          "label": "Station PLC",
           "variable_count": 11,
           "variables": [
             {
               "id": "trim.load_pct",
               "tag": "XI-4401",
-              "label": "Charge (cadence visée / capacité nominale)",
+              "label": "Load (target rate / nominal capacity)",
               "type": "analog",
               "unit": "%",
               "resolution": 0.1,
@@ -2681,7 +2680,7 @@
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "mesure analogique",
+              "type_label": "analog measurement",
               "modbus": {
                 "unit_id": 4,
                 "table": "input_registers",
@@ -2692,7 +2691,7 @@
             {
               "id": "trim.health_pct",
               "tag": "XI-4402",
-              "label": "Santé machine",
+              "label": "Machine health",
               "type": "analog",
               "unit": "%",
               "nominal": 100,
@@ -2706,8 +2705,8 @@
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≤ 60, critique si ≤ 20",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≤ 60, critical if ≤ 20",
               "modbus": {
                 "unit_id": 4,
                 "table": "input_registers",
@@ -2718,7 +2717,7 @@
             {
               "id": "trim.scan_ms",
               "tag": "KI-4403",
-              "label": "Temps de cycle automate",
+              "label": "PLC scan time",
               "type": "analog",
               "unit": "ms",
               "nominal": 8,
@@ -2731,8 +2730,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 20, critique si ≥ 50",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 20, critical if ≥ 50",
               "modbus": {
                 "unit_id": 4,
                 "table": "input_registers",
@@ -2743,7 +2742,7 @@
             {
               "id": "trim.heartbeat",
               "tag": "XI-4404",
-              "label": "Battement de vie automate",
+              "label": "PLC heartbeat",
               "type": "analog",
               "unit": "-",
               "nominal": 0,
@@ -2752,7 +2751,7 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
+              "type_label": "analog measurement",
               "modbus": {
                 "unit_id": 4,
                 "table": "input_registers",
@@ -2763,26 +2762,26 @@
             {
               "id": "trim.plc_state",
               "tag": "YI-4405",
-              "label": "État automate",
+              "label": "PLC state",
               "type": "enum",
               "unit": "-",
               "nominal": "running",
               "values": {
-                "running": "marche",
-                "starved": "famine",
-                "blocked": "saturé",
-                "break": "pause",
-                "stopped": "arrêt",
-                "repair": "réparation",
+                "running": "running",
+                "starved": "starved",
+                "blocked": "blocked",
+                "break": "break",
+                "stopped": "stopped",
+                "repair": "repair",
                 "maintenance": "maintenance",
-                "breakdown": "casse",
-                "interlock": "verrouillage",
-                "safety": "sécurité"
+                "breakdown": "breakdown",
+                "interlock": "interlock",
+                "safety": "safety"
               },
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "état (liste de valeurs)",
+              "type_label": "state (list of values)",
               "modbus": {
                 "unit_id": 4,
                 "table": "holding_registers",
@@ -2793,20 +2792,20 @@
             {
               "id": "trim.andon",
               "tag": "XL-4406",
-              "label": "Colonne lumineuse (andon)",
+              "label": "Stack light (andon)",
               "type": "enum",
               "unit": "-",
               "nominal": "green",
               "values": {
-                "green": "vert",
+                "green": "green",
                 "orange": "orange",
-                "red": "rouge",
-                "blue": "bleu (pause)"
+                "red": "red",
+                "blue": "blue (break)"
               },
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "état (liste de valeurs)",
+              "type_label": "state (list of values)",
               "modbus": {
                 "unit_id": 4,
                 "table": "holding_registers",
@@ -2817,7 +2816,7 @@
             {
               "id": "trim.estop_ok",
               "tag": "HS-4407",
-              "label": "Arrêt d'urgence non déclenché",
+              "label": "Emergency stop not triggered",
               "type": "tor",
               "normal": true,
               "severity": "critical",
@@ -2825,7 +2824,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 1",
               "modbus": {
                 "unit_id": 4,
@@ -2836,7 +2835,7 @@
             {
               "id": "trim.guard_closed",
               "tag": "ZS-4408",
-              "label": "Barrières et portes fermées",
+              "label": "Guards and doors closed",
               "type": "tor",
               "normal": true,
               "severity": "critical",
@@ -2844,7 +2843,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 1",
               "modbus": {
                 "unit_id": 4,
@@ -2855,7 +2854,7 @@
             {
               "id": "trim.running",
               "tag": "YS-4409",
-              "label": "Poste en marche",
+              "label": "Station running",
               "type": "tor",
               "normal": true,
               "severity": "warning",
@@ -2863,7 +2862,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 1",
               "modbus": {
                 "unit_id": 4,
@@ -2874,7 +2873,7 @@
             {
               "id": "trim.fault",
               "tag": "XA-4410",
-              "label": "Défaut automate",
+              "label": "PLC fault",
               "type": "tor",
               "normal": false,
               "severity": "warning",
@@ -2882,7 +2881,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 0",
               "modbus": {
                 "unit_id": 4,
@@ -2893,13 +2892,13 @@
             {
               "id": "trim.run_cmd",
               "tag": "YC-4411",
-              "label": "Commande de marche (sortie automate)",
+              "label": "Run command (PLC output)",
               "type": "tor",
               "safety": false,
               "signal": true,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "modbus": {
                 "unit_id": 4,
                 "table": "discrete_inputs",
@@ -2913,16 +2912,16 @@
     {
       "id": "marry",
       "order": 5,
-      "name": "Mariage châssis-moteur",
+      "name": "Marriage",
       "capacity_vph": 60.0,
       "modbus_unit": 5,
       "machines": [
         {
           "id": "carriers",
           "station": "marry",
-          "label": "AGV porteurs",
+          "label": "Carrier AGVs",
           "equipment": {
-            "reference": "AGV porteurs de caisses et de groupes motopropulseurs",
+            "reference": "AGVs carrying bodies and powertrains",
             "specs": [],
             "sources": []
           },
@@ -2931,7 +2930,7 @@
             {
               "id": "marry.agv_battery",
               "tag": "XI-5101",
-              "label": "Batterie des AGV porteurs",
+              "label": "Carrier AGV battery",
               "type": "analog",
               "unit": "%",
               "nominal": 75,
@@ -2944,8 +2943,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≤ 30, critique si ≤ 15",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≤ 30, critical if ≤ 15",
               "modbus": {
                 "unit_id": 5,
                 "table": "input_registers",
@@ -2956,7 +2955,7 @@
             {
               "id": "marry.body_in_position",
               "tag": "ZS-5102",
-              "label": "Caisse en position",
+              "label": "Body in position",
               "type": "tor",
               "normal": true,
               "severity": "warning",
@@ -2965,7 +2964,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 1",
               "modbus": {
                 "unit_id": 5,
@@ -2976,13 +2975,13 @@
             {
               "id": "marry.carrier_moving",
               "tag": "ZS-5103",
-              "label": "AGV porteur en déplacement",
+              "label": "Carrier AGV moving",
               "type": "tor",
               "safety": false,
               "signal": true,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "modbus": {
                 "unit_id": 5,
                 "table": "discrete_inputs",
@@ -2994,44 +2993,44 @@
         {
           "id": "lift",
           "station": "marry",
-          "label": "Élévateur hydraulique",
+          "label": "Hydraulic lift",
           "equipment": {
-            "reference": "Élévateur hydraulique de mariage, capteurs calibrés sur le banc hydraulique ZeMA (université de la Sarre)",
+            "reference": "Hydraulic marriage lift, sensors calibrated on the ZeMA hydraulic test rig (Saarland University)",
             "data": "zema_hydraulic",
             "specs": [
               {
-                "label": "Pression de service mesurée (PS1, moyenne de cycle)",
+                "label": "Measured operating pressure (PS1, cycle mean)",
                 "value": "≈ 161",
                 "unit": "bar"
               },
               {
-                "label": "Débit de pompe mesuré (FS1)",
-                "value": "≈ 6,7",
+                "label": "Measured pump flow (FS1)",
+                "value": "≈ 6.7",
                 "unit": "L/min"
               },
               {
-                "label": "Puissance moteur de pompe mesurée (EPS1)",
-                "value": "≈ 2,5",
+                "label": "Measured pump motor power (EPS1)",
+                "value": "≈ 2.5",
                 "unit": "kW"
               },
               {
-                "label": "Huile en régime sain (TS1)",
+                "label": "Oil in healthy operation (TS1)",
                 "value": "≈ 36",
                 "unit": "°C"
               },
               {
-                "label": "Cycle de charge enregistré",
+                "label": "Recorded load cycle",
                 "value": "60",
                 "unit": "s"
               },
               {
-                "label": "Acquisition d'origine",
-                "value": "pressions et puissance 100 Hz, débits 10 Hz, températures et vibration 1 Hz",
+                "label": "Original acquisition",
+                "value": "pressures and power 100 Hz, flows 10 Hz, temperatures and vibration 1 Hz",
                 "unit": null
               },
               {
-                "label": "Campagne réelle",
-                "value": "2 205 cycles, états de composants connus",
+                "label": "Real campaign",
+                "value": "2,205 cycles, known component states",
                 "unit": null
               }
             ],
@@ -3041,7 +3040,7 @@
                 "url": "https://archive.ics.uci.edu/dataset/447/condition+monitoring+of+hydraulic+systems"
               },
               {
-                "label": "Zenodo 1323611 (données brutes, CC BY 4.0)",
+                "label": "Zenodo 1323611 (raw data, CC BY 4.0)",
                 "url": "https://zenodo.org/records/1323611"
               },
               {
@@ -3054,12 +3053,12 @@
             "effect": "data",
             "dataset": "zema_hydraulic",
             "default_mode": "pump_leakage",
-            "label": "dégradation réelle rejouée (banc ZeMA)",
+            "label": "real degradation replayed (ZeMA rig)",
             "modes": {
-              "pump_leakage": "Fuite interne de la pompe",
-              "cooler": "Défaillance du refroidisseur",
-              "valve": "Usure de la valve de commande",
-              "accumulator": "Perte de pression de l'accumulateur"
+              "pump_leakage": "Internal pump leakage",
+              "cooler": "Cooler failure",
+              "valve": "Control valve wear",
+              "accumulator": "Accumulator pressure loss"
             }
           },
           "variable_count": 10,
@@ -3067,7 +3066,7 @@
             {
               "id": "marry.hydraulic",
               "tag": "PT-5201",
-              "label": "Pression hydraulique de l'élévateur",
+              "label": "Lift hydraulic pressure",
               "type": "analog",
               "unit": "bar",
               "nominal": 160,
@@ -3082,8 +3081,8 @@
               "editable": false,
               "prio": 2,
               "dataset": "zema_hydraulic",
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≤ 145, critique si ≤ 130",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≤ 145, critical if ≤ 130",
               "modbus": {
                 "unit_id": 5,
                 "table": "input_registers",
@@ -3094,7 +3093,7 @@
             {
               "id": "marry.lift_flow",
               "tag": "FT-5202",
-              "label": "Débit de la pompe hydraulique",
+              "label": "Hydraulic pump flow",
               "type": "analog",
               "unit": "L/min",
               "nominal": 6.7,
@@ -3108,8 +3107,8 @@
               "editable": false,
               "prio": 1,
               "dataset": "zema_hydraulic",
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≤ 6.6, critique si ≤ 6.48",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≤ 6.6, critical if ≤ 6.48",
               "modbus": {
                 "unit_id": 5,
                 "table": "input_registers",
@@ -3120,7 +3119,7 @@
             {
               "id": "marry.lift_pump_eff",
               "tag": "XI-5203",
-              "label": "Rendement de la pompe",
+              "label": "Pump efficiency",
               "type": "analog",
               "unit": "%",
               "nominal": 59.3,
@@ -3134,8 +3133,8 @@
               "editable": false,
               "prio": 1,
               "dataset": "zema_hydraulic",
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≤ 58.0, critique si ≤ 56.5",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≤ 58.0, critical if ≤ 56.5",
               "modbus": {
                 "unit_id": 5,
                 "table": "input_registers",
@@ -3146,7 +3145,7 @@
             {
               "id": "marry.lift_pump_power",
               "tag": "JT-5204",
-              "label": "Puissance du moteur de pompe",
+              "label": "Pump motor power",
               "type": "analog",
               "unit": "W",
               "nominal": 2535,
@@ -3161,8 +3160,8 @@
               "editable": false,
               "prio": 2,
               "dataset": "zema_hydraulic",
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 2560, critique si ≥ 2575",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 2560, critical if ≥ 2575",
               "modbus": {
                 "unit_id": 5,
                 "table": "input_registers",
@@ -3173,7 +3172,7 @@
             {
               "id": "marry.lift_oil_temp",
               "tag": "TT-5205",
-              "label": "Température d'huile hydraulique",
+              "label": "Hydraulic oil temperature",
               "type": "analog",
               "unit": "°C",
               "nominal": 36.3,
@@ -3187,8 +3186,8 @@
               "editable": false,
               "prio": 1,
               "dataset": "zema_hydraulic",
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 42, critique si ≥ 50",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 42, critical if ≥ 50",
               "modbus": {
                 "unit_id": 5,
                 "table": "input_registers",
@@ -3199,7 +3198,7 @@
             {
               "id": "marry.lift_cooling_eff",
               "tag": "XI-5206",
-              "label": "Efficacité du refroidisseur",
+              "label": "Cooler efficiency",
               "type": "analog",
               "unit": "%",
               "nominal": 47.6,
@@ -3213,8 +3212,8 @@
               "editable": false,
               "prio": 2,
               "dataset": "zema_hydraulic",
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≤ 35, critique si ≤ 22",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≤ 35, critical if ≤ 22",
               "modbus": {
                 "unit_id": 5,
                 "table": "input_registers",
@@ -3225,7 +3224,7 @@
             {
               "id": "marry.lift_vibration",
               "tag": "VT-5207",
-              "label": "Vibration de la pompe",
+              "label": "Pump vibration",
               "type": "analog",
               "unit": "mm/s",
               "nominal": 0.55,
@@ -3239,8 +3238,8 @@
               "editable": false,
               "prio": 2,
               "dataset": "zema_hydraulic",
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 0.6, critique si ≥ 0.64",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 0.6, critical if ≥ 0.64",
               "modbus": {
                 "unit_id": 5,
                 "table": "input_registers",
@@ -3251,7 +3250,7 @@
             {
               "id": "marry.align_dev",
               "tag": "ZT-5208",
-              "label": "Écart d'alignement",
+              "label": "Alignment deviation",
               "type": "analog",
               "unit": "mm",
               "nominal": 0.3,
@@ -3264,8 +3263,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 0.8, critique si ≥ 1.2",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 0.8, critical if ≥ 1.2",
               "modbus": {
                 "unit_id": 5,
                 "table": "input_registers",
@@ -3276,7 +3275,7 @@
             {
               "id": "marry.lift_cycles",
               "tag": "QQI-5209",
-              "label": "Cycles de l'élévateur (cumul)",
+              "label": "Lift cycles (total)",
               "type": "analog",
               "unit": "cycles",
               "nominal": 51200,
@@ -3285,7 +3284,7 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
+              "type_label": "analog measurement",
               "modbus": {
                 "unit_id": 5,
                 "table": "input_registers",
@@ -3296,13 +3295,13 @@
             {
               "id": "marry.lift_up",
               "tag": "ZS-5210",
-              "label": "Élévateur en position haute",
+              "label": "Lift in top position",
               "type": "tor",
               "safety": false,
               "signal": true,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "modbus": {
                 "unit_id": 5,
                 "table": "discrete_inputs",
@@ -3314,24 +3313,24 @@
         {
           "id": "screwdrivers",
           "station": "marry",
-          "label": "Visseuses",
+          "label": "Nutrunners",
           "equipment": {
-            "reference": "Visseuses électriques Atlas Copco Tensor (contrôle couple + angle)",
+            "reference": "Atlas Copco Tensor electric nutrunners (torque + angle control)",
             "specs": [
               {
-                "label": "Plage de couple (gamme STR)",
-                "value": "1 à 200",
+                "label": "Torque range (STR series)",
+                "value": "1 to 200",
                 "unit": "Nm"
               },
               {
-                "label": "Fixations châssis / berceau moteur",
-                "value": "115 à 300",
+                "label": "Chassis / engine cradle fasteners",
+                "value": "115 to 300",
                 "unit": "Nm"
               },
               {
-                "label": "Précision des visseuses DC",
-                "value": "± 2 à 20",
-                "unit": "% selon le modèle"
+                "label": "DC nutrunner accuracy",
+                "value": "± 2 to 20",
+                "unit": "% depending on model"
               }
             ],
             "sources": [
@@ -3340,7 +3339,7 @@
                 "url": "https://www.atlascopco.com/content/dam/atlas-copco/local-countries/united-states/documents/itba/Introducing%20Tensor%20STR31%20and%20STR61.pdf"
               },
               {
-                "label": "Atlas Copco : couple et angle",
+                "label": "Atlas Copco: torque and angle",
                 "url": "https://www.atlascopco.com/en-us/itba/expert-hub/articles/torque-and-angle"
               }
             ]
@@ -3350,7 +3349,7 @@
             {
               "id": "marry.cycle_time",
               "tag": "KI-5301",
-              "label": "Temps de cycle",
+              "label": "Cycle time",
               "type": "analog",
               "unit": "s",
               "nominal": 60,
@@ -3363,8 +3362,8 @@
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 66, critique si ≥ 75",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 66, critical if ≥ 75",
               "modbus": {
                 "unit_id": 5,
                 "table": "input_registers",
@@ -3375,7 +3374,7 @@
             {
               "id": "marry.torque_dev",
               "tag": "WIT-5302",
-              "label": "Écart de couple de serrage",
+              "label": "Tightening torque deviation",
               "type": "analog",
               "unit": "%",
               "nominal": 1,
@@ -3389,8 +3388,8 @@
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 5, critique si ≥ 10",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 5, critical if ≥ 10",
               "modbus": {
                 "unit_id": 5,
                 "table": "input_registers",
@@ -3401,16 +3400,16 @@
             {
               "id": "marry.screw_count",
               "tag": "QQI-5303",
-              "label": "Vissages réalisés (cumul)",
+              "label": "Screw runs completed (total)",
               "type": "analog",
-              "unit": "vissages",
+              "unit": "screw runs",
               "nominal": 409000,
               "deadband_pct": 2,
               "noise_pct": 1.0,
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
+              "type_label": "analog measurement",
               "modbus": {
                 "unit_id": 5,
                 "table": "input_registers",
@@ -3421,7 +3420,7 @@
             {
               "id": "marry.torque_ok",
               "tag": "XS-5304",
-              "label": "Serrage conforme",
+              "label": "Tightening OK",
               "type": "tor",
               "normal": true,
               "severity": "warning",
@@ -3430,7 +3429,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 1",
               "modbus": {
                 "unit_id": 5,
@@ -3443,9 +3442,9 @@
         {
           "id": "engines",
           "station": "marry",
-          "label": "Approvisionnement groupes motopropulseurs",
+          "label": "Powertrain supply",
           "equipment": {
-            "reference": "Approvisionnement des groupes motopropulseurs",
+            "reference": "Powertrain supply",
             "specs": [],
             "sources": []
           },
@@ -3454,7 +3453,7 @@
             {
               "id": "marry.engine_stock",
               "tag": "KI-5401",
-              "label": "Stock de groupes motopropulseurs",
+              "label": "Powertrain stock",
               "type": "analog",
               "unit": "min",
               "nominal": 60,
@@ -3467,8 +3466,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≤ 25, critique si ≤ 10",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≤ 25, critical if ≤ 10",
               "modbus": {
                 "unit_id": 5,
                 "table": "input_registers",
@@ -3481,13 +3480,13 @@
         {
           "id": "plc",
           "station": "marry",
-          "label": "Automate du poste",
+          "label": "Station PLC",
           "variable_count": 11,
           "variables": [
             {
               "id": "marry.load_pct",
               "tag": "XI-5501",
-              "label": "Charge (cadence visée / capacité nominale)",
+              "label": "Load (target rate / nominal capacity)",
               "type": "analog",
               "unit": "%",
               "resolution": 0.1,
@@ -3496,7 +3495,7 @@
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "mesure analogique",
+              "type_label": "analog measurement",
               "modbus": {
                 "unit_id": 5,
                 "table": "input_registers",
@@ -3507,7 +3506,7 @@
             {
               "id": "marry.health_pct",
               "tag": "XI-5502",
-              "label": "Santé machine",
+              "label": "Machine health",
               "type": "analog",
               "unit": "%",
               "nominal": 100,
@@ -3521,8 +3520,8 @@
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≤ 60, critique si ≤ 20",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≤ 60, critical if ≤ 20",
               "modbus": {
                 "unit_id": 5,
                 "table": "input_registers",
@@ -3533,7 +3532,7 @@
             {
               "id": "marry.scan_ms",
               "tag": "KI-5503",
-              "label": "Temps de cycle automate",
+              "label": "PLC scan time",
               "type": "analog",
               "unit": "ms",
               "nominal": 8,
@@ -3546,8 +3545,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 20, critique si ≥ 50",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 20, critical if ≥ 50",
               "modbus": {
                 "unit_id": 5,
                 "table": "input_registers",
@@ -3558,7 +3557,7 @@
             {
               "id": "marry.heartbeat",
               "tag": "XI-5504",
-              "label": "Battement de vie automate",
+              "label": "PLC heartbeat",
               "type": "analog",
               "unit": "-",
               "nominal": 0,
@@ -3567,7 +3566,7 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
+              "type_label": "analog measurement",
               "modbus": {
                 "unit_id": 5,
                 "table": "input_registers",
@@ -3578,26 +3577,26 @@
             {
               "id": "marry.plc_state",
               "tag": "YI-5505",
-              "label": "État automate",
+              "label": "PLC state",
               "type": "enum",
               "unit": "-",
               "nominal": "running",
               "values": {
-                "running": "marche",
-                "starved": "famine",
-                "blocked": "saturé",
-                "break": "pause",
-                "stopped": "arrêt",
-                "repair": "réparation",
+                "running": "running",
+                "starved": "starved",
+                "blocked": "blocked",
+                "break": "break",
+                "stopped": "stopped",
+                "repair": "repair",
                 "maintenance": "maintenance",
-                "breakdown": "casse",
-                "interlock": "verrouillage",
-                "safety": "sécurité"
+                "breakdown": "breakdown",
+                "interlock": "interlock",
+                "safety": "safety"
               },
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "état (liste de valeurs)",
+              "type_label": "state (list of values)",
               "modbus": {
                 "unit_id": 5,
                 "table": "holding_registers",
@@ -3608,20 +3607,20 @@
             {
               "id": "marry.andon",
               "tag": "XL-5506",
-              "label": "Colonne lumineuse (andon)",
+              "label": "Stack light (andon)",
               "type": "enum",
               "unit": "-",
               "nominal": "green",
               "values": {
-                "green": "vert",
+                "green": "green",
                 "orange": "orange",
-                "red": "rouge",
-                "blue": "bleu (pause)"
+                "red": "red",
+                "blue": "blue (break)"
               },
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "état (liste de valeurs)",
+              "type_label": "state (list of values)",
               "modbus": {
                 "unit_id": 5,
                 "table": "holding_registers",
@@ -3632,7 +3631,7 @@
             {
               "id": "marry.estop_ok",
               "tag": "HS-5507",
-              "label": "Arrêt d'urgence non déclenché",
+              "label": "Emergency stop not triggered",
               "type": "tor",
               "normal": true,
               "severity": "critical",
@@ -3640,7 +3639,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 1",
               "modbus": {
                 "unit_id": 5,
@@ -3651,7 +3650,7 @@
             {
               "id": "marry.guard_closed",
               "tag": "ZS-5508",
-              "label": "Barrières et portes fermées",
+              "label": "Guards and doors closed",
               "type": "tor",
               "normal": true,
               "severity": "critical",
@@ -3659,7 +3658,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 1",
               "modbus": {
                 "unit_id": 5,
@@ -3670,7 +3669,7 @@
             {
               "id": "marry.running",
               "tag": "YS-5509",
-              "label": "Poste en marche",
+              "label": "Station running",
               "type": "tor",
               "normal": true,
               "severity": "warning",
@@ -3678,7 +3677,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 1",
               "modbus": {
                 "unit_id": 5,
@@ -3689,7 +3688,7 @@
             {
               "id": "marry.fault",
               "tag": "XA-5510",
-              "label": "Défaut automate",
+              "label": "PLC fault",
               "type": "tor",
               "normal": false,
               "severity": "warning",
@@ -3697,7 +3696,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 0",
               "modbus": {
                 "unit_id": 5,
@@ -3708,13 +3707,13 @@
             {
               "id": "marry.run_cmd",
               "tag": "YC-5511",
-              "label": "Commande de marche (sortie automate)",
+              "label": "Run command (PLC output)",
               "type": "tor",
               "safety": false,
               "signal": true,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "modbus": {
                 "unit_id": 5,
                 "table": "discrete_inputs",
@@ -3728,20 +3727,20 @@
     {
       "id": "qc",
       "order": 6,
-      "name": "Contrôle qualité",
+      "name": "Quality control",
       "capacity_vph": 66.0,
       "modbus_unit": 6,
       "machines": [
         {
           "id": "geometry",
           "station": "qc",
-          "label": "Contrôle géométrique",
+          "label": "Geometry inspection",
           "equipment": {
-            "reference": "Mesure optique en ligne jeu et affleurement (type ZEISS AIMax / Hexagon CALIPRI)",
+            "reference": "Inline optical gap and flush measurement (ZEISS AIMax / Hexagon CALIPRI type)",
             "specs": [
               {
-                "label": "Tolérance typique jeu et affleurement",
-                "value": "± 0,5 (± 0,6 à 0,8 selon zone)",
+                "label": "Typical gap and flush tolerance",
+                "value": "± 0.5 (± 0.6 to 0.8 depending on area)",
                 "unit": "mm"
               }
             ],
@@ -3761,7 +3760,7 @@
             {
               "id": "qc.geometry_dev",
               "tag": "ZT-6101",
-              "label": "Écart jeu et affleurement (max vs consigne)",
+              "label": "Gap and flush deviation (max vs target)",
               "type": "analog",
               "unit": "mm",
               "nominal": 0.25,
@@ -3774,8 +3773,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 0.5, critique si ≥ 0.8",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 0.5, critical if ≥ 0.8",
               "modbus": {
                 "unit_id": 6,
                 "table": "input_registers",
@@ -3788,23 +3787,23 @@
         {
           "id": "rollers",
           "station": "qc",
-          "label": "Banc à rouleaux",
+          "label": "Roller test bench",
           "equipment": {
-            "reference": "Banc à rouleaux de fin de ligne (type Burke Porter / ROFA)",
+            "reference": "End-of-line roller test bench (Burke Porter / ROFA type)",
             "specs": [
               {
-                "label": "Test de freinage basse vitesse",
+                "label": "Low-speed brake test",
                 "value": "≤ 10",
                 "unit": "km/h"
               },
               {
-                "label": "Banc dynamique",
-                "value": "jusqu'à 200",
+                "label": "Dynamic test bench",
+                "value": "up to 200",
                 "unit": "km/h"
               },
               {
-                "label": "Charge par essieu / effort de freinage mesuré",
-                "value": "3 000 / 6 000",
+                "label": "Axle load / measured braking force",
+                "value": "3,000 / 6,000",
                 "unit": "kg / N"
               }
             ],
@@ -3815,7 +3814,7 @@
             {
               "id": "qc.roller_fail",
               "tag": "XI-6201",
-              "label": "Échecs au banc à rouleaux",
+              "label": "Roller bench failures",
               "type": "analog",
               "unit": "%",
               "nominal": 0.5,
@@ -3828,8 +3827,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 1.5, critique si ≥ 3",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 1.5, critical if ≥ 3",
               "modbus": {
                 "unit_id": 6,
                 "table": "input_registers",
@@ -3840,7 +3839,7 @@
             {
               "id": "qc.roller_speed",
               "tag": "ST-6202",
-              "label": "Vitesse simulée au banc",
+              "label": "Simulated bench speed",
               "type": "analog",
               "unit": "km/h",
               "nominal": 60,
@@ -3850,7 +3849,7 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
+              "type_label": "analog measurement",
               "modbus": {
                 "unit_id": 6,
                 "table": "input_registers",
@@ -3861,13 +3860,13 @@
             {
               "id": "qc.roller_running",
               "tag": "ZS-6203",
-              "label": "Banc à rouleaux en rotation",
+              "label": "Roller bench spinning",
               "type": "tor",
               "safety": false,
               "signal": true,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "modbus": {
                 "unit_id": 6,
                 "table": "discrete_inputs",
@@ -3879,9 +3878,9 @@
         {
           "id": "leak",
           "station": "qc",
-          "label": "Test d'étanchéité",
+          "label": "Leak test",
           "equipment": {
-            "reference": "Cabine de test d'étanchéité par aspersion",
+            "reference": "Spray water leak test booth",
             "specs": [],
             "sources": []
           },
@@ -3890,7 +3889,7 @@
             {
               "id": "qc.leak_fail",
               "tag": "XI-6301",
-              "label": "Échecs au test d'étanchéité",
+              "label": "Leak test failures",
               "type": "analog",
               "unit": "%",
               "nominal": 0.8,
@@ -3903,8 +3902,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 2, critique si ≥ 4",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 2, critical if ≥ 4",
               "modbus": {
                 "unit_id": 6,
                 "table": "input_registers",
@@ -3915,7 +3914,7 @@
             {
               "id": "qc.leak_test_ok",
               "tag": "XS-6302",
-              "label": "Dernier test d'étanchéité conforme",
+              "label": "Last leak test passed",
               "type": "tor",
               "normal": true,
               "severity": "warning",
@@ -3924,7 +3923,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 1",
               "modbus": {
                 "unit_id": 6,
@@ -3935,13 +3934,13 @@
             {
               "id": "qc.spray_on",
               "tag": "ZS-6303",
-              "label": "Rampe d'aspersion active",
+              "label": "Spray ramp active",
               "type": "tor",
               "safety": false,
               "signal": true,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "modbus": {
                 "unit_id": 6,
                 "table": "discrete_inputs",
@@ -3953,9 +3952,9 @@
         {
           "id": "rework",
           "station": "qc",
-          "label": "Retouches",
+          "label": "Rework",
           "equipment": {
-            "reference": "Zone de retouches",
+            "reference": "Rework area",
             "specs": [],
             "sources": []
           },
@@ -3964,7 +3963,7 @@
             {
               "id": "qc.first_pass",
               "tag": "XI-6401",
-              "label": "Taux de conformité au premier passage",
+              "label": "First pass yield",
               "type": "analog",
               "unit": "%",
               "nominal": 96,
@@ -3977,8 +3976,8 @@
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≤ 92, critique si ≤ 88",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≤ 92, critical if ≤ 88",
               "modbus": {
                 "unit_id": 6,
                 "table": "input_registers",
@@ -3989,9 +3988,9 @@
             {
               "id": "qc.rework_queue",
               "tag": "XI-6402",
-              "label": "File de retouches",
+              "label": "Rework queue",
               "type": "analog",
-              "unit": "véh",
+              "unit": "veh",
               "nominal": 4,
               "direction": "above",
               "warn": 10,
@@ -4001,8 +4000,8 @@
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 10, critique si ≥ 20",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 10, critical if ≥ 20",
               "modbus": {
                 "unit_id": 6,
                 "table": "input_registers",
@@ -4013,18 +4012,18 @@
             {
               "id": "qc.inspection_level",
               "tag": "XI-6403",
-              "label": "Niveau de contrôle",
+              "label": "Inspection level",
               "type": "enum",
               "unit": "-",
               "nominal": "normal",
               "values": {
                 "normal": "normal",
-                "reinforced": "renforcé"
+                "reinforced": "reinforced"
               },
               "safety": false,
               "editable": true,
               "prio": 1,
-              "type_label": "état (liste de valeurs)",
+              "type_label": "state (list of values)",
               "modbus": {
                 "unit_id": 6,
                 "table": "holding_registers",
@@ -4037,13 +4036,13 @@
         {
           "id": "plc",
           "station": "qc",
-          "label": "Automate du poste",
+          "label": "Station PLC",
           "variable_count": 11,
           "variables": [
             {
               "id": "qc.load_pct",
               "tag": "XI-6501",
-              "label": "Charge (cadence visée / capacité nominale)",
+              "label": "Load (target rate / nominal capacity)",
               "type": "analog",
               "unit": "%",
               "resolution": 0.1,
@@ -4052,7 +4051,7 @@
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "mesure analogique",
+              "type_label": "analog measurement",
               "modbus": {
                 "unit_id": 6,
                 "table": "input_registers",
@@ -4063,7 +4062,7 @@
             {
               "id": "qc.health_pct",
               "tag": "XI-6502",
-              "label": "Santé machine",
+              "label": "Machine health",
               "type": "analog",
               "unit": "%",
               "nominal": 100,
@@ -4077,8 +4076,8 @@
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≤ 60, critique si ≤ 20",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≤ 60, critical if ≤ 20",
               "modbus": {
                 "unit_id": 6,
                 "table": "input_registers",
@@ -4089,7 +4088,7 @@
             {
               "id": "qc.scan_ms",
               "tag": "KI-6503",
-              "label": "Temps de cycle automate",
+              "label": "PLC scan time",
               "type": "analog",
               "unit": "ms",
               "nominal": 8,
@@ -4102,8 +4101,8 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
-              "threshold_rule": "alerte si ≥ 20, critique si ≥ 50",
+              "type_label": "analog measurement",
+              "threshold_rule": "warning if ≥ 20, critical if ≥ 50",
               "modbus": {
                 "unit_id": 6,
                 "table": "input_registers",
@@ -4114,7 +4113,7 @@
             {
               "id": "qc.heartbeat",
               "tag": "XI-6504",
-              "label": "Battement de vie automate",
+              "label": "PLC heartbeat",
               "type": "analog",
               "unit": "-",
               "nominal": 0,
@@ -4123,7 +4122,7 @@
               "safety": false,
               "editable": false,
               "prio": 2,
-              "type_label": "mesure analogique",
+              "type_label": "analog measurement",
               "modbus": {
                 "unit_id": 6,
                 "table": "input_registers",
@@ -4134,26 +4133,26 @@
             {
               "id": "qc.plc_state",
               "tag": "YI-6505",
-              "label": "État automate",
+              "label": "PLC state",
               "type": "enum",
               "unit": "-",
               "nominal": "running",
               "values": {
-                "running": "marche",
-                "starved": "famine",
-                "blocked": "saturé",
-                "break": "pause",
-                "stopped": "arrêt",
-                "repair": "réparation",
+                "running": "running",
+                "starved": "starved",
+                "blocked": "blocked",
+                "break": "break",
+                "stopped": "stopped",
+                "repair": "repair",
                 "maintenance": "maintenance",
-                "breakdown": "casse",
-                "interlock": "verrouillage",
-                "safety": "sécurité"
+                "breakdown": "breakdown",
+                "interlock": "interlock",
+                "safety": "safety"
               },
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "état (liste de valeurs)",
+              "type_label": "state (list of values)",
               "modbus": {
                 "unit_id": 6,
                 "table": "holding_registers",
@@ -4164,20 +4163,20 @@
             {
               "id": "qc.andon",
               "tag": "XL-6506",
-              "label": "Colonne lumineuse (andon)",
+              "label": "Stack light (andon)",
               "type": "enum",
               "unit": "-",
               "nominal": "green",
               "values": {
-                "green": "vert",
+                "green": "green",
                 "orange": "orange",
-                "red": "rouge",
-                "blue": "bleu (pause)"
+                "red": "red",
+                "blue": "blue (break)"
               },
               "safety": false,
               "editable": false,
               "prio": 1,
-              "type_label": "état (liste de valeurs)",
+              "type_label": "state (list of values)",
               "modbus": {
                 "unit_id": 6,
                 "table": "holding_registers",
@@ -4188,7 +4187,7 @@
             {
               "id": "qc.estop_ok",
               "tag": "HS-6507",
-              "label": "Arrêt d'urgence non déclenché",
+              "label": "Emergency stop not triggered",
               "type": "tor",
               "normal": true,
               "severity": "critical",
@@ -4196,7 +4195,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 1",
               "modbus": {
                 "unit_id": 6,
@@ -4207,7 +4206,7 @@
             {
               "id": "qc.guard_closed",
               "tag": "ZS-6508",
-              "label": "Barrières et portes fermées",
+              "label": "Guards and doors closed",
               "type": "tor",
               "normal": true,
               "severity": "critical",
@@ -4215,7 +4214,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 1",
               "modbus": {
                 "unit_id": 6,
@@ -4226,7 +4225,7 @@
             {
               "id": "qc.running",
               "tag": "YS-6509",
-              "label": "Poste en marche",
+              "label": "Station running",
               "type": "tor",
               "normal": true,
               "severity": "warning",
@@ -4234,7 +4233,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 1",
               "modbus": {
                 "unit_id": 6,
@@ -4245,7 +4244,7 @@
             {
               "id": "qc.fault",
               "tag": "XA-6510",
-              "label": "Défaut automate",
+              "label": "PLC fault",
               "type": "tor",
               "normal": false,
               "severity": "warning",
@@ -4253,7 +4252,7 @@
               "signal": false,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "threshold_rule": "normal = 0",
               "modbus": {
                 "unit_id": 6,
@@ -4264,13 +4263,13 @@
             {
               "id": "qc.run_cmd",
               "tag": "YC-6511",
-              "label": "Commande de marche (sortie automate)",
+              "label": "Run command (PLC output)",
               "type": "tor",
               "safety": false,
               "signal": true,
               "editable": false,
               "prio": 1,
-              "type_label": "tout ou rien",
+              "type_label": "digital (on/off)",
               "modbus": {
                 "unit_id": 6,
                 "table": "discrete_inputs",

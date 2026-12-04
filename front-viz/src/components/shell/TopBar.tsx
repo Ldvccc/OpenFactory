@@ -30,7 +30,7 @@ export default function TopBar() {
   const results = q ? ALL_NAV.filter((n) => `${n.label} ${n.hint}`.toLowerCase().includes(q)) : [];
   const current = ALL_NAV.find((n) => !n.external && pathname.startsWith(n.href.split("#")[0]));
   const c = state?.clock;
-  const status = c?.onBreak ? "pause équipe" : c?.paused ? (c.pauseReason === "auto" ? "agent en analyse" : "en pause") : "en marche";
+  const status = c?.onBreak ? "shift break" : c?.paused ? (c.pauseReason === "auto" ? "agent analysing" : "paused") : "running";
 
   const go = (href: string, external?: boolean) => {
     setQuery("");
@@ -64,8 +64,8 @@ export default function TopBar() {
               setOpen(true);
             }}
             onBlur={() => setTimeout(() => setOpen(false), 120)}
-            placeholder="Rechercher une page, un outil…"
-            aria-label="Rechercher"
+            placeholder="Search a page or a tool…"
+            aria-label="Search"
             className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-muted"
           />
           <kbd className="border border-line px-1.5 font-mono text-[10px] text-muted">⌘K</kbd>

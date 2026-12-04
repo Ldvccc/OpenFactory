@@ -8,7 +8,7 @@ const silkscreen = Silkscreen({ variable: "--font-silkscreen", subsets: ["latin"
 
 export const metadata: Metadata = {
   title: "OpenFactory · Web app",
-  description: "Jumeau numérique de l'usine et agents OpenClaw : dashboard, console, supervision, agents et alertes.",
+  description: "Digital twin of the plant and OpenClaw agents: dashboard, supervision, alarms, console, planning and agents.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
