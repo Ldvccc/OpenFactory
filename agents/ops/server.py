@@ -376,7 +376,9 @@ async def evaluate(incident_id: str, save: bool = False):
         raise HTTPException(502, f"jumeau injoignable : {e}") from e
     tasks = rows("SELECT incident_id FROM tasks")
     result = score_incident(events, tasks, incident_id)
-    if save:
+    if (
+        save and result["checks"]
+    ):  # never store a score for an incident that no longer exists
         write(
             "INSERT INTO scores (incident_id, score, data, created_at) VALUES (?, ?, ?, ?)",
             (

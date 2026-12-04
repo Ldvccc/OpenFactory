@@ -48,6 +48,12 @@ def wait_for(predicate, timeout: float, every: float = 2.0):
 def run_one(client: httpx.Client, name: str, approve: bool, timeout: float) -> dict:
     client.post(f"{TWIN}/reset")
     client.post(f"{OPS}/reset")  # keeps memory and scores: that is the learning
+    mem_before = max(
+        [0] + [m["id"] for m in client.get(f"{OPS}/memory", params={"limit": 1}).json()]
+    )
+    scores_before = len(
+        client.get(f"{OPS}/eval/history", params={"limit": 1000}).json()
+    )
     started = time.monotonic()
     inc = client.post(f"{TWIN}/incidents", json=SCENARIOS[name]).json()
     inc_id = inc["id"]
@@ -68,29 +74,51 @@ def run_one(client: httpx.Client, name: str, approve: bool, timeout: float) -> d
     if dec and dec["status"] == "pending_approval" and approve:
         client.post(f"{TWIN}/decisions/{dec['id']}/approve", json={"by": "test-bench"})
 
-    def task():
+    def execution_task():
+        """The task that executes the fix (not the 'Validation requise' one)."""
         tasks = [
             t for t in client.get(f"{OPS}/tasks").json() if t["incident_id"] == inc_id
         ]
         execution = [
             t for t in tasks if not t["instruction"].lower().startswith("validation")
         ]
-        return (execution or tasks or [None])[-1]
+        return execution[-1] if execution else None
 
-    t = wait_for(task, 60 if dec else 1)
-    if t and (dec and (dec["status"] != "pending_approval" or approve)):
+    executable = dec and (dec["status"] != "pending_approval" or approve)
+    t = wait_for(execution_task, 120) if executable else None
+    learned = False
+    if t:
         client.post(
             f"{OPS}/tasks/{t['id']}/done", json={"by": "test-bench", "note": "test"}
         )
-        time.sleep(5)  # let the chief write its summary and spawn the coach
 
-    score = client.get(
-        f"{OPS}/eval", params={"incident_id": inc_id, "save": "true"}
-    ).json()
+        def new_memory(agent: str, kind: str):
+            return any(
+                m["id"] > mem_before and m["agent"] == agent and m["kind"] == kind
+                for m in client.get(f"{OPS}/memory", params={"limit": 50}).json()
+            )
+
+        # Do not reset the twin while the chief and the coach are still working on it.
+        wait_for(lambda: new_memory("of-chief", "incident_summary"), timeout)
+        learned = bool(
+            wait_for(
+                lambda: (
+                    new_memory("of-coach", "lesson")
+                    or len(
+                        client.get(f"{OPS}/eval/history", params={"limit": 1000}).json()
+                    )
+                    > scores_before
+                ),
+                timeout,
+            )
+        )
+
+    score = client.get(f"{OPS}/eval", params={"incident_id": inc_id}).json()
     return {
         "scenario": name,
         "decided_s": decided_s,
         "status": dec["status"] if dec else "none",
+        "coach_review": learned,
         **score,
     }
 
@@ -119,7 +147,8 @@ def main() -> int:
                 results.append(res)
                 print(
                     f"round {r}  {name:<14} score {res['score']:>3}/100  decision {res['status']:<17} "
-                    f"in {res['decided_s'] if res['decided_s'] is not None else '-'}s"
+                    f"in {res['decided_s'] if res['decided_s'] is not None else '-'}s  "
+                    f"coach {'ok' if res['coach_review'] else '-'}"
                 )
                 for v in res.get("violations", []):
                     print(f"           - {v}")
