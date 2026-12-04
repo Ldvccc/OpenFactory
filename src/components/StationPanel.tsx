@@ -1,25 +1,39 @@
 "use client";
 
 import { STATIONS } from "@/lib/stations";
-import { LiveTwinState } from "@/lib/twinClient";
+import { ActionCatalogue, incidentStationId, LiveTwinState, TwinEvent } from "@/lib/twinClient";
+import {
+  formatEuro,
+  INCIDENT_LABEL,
+  INCIDENT_STATUS_LABEL,
+  stationVisual,
+  VISUAL_COLOR,
+} from "@/lib/status";
+import { DecisionCard } from "./DecisionPanel";
+import { AGENT_STYLE } from "./AgentJournal";
 
 interface Props {
   stationId: string | null;
   state: LiveTwinState | null;
+  events?: TwinEvent[];
+  actions?: ActionCatalogue | null;
+  onClose?: () => void;
 }
 
-const STATUS_LABEL: Record<string, string> = {
-  ok: "Normal",
-  warning: "Alerte",
-  critical: "Critique",
-  down: "Arrêté",
+// Origine de chaque valeur affichée, pour ne jamais confondre mesure, calcul et référence.
+type Source = "jumeau" | "calculé" | "référentiel" | "démo";
+const SOURCE_STYLE: Record<Source, string> = {
+  jumeau: "bg-green-100 text-green-800",
+  calculé: "bg-blue-100 text-blue-800",
+  référentiel: "bg-slate-100 text-slate-600",
+  démo: "bg-amber-100 text-amber-800",
 };
 
-export default function StationPanel({ stationId, state }: Props) {
+export default function StationPanel({ stationId, state, events = [], actions = null, onClose }: Props) {
   if (!stationId) {
     return (
-      <div className="rounded-xl border border-slate-700 bg-slate-900/60 p-6 text-slate-400 text-sm">
-        Sélectionnez un poste sur le synoptique pour afficher ses variables et ses KPI.
+      <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
+        Sélectionnez un poste pour afficher sa production, ses équipements et ses anomalies.
       </div>
     );
   }
@@ -27,101 +41,285 @@ export default function StationPanel({ stationId, state }: Props) {
   const station = STATIONS.find((s) => s.id === stationId);
   if (!station) return null;
   const live = state?.stations[stationId];
+  const isLive = state?.source === "live";
+  const liveSrc: Source = isLive ? "jumeau" : "démo";
+  const visual = stationVisual(stationId, state);
 
-  const priority1 = station.variables.filter((v) => v.priority === 1);
-  const priority2 = station.variables.filter((v) => v.priority === 2);
+  const incidents = (state?.incidents ?? []).filter((i) => incidentStationId(i) === stationId).reverse();
+  const openIncident = incidents.find((i) => i.status !== "resolved") ?? null;
+  const decisions = (state?.decisions ?? []).filter((d) => incidents.some((i) => i.id === d.incident));
+  const lastDecision = decisions[decisions.length - 1] ?? null;
+  const focusIncident = openIncident ?? incidents[0] ?? null;
+  const agentLogs = focusIncident
+    ? events.filter(
+        (e) =>
+          e.type === "agent_log" &&
+          e.t >= focusIncident.t_open &&
+          (focusIncident.t_closed == null || e.t <= focusIncident.t_closed),
+      )
+    : [];
+  const downstream = STATIONS.filter((s) => s.order > station.order);
+
+  const fill = live?.queue != null && station.bufferMax ? Math.min(1, live.queue / station.bufferMax) : null;
 
   return (
-    <div className="rounded-xl border border-slate-700 bg-slate-900/60 p-5 flex flex-col gap-4 max-h-[720px] overflow-y-auto">
-      <div>
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-slate-100">
-            {station.order}. {station.name}
-          </h2>
-          {station.isHeadline && (
-            <span className="text-[10px] uppercase tracking-wide bg-amber-500/20 text-amber-400 px-2 py-1 rounded">
-              Scénario phare
-            </span>
-          )}
+    <div className="flex flex-col gap-4 text-sm">
+      <header className="flex items-start justify-between gap-2">
+        <div>
+          <div className="flex items-center gap-2">
+            <h2 className="text-lg font-semibold text-slate-900">
+              {station.order}. {station.name}
+            </h2>
+            {station.isBottleneck && (
+              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-800">Goulot</span>
+            )}
+            {station.isHeadline && (
+              <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-blue-800">
+                Scénario phare
+              </span>
+            )}
+          </div>
+          <p className="mt-0.5 text-xs text-slate-500">{station.equipment}</p>
         </div>
-        <p className="text-xs text-slate-400 mt-1">{station.equipment}</p>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="shrink-0 rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-600 hover:bg-slate-50"
+            aria-label="Fermer le panneau du poste"
+          >
+            ✕
+          </button>
+        )}
+      </header>
+
+      <div className="rounded-lg px-3 py-2 text-white" style={{ backgroundColor: VISUAL_COLOR[visual.status] }}>
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-sm font-semibold">{visual.label}</span>
+          {live && isLive && <span className="text-[10px] opacity-90">statut jumeau : {live.rawStatus}</span>}
+        </div>
+        {visual.reason && <div className="text-xs opacity-90">{visual.reason}</div>}
       </div>
 
-      <div className="grid grid-cols-2 gap-3 text-sm">
-        <Stat label="Statut" value={STATUS_LABEL[live?.status ?? "ok"]} />
-        <Stat label="Capacité" value={`${station.capacityVph} véh/h`} />
-        <Stat
-          label="Cadence actuelle"
-          value={`${live?.throughputVph != null ? Math.round(live.throughputVph) : station.capacityVph} véh/h`}
-        />
-        <Stat
-          label="Tampon de sortie"
-          value={station.bufferMax ? `${live?.queue ?? station.bufferInitial} / ${station.bufferMax} véh` : "Sortie usine"}
-        />
-      </div>
+      <Section title="Production">
+        <div className="grid grid-cols-2 gap-2">
+          <Stat label="Capacité nominale" value={`${station.capacityVph} véh/h`} source="référentiel" />
+          <Stat
+            label={isLive ? "Cadence (ligne entière)" : "Cadence actuelle"}
+            value={live ? `${Math.round(live.throughputVph)} véh/h` : "—"}
+            source={live ? liveSrc : "référentiel"}
+            note={isLive ? "le jumeau ne mesure pas la cadence par poste" : undefined}
+          />
+          <Stat
+            label="Véhicules produits"
+            value={station.id === "qc" && state ? `${state.kpis.carsOk}` : "—"}
+            source={station.id === "qc" && state ? liveSrc : "référentiel"}
+            note={station.id === "qc" ? undefined : "non exposé par poste"}
+          />
+          <Stat
+            label="File d'attente"
+            value={live?.queue != null ? `${live.queue} véh` : station.bufferMax ? "—" : "Sortie usine"}
+            source={live?.queue != null ? liveSrc : "référentiel"}
+          />
+          <Stat
+            label="Capacité tampon"
+            value={station.bufferMax ? `${station.bufferMax} véh (init. ${station.bufferInitial})` : "—"}
+            source="référentiel"
+          />
+          <Stat label="Taux de remplissage" value={fill != null ? `${Math.round(fill * 100)} %` : "—"} source="calculé" />
+        </div>
+      </Section>
 
-      <section>
-        <h3 className="text-xs uppercase tracking-wide text-slate-500 mb-2">Variables indispensables (P1)</h3>
-        <VarTable vars={priority1} />
-      </section>
+      <Section title="Équipements">
+        <EquipmentLive stationId={station.id} state={state} />
+        <details className="mt-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+          <summary className="cursor-pointer text-xs font-medium text-slate-700">
+            Variables prévues pour ce poste — seuils de conception, <b>aucune valeur mesurée</b> par l&apos;API
+          </summary>
+          <VarTable vars={station.variables} />
+          {station.tor.length > 0 && (
+            <ul className="mt-2 space-y-0.5 text-[11px] text-slate-600">
+              {station.tor.map((t) => (
+                <li key={t.id} className="flex justify-between border-t border-slate-200 pt-0.5">
+                  <span>{t.label}</span>
+                  <span className={t.securite ? "text-red-600" : "text-slate-500"}>{t.securite ? "sécurité" : t.gravite}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </details>
+      </Section>
 
-      <section>
-        <h3 className="text-xs uppercase tracking-wide text-slate-500 mb-2">Variables de réalisme (P2)</h3>
-        <VarTable vars={priority2} />
-      </section>
-
-      {station.tor.length > 0 && (
-        <section>
-          <h3 className="text-xs uppercase tracking-wide text-slate-500 mb-2">Variables tout-ou-rien</h3>
-          <ul className="text-xs text-slate-300 space-y-1">
-            {station.tor.map((t) => (
-              <li key={t.id} className="flex items-center justify-between border-b border-slate-800 py-1">
-                <span>{t.label}</span>
-                <span className={t.securite ? "text-red-400" : "text-slate-400"}>
-                  {t.securite ? "sécurité" : t.gravite}
-                </span>
+      <Section title="Maintenance">
+        {!isLive ? (
+          <Empty>Historique d&apos;anomalies disponible uniquement avec le jumeau connecté.</Empty>
+        ) : incidents.length === 0 ? (
+          <Empty>Aucune anomalie enregistrée par le jumeau sur ce poste depuis le dernier reset.</Empty>
+        ) : (
+          <ul className="space-y-1.5">
+            {incidents.map((i) => (
+              <li
+                key={i.id}
+                className={`rounded-lg border px-3 py-2 text-xs ${
+                  i.status === "resolved" ? "border-slate-200 bg-white" : "border-red-200 bg-red-50"
+                }`}
+              >
+                <div className="flex justify-between">
+                  <b className="text-slate-800">{INCIDENT_LABEL[i.type] ?? i.type}</b>
+                  <span className={i.status === "resolved" ? "text-green-700" : "text-red-700"}>
+                    {INCIDENT_STATUS_LABEL[i.status] ?? i.status}
+                  </span>
+                </div>
+                <div className="text-slate-600">
+                  {i.id} · t = {i.t_open} → {i.t_closed ?? "…"} min
+                  {i.t_closed != null && ` (${i.t_closed - i.t_open} min d'impact)`}
+                  {i.details?.robot ? ` · robot ${String(i.details.robot)}` : ""}
+                  {i.details?.part ? ` · pièce ${String(i.details.part)}` : ""}
+                </div>
               </li>
             ))}
           </ul>
-        </section>
+        )}
+        {openIncident && state && (
+          <p className="mt-2 text-xs text-red-700">
+            Impact production : <b>{formatEuro(state.kpis.lossSinceOpenIncident)}</b> de pertes depuis l&apos;ouverture
+            (KPI ligne calculé par le jumeau).
+          </p>
+        )}
+      </Section>
+
+      {lastDecision && (
+        <Section title="Décision en cours">
+          <DecisionCard decision={lastDecision} actions={actions} compact />
+        </Section>
       )}
+
+      <Section title="Intelligence artificielle (OpenClaw)">
+        {agentLogs.length === 0 ? (
+          <Empty>
+            {focusIncident
+              ? "Aucune analyse des agents reçue pendant cet incident."
+              : "Pas d'incident sur ce poste : aucune analyse OpenClaw à afficher."}
+          </Empty>
+        ) : (
+          <ul className="space-y-1.5">
+            {agentLogs.slice(-8).map((e) => {
+              const style = AGENT_STYLE[e.agent ?? ""];
+              return (
+                <li key={e.id} className={`rounded-lg border px-3 py-1.5 text-xs ${style?.bubble ?? "border-slate-200 bg-slate-50"}`}>
+                  <b className="text-slate-800">{style?.label ?? e.agent}</b>
+                  <span className="text-slate-400"> · t = {e.t}</span>
+                  <p className="text-slate-700">{e.text}</p>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <p className="mt-2 text-[11px] text-slate-500">
+          Postes en aval touchés par un arrêt de ce poste (déduit de l&apos;ordre du flux) :{" "}
+          {downstream.length ? downstream.map((s) => s.name).join(", ") : "aucun — sortie usine"}.
+        </p>
+      </Section>
     </div>
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function EquipmentLive({ stationId, state }: { stationId: string; state: LiveTwinState | null }) {
+  if (state?.source !== "live") {
+    return <Empty>Mode démo : aucune donnée d&apos;équipement réelle.</Empty>;
+  }
+  const rows: { label: string; value: string; bad?: boolean }[] = [];
+  if (stationId === "weld" && state.robots) {
+    Object.entries(state.robots).forEach(([r, s]) =>
+      rows.push({ label: `Robot ${r}`, value: s === "ok" ? "En service" : s === "down" ? "En panne" : s, bad: s !== "ok" }),
+    );
+  }
+  if (stationId === "stamp" && state.stock) {
+    Object.entries(state.stock).forEach(([p, q]) => rows.push({ label: `Stock ${p.replace("_", " ")}`, value: `${q}` }));
+    state.pendingDeliveries.forEach((d) =>
+      rows.push({ label: `Livraison attendue (${d.part})`, value: `${d.qty} à t = ${d.at}` }),
+    );
+  }
+  if (stationId === "paint") {
+    rows.push({ label: "Taux de défauts peinture", value: `${state.kpis.defectRate.toFixed(1)} %`, bad: state.kpis.defectRate > 2 });
+  }
+  if (stationId === "trim") {
+    rows.push({
+      label: "Blocage par manque de pièce",
+      value: state.montageBlockedBy ? state.montageBlockedBy.replace("_", " ") : "aucun",
+      bad: !!state.montageBlockedBy,
+    });
+  }
+  if (stationId === "qc") {
+    rows.push({ label: "Véhicules rebutés", value: `${state.kpis.carsRejected}`, bad: state.kpis.carsRejected > 0 });
+  }
+
+  if (rows.length === 0) return <Empty>Le jumeau n&apos;expose aucune variable d&apos;équipement pour ce poste.</Empty>;
   return (
-    <div className="bg-slate-800/60 rounded-lg px-3 py-2">
-      <div className="text-[10px] uppercase tracking-wide text-slate-500">{label}</div>
-      <div className="text-slate-100 font-medium">{value}</div>
+    <dl className="space-y-1">
+      {rows.map((r) => (
+        <div key={r.label} className="flex justify-between gap-2 text-xs">
+          <dt className="text-slate-600">
+            {r.label} <SourceTag source="jumeau" />
+          </dt>
+          <dd className={`tabular-nums font-medium ${r.bad ? "text-red-600" : "text-slate-900"}`}>{r.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section>
+      <h3 className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+function Empty({ children }: { children: React.ReactNode }) {
+  return <p className="text-xs text-slate-500">{children}</p>;
+}
+
+function SourceTag({ source }: { source: Source }) {
+  return <span className={`rounded px-1 text-[9px] uppercase ${SOURCE_STYLE[source]}`}>{source}</span>;
+}
+
+function Stat({ label, value, source, note }: { label: string; value: string; source: Source; note?: string }) {
+  return (
+    <div className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5">
+      <div className="flex items-center justify-between gap-1">
+        <span className="text-[10px] uppercase tracking-wide text-slate-500">{label}</span>
+        <SourceTag source={source} />
+      </div>
+      <div className="font-semibold tabular-nums text-slate-900">{value}</div>
+      {note && <div className="text-[10px] leading-tight text-slate-400">{note}</div>}
     </div>
   );
 }
 
-function VarTable({ vars }: { vars: typeof STATIONS[number]["variables"] }) {
-  if (vars.length === 0) return <p className="text-xs text-slate-600">—</p>;
+function VarTable({ vars }: { vars: (typeof STATIONS)[number]["variables"] }) {
+  if (vars.length === 0) return null;
   return (
-    <table className="w-full text-xs">
+    <table className="mt-2 w-full text-[11px]">
       <thead>
-        <tr className="text-slate-500 text-left">
-          <th className="font-normal pb-1">Variable</th>
-          <th className="font-normal pb-1">Nominal</th>
-          <th className="font-normal pb-1">Alerte</th>
-          <th className="font-normal pb-1">Critique</th>
+        <tr className="text-left text-slate-500">
+          <th className="pb-1 font-normal">Variable</th>
+          <th className="pb-1 font-normal">Nominal</th>
+          <th className="pb-1 font-normal">Alerte</th>
+          <th className="pb-1 font-normal">Critique</th>
         </tr>
       </thead>
       <tbody>
         {vars.map((v) => (
-          <tr key={v.id} className="border-t border-slate-800">
-            <td className="py-1 text-slate-200">
-              {v.label}
-              <div className="text-slate-600 font-mono text-[10px]">{v.id}</div>
-            </td>
-            <td className="py-1 text-slate-400">
+          <tr key={v.id} className="border-t border-slate-200">
+            <td className="py-0.5 text-slate-700">{v.label}</td>
+            <td className="py-0.5 text-slate-500">
               {v.nominal} {v.unit !== "-" ? v.unit : ""}
             </td>
-            <td className="py-1 text-amber-400">{v.alerte}</td>
-            <td className="py-1 text-red-400">{v.critique}</td>
+            <td className="py-0.5 text-amber-700">{v.alerte}</td>
+            <td className="py-0.5 text-red-600">{v.critique}</td>
           </tr>
         ))}
       </tbody>
