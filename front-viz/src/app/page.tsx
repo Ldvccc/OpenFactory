@@ -11,6 +11,7 @@ import StatusLegend from "@/components/StatusLegend";
 import ViewErrorBoundary, { webglAvailable } from "@/components/factory3d/ViewErrorBoundary";
 import { useTwin } from "@/lib/useTwin";
 import AppNav from "@/components/AppNav";
+import ImpactPanel from "@/components/ImpactPanel";
 
 // three.js lit `window` : la scène n'est chargée que dans le navigateur.
 const Factory3D = dynamic(() => import("@/components/factory3d/Factory3D"), {
@@ -213,7 +214,8 @@ export default function Home() {
         </div>
 
         <aside className="flex min-h-[520px] flex-col gap-3 lg:min-h-0">
-          <div className="max-h-[60%] shrink-0 overflow-y-auto">
+          <div className="max-h-[60%] shrink-0 space-y-3 overflow-y-auto">
+            <ImpactPanel state={state} onFocusStation={setSelected} />
             <DecisionPanel state={state} actions={actions} onFocusStation={setSelected} />
           </div>
           <AgentJournal events={events} connected={live} />

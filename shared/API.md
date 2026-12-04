@@ -101,6 +101,8 @@ Raccourcis de temps : `"now"`, `"next_break"`, `"until_next_break"`.
 | `POST /scenarios/{wear\|overload}/inject` | `{}` ou `{"x": 10}` | injecte une panne |
 | `POST /demo` | `{"scenario": "wear"\|"overload"\|null, "x": 10, "speed": 30}` | usine neuve, vitesse, panne, horloge en marche (répétition reproductible) |
 | `POST /reset` | `{}` | usine neuve |
+| `POST /faults` | `{"station": "weld", "machine": "gun" \| null, "duration_min": 30 \| null}` | panne sur un poste ou une machine (`null` = jusqu'à réparation) ; une machine redondante (robots de soudage) ralentit le poste au lieu de l'arrêter |
+| `POST /faults/{id}/repair` | `{}` | répare la panne maintenant : le poste redémarre |
 | `POST /sensors/{variable}` | `{"value": true\|false}` | force un signal terrain TOR (`weld.pump_on`, `weld.estop_ok`...) ; l'automate applique ses verrouillages |
 | `POST /tick` | `{"minutes": 1..480}` | avance le temps à la main |
 | `POST /clock` | `{"speed": 1..600}` et/ou `{"mode": ...}` | règle la vitesse (minutes simulées par minute réelle) |
@@ -116,6 +118,16 @@ bout de `auto_pause.max_real_s` secondes réelles (120 par défaut) : le délai 
 reprend alors. Une pause posée par l'humain (`paused_by = "human"`) n'est jamais levée
 automatiquement. Le front doit afficher cet état, car c'est lui qui explique pourquoi l'usine
 « ne bouge plus ».
+
+## Pannes et propagation
+
+Ligne en série avec tampons : un poste arrêté **bloque l'amont** quand les tampons jusqu'à lui
+sont pleins, et **affame l'aval** quand leur stock est épuisé. Le moteur l'expose dans l'état :
+- `faults[]` : pannes injectées (poste, machine, effet `stop` ou `degraded`, statut) ;
+- `stations[].blocked_by` / `starved_by` : poste arrêté responsable du blocage ou de la famine ;
+- `impacts[]` : chaîne d'impact de chaque poste arrêté ou ralenti, avec `effect`
+  (`blocked`, `starved`, `limited`), `eta_min` et `at_min` (stock des tampons ÷ cadence), `already` et un
+  `text` prêt à afficher.
 
 ## Repères pour l'affichage
 

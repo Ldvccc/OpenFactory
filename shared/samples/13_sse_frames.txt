@@ -3,7 +3,7 @@
 
 event: state
 id: 20
-data: {"schema_version": "2.1", "clock": {"sim_minute": 78, "speed": 60.0, "paused": true, "pause_reason": "auto", "paused_by": "engine", "paused_at_min": 78, "pause_event": "Prévision : weld.water_out_temp (Température d'eau en sortie) atteindrait le seuil d'alerte 30 °C dans ~17 min (valeur 28.7, pente +0.07/min).", "auto_resume_in_s": 120, "auto_pause_enabled": true, "on_break": false, "next_break_at_min": 100, "next_break_in_min": 22, "break_duration_min": 20, "shift_duration_min": 480}, "scenario": {"id": "wear", "label": "Usure du circuit de refroidissement du robot de ferrage", "injected_at_m…
+data: {"schema_version": "2.2", "clock": {"sim_minute": 78, "speed": 60.0, "paused": true, "pause_reason": "auto", "paused_by": "engine", "paused_at_min": 78, "pause_event": "Prévision : weld.water_out_temp (Température d'eau en sortie) atteindrait le seuil d'alerte 30 °C dans ~17 min (valeur 28.7, pente +0.07/min).", "auto_resume_in_s": 120, "auto_pause_enabled": true, "on_break": false, "next_break_at_min": 100, "next_break_in_min": 22, "break_duration_min": 20, "shift_duration_min": 480}, "scenario": {"id": "wear", "label": "Usure du circuit de refroidissement du robot de ferrage", "injected_at_m…
 
 event: engine_event
 id: 20

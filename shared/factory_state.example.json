@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.1",
+  "schema_version": "2.2",
   "clock": {
     "sim_minute": 10,
     "speed": 60,
@@ -65,6 +65,9 @@
       "down_until_min": null,
       "buffer_out_veh": 80.0,
       "plc_state": "running",
+      "blocked_by": null,
+      "starved_by": null,
+      "fault_id": null,
       "andon": "green",
       "interlock": null,
       "machines": [
@@ -146,6 +149,9 @@
       "down_until_min": null,
       "buffer_out_veh": 12.0,
       "plc_state": "running",
+      "blocked_by": null,
+      "starved_by": null,
+      "fault_id": null,
       "andon": "orange",
       "interlock": null,
       "machines": [
@@ -226,6 +232,9 @@
       "down_until_min": null,
       "buffer_out_veh": 15.0,
       "plc_state": "running",
+      "blocked_by": null,
+      "starved_by": null,
+      "fault_id": null,
       "andon": "green",
       "interlock": null,
       "machines": [
@@ -306,6 +315,9 @@
       "down_until_min": null,
       "buffer_out_veh": 2.0,
       "plc_state": "running",
+      "blocked_by": null,
+      "starved_by": null,
+      "fault_id": null,
       "andon": "green",
       "interlock": null,
       "machines": [
@@ -379,6 +391,9 @@
       "down_until_min": null,
       "buffer_out_veh": 1.0,
       "plc_state": "running",
+      "blocked_by": null,
+      "starved_by": null,
+      "fault_id": null,
       "andon": "green",
       "interlock": null,
       "machines": [
@@ -459,6 +474,9 @@
       "down_until_min": null,
       "buffer_out_veh": null,
       "plc_state": "running",
+      "blocked_by": null,
+      "starved_by": null,
+      "fault_id": null,
       "andon": "green",
       "interlock": null,
       "machines": [
@@ -3735,6 +3753,8 @@
       "text": "weld.water_flow (Débit d'eau de refroidissement) atteindrait le seuil critique 3 L/min dans ~7 min (valeur 4.8, pente -0.27/min)."
     }
   ],
+  "faults": [],
+  "impacts": [],
   "pending_action": {
     "id": "act-001",
     "option_id": "B",

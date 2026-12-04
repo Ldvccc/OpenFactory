@@ -295,6 +295,17 @@ class TwinAPI:
             self.store.save(eng)
         return {"minute": eng.minute, "speed": eng.state["speed"], "scenario": sc, "paused": eng.state["paused"]}
 
+    def inject_fault(self, ctx) -> dict:
+        b = ctx["body"]
+        duration = b.get("duration_min")
+        _, rec = self.mutate(lambda e: e.inject_fault(str(b.get("station", "")), b.get("machine") or None,
+                                                      duration if duration not in ("", None) else None, ctx["token"]))
+        return {"fault": rec}
+
+    def repair_fault(self, ctx) -> dict:
+        _, rec = self.mutate(lambda e: e.repair_fault(ctx["params"]["fault_id"], ctx["token"]))
+        return {"fault": rec}
+
     def sensor(self, ctx) -> dict:
         value = ctx["body"].get("value")
         variable = ctx["params"]["variable"]
@@ -330,6 +341,8 @@ def build_routes(api: TwinAPI) -> list:
         ("POST", "/reset", "human", api.reset),
         ("POST", "/demo", "human", api.demo),
         ("POST", f"/sensors/{v}", "human", api.sensor),
+        ("POST", "/faults", "human", api.inject_fault),
+        ("POST", r"/faults/(?P<fault_id>[A-Za-z0-9_-]+)/repair", "human", api.repair_fault),
     ]
     return [(m, re.compile(f"^{re.escape(API)}{p}$"), role, fn) for m, p, role, fn in table]
 

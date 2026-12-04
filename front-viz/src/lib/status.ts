@@ -3,6 +3,7 @@
 // gris = arrêt (intervention, pause) ou donnée indisponible.
 
 import { incidentStationId, LiveTwinState } from "./twinClient";
+import { STATIONS } from "./stations";
 
 export type VisualStatus = "ok" | "warning" | "fault" | "stopped";
 
@@ -40,12 +41,20 @@ export function stationVisual(stationId: string, state: LiveTwinState | null): S
   }
 
   switch (live.status) {
-    case "warning":
+    case "warning": {
+      const name = (id: string | null | undefined) => STATIONS.find((s) => s.id === id)?.name ?? id ?? "";
+      if (live.starvedBy) {
+        return { status: "warning", label: "Famine", reason: `plus de pièces : ${name(live.starvedBy)} est à l'arrêt en amont` };
+      }
+      if (live.blockedBy) {
+        return { status: "warning", label: "Bloqué", reason: `tampon de sortie plein : ${name(live.blockedBy)} est à l'arrêt en aval` };
+      }
       return {
         status: "warning",
         label: live.rawStatus === "degraded" ? "Ralenti" : live.rawStatus === "starved" ? "Famine" : "Alerte",
         reason: live.rawStatus === "blocked" ? "tampon aval plein" : null,
       };
+    }
     case "critical":
       // Verrouillage de l'automate (signal terrain) ou défaut de sécurité : poste coupé.
       if (live.rawStatus === "safety") return { status: "fault", label: "Défaut sécurité", reason: live.interlock?.labels.join(", ") ?? null };

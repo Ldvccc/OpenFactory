@@ -102,6 +102,9 @@ export default function BackendPage() {
   const [station, setStation] = useState("weld");
   const [sensor, setSensor] = useState("");
   const [sim, setSim] = useState<Raw | null>(null);
+  const [faultStation, setFaultStation] = useState("weld");
+  const [faultMachine, setFaultMachine] = useState("");
+  const [faultDuration, setFaultDuration] = useState("");
   const [busy, setBusy] = useState("");
   const [reason, setReason] = useState("");
   const history = useRef<Record<string, unknown[]>>({});
@@ -195,6 +198,7 @@ export default function BackendPage() {
     (v: Raw) => v.type === "tor" && !v.signal && v.station === st.id && !["running", "fault"].includes(v.id.split(".")[1]),
   );
   const pending = state.pending_action;
+  const activeFaults = (state.faults ?? []).filter((f: Raw) => f.status === "active");
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-100 text-slate-900">
@@ -217,21 +221,12 @@ export default function BackendPage() {
         <Btn tone="primary" onClick={() => act("Horloge", "/clock", { mode: c.paused ? "resume" : "pause" })}>
           {c.paused ? "▶ Reprendre" : "⏸ Pause"}
         </Btn>
-        {[1, 10, 60].map((n) => (
-          <Btn key={n} onClick={() => act("Avance", "/tick", { minutes: n })}>
-            +{n} min
-          </Btn>
-        ))}
+        <span className="text-slate-500">Vitesse ×</span>
         <input type="number" min={1} max={600} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} className="w-16 rounded-md border border-slate-300 px-2 py-1" />
-        <Btn onClick={() => act("Vitesse", "/clock", { speed })}>Vitesse</Btn>
+        <Btn onClick={() => act("Vitesse", "/clock", { speed })}>Appliquer</Btn>
         <span className="mx-1 text-slate-300">|</span>
-        <Btn onClick={() => act("Démo", "/demo", { scenario: "wear", speed })}>Démo wear</Btn>
-        <input type="number" min={0} max={20} value={x} onChange={(e) => setX(Number(e.target.value))} className="w-14 rounded-md border border-slate-300 px-2 py-1" />
-        <Btn onClick={() => act("Démo", "/demo", { scenario: "overload", x, speed })}>Démo overload +x %</Btn>
-        <Btn onClick={() => act("Injection", "/scenarios/wear/inject", {})}>Injecter wear</Btn>
-        <Btn onClick={() => act("Injection", "/scenarios/overload/inject", { x })}>Injecter overload</Btn>
         <Btn tone="danger" onClick={() => confirm("Réinitialiser l'usine ?") && act("Reset", "/reset", {})}>
-          Reset
+          Usine neuve (reset)
         </Btn>
         {busy && <span className="text-slate-400">{busy}…</span>}
       </div>
@@ -239,6 +234,62 @@ export default function BackendPage() {
 
       <main className="grid flex-1 grid-cols-1 gap-3 p-4 xl:grid-cols-[minmax(0,1fr)_420px]">
         <div className="flex min-w-0 flex-col gap-3">
+          <Card title="Injecter une panne (jeton humain)">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <select value={faultStation} onChange={(e) => { setFaultStation(e.target.value); setFaultMachine(""); }} className="rounded-md border border-slate-300 px-2 py-1">
+                {state.stations.map((s: Raw) => (
+                  <option key={s.id} value={s.id}>{s.name}</option>
+                ))}
+              </select>
+              <select value={faultMachine} onChange={(e) => setFaultMachine(e.target.value)} className="rounded-md border border-slate-300 px-2 py-1">
+                <option value="">Poste entier</option>
+                {(state.stations.find((s: Raw) => s.id === faultStation)?.machines ?? [])
+                  .filter((m: Raw) => m.id !== "plc")
+                  .map((m: Raw) => (
+                    <option key={m.id} value={m.id}>{m.label}</option>
+                  ))}
+              </select>
+              <select value={faultDuration} onChange={(e) => setFaultDuration(e.target.value)} className="rounded-md border border-slate-300 px-2 py-1">
+                <option value="">jusqu&apos;à réparation</option>
+                {[15, 30, 60, 90].map((d) => (
+                  <option key={d} value={d}>{d} min</option>
+                ))}
+              </select>
+              <Btn tone="danger" onClick={() => act("Panne", "/faults", { station: faultStation, machine: faultMachine || null, duration_min: faultDuration ? Number(faultDuration) : null })}>
+                Injecter la panne
+              </Btn>
+            </div>
+            <p className="mt-1.5 text-[11px] text-slate-500">
+              Un poste arrêté bloque l&apos;amont quand son tampon est plein et affame l&apos;aval quand les stocks sont épuisés.
+              Une machine redondante (ex. 1 robot sur 4) ne fait que ralentir le poste.
+            </p>
+            {activeFaults.length > 0 && (
+              <ul className="mt-2 space-y-1 text-xs">
+                {activeFaults.map((f: Raw) => (
+                  <li key={f.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-red-50 px-2 py-1 text-red-800">
+                    <b>{f.id}</b> {f.station_name} · {f.machine_label} ·{" "}
+                    {f.effect === "degraded" ? `cadence ${f.capacity_pct} %` : "poste arrêté"} · depuis t = {f.started_at_min}
+                    {f.until_min != null ? ` · fin t = ${f.until_min}` : ""}
+                    <Btn onClick={() => act("Réparation", `/faults/${f.id}/repair`, {})}>Réparer maintenant</Btn>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {(state.impacts ?? []).length > 0 && (
+              <div className="mt-2">
+                <h3 className="text-xs font-semibold text-slate-700">Chaîne d&apos;impact (calculée par le jumeau)</h3>
+                <ul className="mt-1 space-y-0.5 text-[11px]">
+                  {state.impacts.map((i: Raw) => (
+                    <li key={`${i.cause_station}-${i.station}`} className={i.already ? "font-semibold text-amber-800" : "text-slate-700"}>
+                      {i.already ? "● " : "○ "}
+                      {i.text}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </Card>
+
           <Card title="Postes et automates">
             <div className="mb-2 flex flex-wrap gap-1.5">
               {state.stations.map((s: Raw) => (
@@ -436,6 +487,18 @@ export default function BackendPage() {
               </ul>
             )}
           </Card>
+
+          <details className="rounded-xl border border-slate-200 bg-white p-3 text-xs">
+            <summary className="cursor-pointer text-sm font-semibold text-slate-900">Scénarios de la mission (wear, overload)</summary>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <Btn onClick={() => act("Démo", "/demo", { scenario: "wear", speed })}>Démo wear (usure refroidissement)</Btn>
+              <span className="text-slate-500">overload +</span>
+              <input type="number" min={0} max={20} value={x} onChange={(e) => setX(Number(e.target.value))} className="w-14 rounded-md border border-slate-300 px-2 py-1" />
+              <span className="text-slate-500">%</span>
+              <Btn onClick={() => act("Démo", "/demo", { scenario: "overload", x, speed })}>Démo overload</Btn>
+            </div>
+            <p className="mt-1 text-[11px] text-slate-500">Chaque démo repart d&apos;une usine neuve à la vitesse choisie.</p>
+          </details>
 
           <Card title="Événements">
             <ul className="max-h-80 space-y-1 overflow-y-auto text-[11px]">

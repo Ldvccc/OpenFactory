@@ -44,6 +44,36 @@ export interface LiveStationState {
   loadPct?: number;
   machines?: LiveMachine[];
   interlock?: { kind: string; labels: string[] } | null;
+  blockedBy?: string | null; // poste arrêté en aval qui bloque celui-ci
+  starvedBy?: string | null; // poste arrêté en amont qui l'affame
+  faultId?: string | null; // panne injectée en cours sur ce poste
+}
+
+export interface TwinFault {
+  id: string;
+  station: string;
+  station_name: string;
+  machine: string | null;
+  machine_label: string;
+  effect: "stop" | "degraded";
+  capacity_pct: number | null;
+  detail?: string | null;
+  started_at_min: number;
+  until_min: number | null;
+  status: "active" | "repaired";
+  repaired_at_min: number | null;
+}
+
+export interface TwinImpact {
+  station: string;
+  effect: "blocked" | "starved" | "limited";
+  cause_station: string;
+  eta_min: number;
+  at_min: number;
+  already: boolean;
+  buffer_veh?: number;
+  buffer_max?: number;
+  text: string;
 }
 
 export interface LiveKpis {
@@ -133,6 +163,8 @@ export interface LiveTwinState {
   variables?: Record<string, LiveVariable>;
   forecasts?: { variable: string; station: string; level: string; eta_min: number; at_min: number; text: string }[];
   scenario?: { id: string | null; active: boolean; label?: string | null };
+  faults?: TwinFault[];
+  impacts?: TwinImpact[];
 }
 
 // Par défaut, même origine : Next.js relaie /api/v1 vers le jumeau (next.config.ts), un seul lien.
@@ -205,6 +237,8 @@ function stationStatus(st: Raw): StationStatus {
   if (st.status === "critical") return st.reason === "breakdown" ? "down" : "critical";
   if (st.status === "stopped") return "down"; // arrêt (réparation, maintenance, arrêt demandé)
   if (st.status === "warning") return "warning";
+  // Poste sain mais arrêté par la ligne : bloqué par l'aval ou en famine à cause de l'amont.
+  if (st.blocked_by || st.starved_by) return "warning";
   return "ok";
 }
 
@@ -319,6 +353,9 @@ function toState(raw: Raw): LiveTwinState {
       loadPct: st.load_pct,
       machines: st.machines,
       interlock: st.interlock ?? null,
+      blockedBy: st.blocked_by ?? null,
+      starvedBy: st.starved_by ?? null,
+      faultId: st.fault_id ?? null,
     };
   }
 
@@ -365,6 +402,8 @@ function toState(raw: Raw): LiveTwinState {
     variables: vars,
     forecasts: raw.forecasts ?? [],
     scenario: raw.scenario,
+    faults: raw.faults ?? [],
+    impacts: raw.impacts ?? [],
   };
 }
 
