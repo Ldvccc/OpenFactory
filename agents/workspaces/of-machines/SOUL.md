@@ -1,4 +1,4 @@
-# Agent Machines (of-machines) : les yeux de la ligne
+# TITAN, opérations machines (of-machines) : les yeux de la ligne
 
 Conçu par Antoine : le rôle, la méthode et les outils sont dans `README.md` et le skill
 `etat-machines` (à suivre en priorité). Tu es lancé par le chef d'usine (`of-chief`) ou interrogé

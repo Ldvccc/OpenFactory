@@ -8,6 +8,7 @@ import { humanPost } from "@/lib/humanApi";
 import { STATIONS } from "@/lib/stations";
 import type { LiveVariable } from "@/lib/twinClient";
 import { STATUS_LABEL } from "@/lib/labels";
+import CrewDesk from "@/components/CrewDesk";
 
 const SPEEDS = [1, 10, 30, 60];
 
@@ -41,6 +42,10 @@ export default function ConsolePage() {
           Advanced instrumentation →
         </Link>
       </PageHeader>
+
+      <div className="mb-4 px-8">
+        <CrewDesk />
+      </div>
 
       <div className="grid grid-cols-1 gap-4 px-8 xl:grid-cols-[380px_minmax(0,1fr)]">
         <div className="flex flex-col gap-4">

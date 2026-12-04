@@ -73,19 +73,19 @@ export default function Sidebar() {
         type="button"
         onClick={toggle}
         className="flex items-center justify-center gap-2 border-t border-line py-2.5 text-[12px] text-muted hover:text-ink"
-        title={collapsed ? "Expand the menu" : "Collapse the menu"}
+        title={collapsed ? t({ en: "Expand the menu", fr: "Déplier le menu", zh: "展开菜单" }) : t({ en: "Collapse the menu", fr: "Replier le menu", zh: "收起菜单" })}
         aria-label={collapsed ? "Expand the menu" : "Collapse the menu"}
       >
         <span className="font-mono">{collapsed ? "»" : "«"}</span>
-        {!collapsed && "Collapse menu"}
+        {!collapsed && t({ en: "Collapse menu", fr: "Replier le menu", zh: "收起菜单" })}
       </button>
       {!collapsed && (
       <>
       <div className="border-t border-line px-5 py-4">
-        <p className="eyebrow !text-[10px]">Systems</p>
+        <p className="eyebrow !text-[10px]">{t({ en: "Systems", fr: "Systèmes", zh: "系统" })}</p>
         <ul className="mt-2.5 flex flex-col gap-1.5 text-[12px]">
-          <SystemLine label="Twin" ok={live} detail={live ? "live" : "demo"} />
-          <SystemLine label="OpenClaw agents" ok={live} detail={live ? "MCP" : "offline"} />
+          <SystemLine label={t({ en: "Twin", fr: "Jumeau", zh: "孪生" })} ok={live} detail={live ? "live" : "demo"} />
+          <SystemLine label={t({ en: "OpenClaw agents", fr: "Agents OpenClaw", zh: "OpenClaw 智能体" })} ok={live} detail={live ? "MCP" : "offline"} />
         </ul>
       </div>
       <div className="border-t border-line px-3 py-2">

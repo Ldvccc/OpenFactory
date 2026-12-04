@@ -11,9 +11,9 @@ import type { TwinEvent } from "./twinClient";
 export type Actor = "twin" | "A" | "B" | "C" | "human" | "hardware" | "system";
 
 export const ACTORS: Record<Actor, { name: string; short: string; role: string; color: string }> = {
-  A: { name: "Agent A · Market Intelligence", short: "A · Market", role: "Material prices, suppliers (of-market)", color: "#0f766e" },
-  B: { name: "Agent B · Machine Health", short: "B · Machines", role: "Machine KPIs, anomalies, diagnosis (of-machine)", color: "#c2410c" },
-  C: { name: "Agent C · Supervisor", short: "C · Supervisor", role: "Decides, prioritises, alerts the hardware (of-chief)", color: "#1c1de6" },
+  A: { name: "MERCURY · Procurement", short: "MERCURY", role: "Prices, suppliers, supply (of-market)", color: "#0f766e" },
+  B: { name: "TITAN · Operations", short: "TITAN", role: "Machines, stations, flows (of-machines)", color: "#c2410c" },
+  C: { name: "ATLAS · Plant Manager", short: "ATLAS", role: "Runs the plant, decides, alerts the hardware (of-chief)", color: "#1c1de6" },
   twin: { name: "Twin (simulator)", short: "Twin", role: "Detection, calculations, execution", color: "#475569" },
   human: { name: "Human (on-call)", short: "Human", role: "Approves or rejects", color: "#0c0c10" },
   hardware: { name: "Hardware (badges, andon)", short: "Hardware", role: "Field instructions", color: "#7c3aed" },

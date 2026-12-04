@@ -8,15 +8,8 @@ import { Card, Chip, EmptyState, PageHeader } from "@/components/ui";
 import { useTwinData } from "@/lib/TwinProvider";
 import { useOps as useOpsFeed } from "@/lib/useOps";
 import { INCIDENT_LABEL, INCIDENT_STATUS_LABEL } from "@/lib/status";
-
-// The OpenClaw team, as installed by agents/scripts/install.sh (see docs/architecture.md).
-const TEAM: { id: string; name: string; role: string; owner: string; twin?: boolean; planned?: boolean }[] = [
-  { id: "of-chief", name: "Agent C · CEO", role: "Prioritises by simulated cost, proposes, sends instructions to the badges.", owner: "Sacha", twin: true },
-  { id: "of-market", name: "Agent A · Market", role: "Material prices and alternative suppliers, always sourced (Exa).", owner: "Sacha" },
-  { id: "of-machines", name: "Agent B · Machines", role: "State of the 6 stations, dynamic criticality from the buffers.", owner: "Antoine", twin: true },
-  { id: "of-critic", name: "Devil's advocate", role: "Challenges risky decisions before human approval.", owner: "Sacha" },
-  { id: "of-coach", name: "Coach", role: "Scores each incident and writes lessons for next time.", owner: "Sacha" },
-];
+import { CREW, CREW_PLANNED } from "@/lib/crew";
+import { useT } from "@/lib/i18n";
 
 const OPS_URL = (process.env.NEXT_PUBLIC_OPS_URL ?? "http://127.0.0.1:8001").replace(/\/$/, "");
 
@@ -57,6 +50,7 @@ const TASK_LABEL: Record<string, string> = { sent: "sent", acked: "received", do
 
 export default function AgentsPage() {
   const { state, events } = useTwinData();
+  const t = useT();
   const { tasks, badges } = useOps();
   const { opsEvents } = useOpsFeed();
   const live = state?.source === "live";
@@ -66,29 +60,44 @@ export default function AgentsPage() {
 
   return (
     <div className="pb-10">
-      <PageHeader eyebrow="OpenClaw" title="Agents & Alerts">
-        <Chip tone={openCount ? "bad" : "ok"}>{openCount} open alert{openCount > 1 ? "s" : ""}</Chip>
+      <PageHeader eyebrow={t({ en: "BID crew · OpenClaw", fr: "Équipe BID · OpenClaw", zh: "BID 团队 · OpenClaw" })} title={t({ en: "Agents", fr: "Agents", zh: "智能体" })}>
+        <Chip tone={openCount ? "bad" : "ok"}>{openCount} {t({ en: "open alerts", fr: "alertes ouvertes", zh: "未结警报" })}</Chip>
       </PageHeader>
 
       <div className="grid grid-cols-1 gap-4 px-8 sm:grid-cols-2 2xl:grid-cols-5">
-        {TEAM.map((a) => {
-          const active = a.twin && live && lastChief;
+        {CREW.map((a) => {
+          const active = a.usesTwin && live && lastChief;
           return (
-            <div
-              key={a.id}
-              className={`flex flex-col border bg-white p-5 ${a.planned ? "border-dashed border-ink/25 bg-white/50" : "border-line"}`}
-            >
+            <div key={a.id} className="flex flex-col border border-line bg-white p-5">
               <div className="flex items-center justify-between">
-                <AgentAvatar seed={a.id} size={44} color={a.planned ? "#b8b2a6" : "var(--color-acid)"} />
-                {a.planned ? <Chip>to create</Chip> : active ? <Chip tone="acid">active · t={lastChief.t}</Chip> : <Chip>idle</Chip>}
+                <AgentAvatar seed={a.id} size={44} />
+                {active ? <Chip tone="acid">{t({ en: "active", fr: "actif", zh: "运行中" })} · t={lastChief.t}</Chip> : <Chip>{t({ en: "idle", fr: "en veille", zh: "待命" })}</Chip>}
               </div>
-              <p className="mt-4 font-medium">{a.name}</p>
-              <p className="font-mono text-[11px] text-muted">{a.id}</p>
-              <p className="mt-2 flex-1 text-sm text-muted">{a.role}</p>
-              <p className="mt-3 font-mono text-[10px] uppercase tracking-wider text-muted">Responsable · {a.owner}</p>
+              <p className="mt-4 font-mono text-[15px] font-semibold tracking-wider">{a.name}</p>
+              <p className="text-[12.5px] text-ink-soft">{t(a.title)} <span className="font-mono text-[10.5px] text-muted">· {a.id}</span></p>
+              <p className="mt-2 flex-1 text-sm text-muted">{t(a.mission)}</p>
+              <p className="mt-3 flex flex-wrap gap-1.5">
+                {a.usesTwin && <Chip tone="acid">{t({ en: "live twin", fr: "jumeau live", zh: "实时孪生" })}</Chip>}
+                {a.usesWeb && <Chip>Exa web</Chip>}
+              </p>
+              <p className="mt-3 font-mono text-[10px] uppercase tracking-wider text-muted">{t({ en: "Owner", fr: "Responsable", zh: "负责人" })} · {a.owner}</p>
             </div>
           );
         })}
+      </div>
+
+      <div className="mt-6 px-8">
+        <p className="eyebrow mb-3">{t({ en: "Next agents · once the first five run perfectly", fr: "Prochains agents · quand les cinq premiers tournent parfaitement", zh: "后续智能体 · 前五个稳定运行后上线" })}</p>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
+          {CREW_PLANNED.map((a) => (
+            <div key={a.id} className="border border-dashed border-ink/25 bg-white/50 p-4">
+              <p className="font-mono text-[13px] font-semibold tracking-wider text-ink-soft">{a.name}</p>
+              <p className="text-[12px] text-muted">{t(a.title)}</p>
+              <p className="mt-1.5 text-[12px] text-muted">{t(a.mission)}</p>
+              <p className="mt-2"><Chip>{t({ en: "planned", fr: "prévu", zh: "计划中" })}</Chip></p>
+            </div>
+          ))}
+        </div>
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-4 px-8 xl:grid-cols-2">

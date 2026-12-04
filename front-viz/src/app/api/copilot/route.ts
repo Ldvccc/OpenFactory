@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { homedir } from "node:os";
 import path from "node:path";
 import { byokEnabled, checkKey, copilotOn, dropKey, fail, readKey } from "@/lib/byok";
+import { exaEnabled, webSearch, withWebSources, type WebSource } from "@/lib/exa";
 
 // Copilot bridge to the OpenClaw agents. Two ways to run a turn:
 // 1. Personal key (default): the user saved their own Anthropic key (see ./key/route.ts). The turn runs
@@ -20,7 +21,8 @@ const MAX_TURN_CHARS = 1500;
 const ENV_ALLOW = /^(PATH|HOME|USER|LOGNAME|SHELL|LANG|LC_[A-Z]+|TMPDIR|TZ|OPENCLAW_STATE_DIR|OPENCLAW_CONFIG_PATH|OPENCLAW_PROFILE)$/;
 
 type Turn = { role: "user" | "agent"; text: string };
-type Body = { question?: string; agent?: string; session?: string; mode?: "copilot" | "raw"; history?: Turn[] };
+type Body = { question?: string; agent?: string; session?: string; mode?: "copilot" | "raw"; history?: Turn[]; web?: boolean };
+type Extra = { sources: WebSource[]; webError: string | null };
 type Payload = { text?: string };
 
 /** Runs the OpenClaw CLI. `stdin` carries the user's text, so it can never be read as a CLI option. */
@@ -58,7 +60,7 @@ function withHistory(message: string, history: Turn[] | undefined): string {
   return turns.length ? `${message}\n\n(Contexte : échanges précédents de cette conversation, du plus ancien au plus récent.)\n${turns.join("\n")}` : message;
 }
 
-async function runPersonal(req: Request, apiKey: string, agent: string, session: string, message: string, history: Turn[] | undefined) {
+async function runPersonal(req: Request, apiKey: string, agent: string, session: string, message: string, history: Turn[] | undefined, extra: Extra) {
   const started = Date.now();
   const wsRoot = process.env.OPENCLAW_WORKSPACES ?? path.join(homedir(), ".openclaw", "workspaces-openfactory");
   const model = process.env.COPILOT_MODEL ?? "anthropic/claude-sonnet-5-5";
@@ -75,10 +77,10 @@ async function runPersonal(req: Request, apiKey: string, agent: string, session:
     return fail(json.error?.message ?? "Agent error.", 502);
   }
   const text = json.final || joinPayloads(json.payloads);
-  return Response.json({ ok: true, agent, session, text, durationMs: Date.now() - started, model: json.model ?? model, billing: "personal" });
+  return Response.json({ ok: true, agent, session, text, durationMs: Date.now() - started, model: json.model ?? model, billing: "personal", ...extra });
 }
 
-async function runShared(agent: string, session: string, message: string) {
+async function runShared(agent: string, session: string, message: string, extra: Extra) {
   const started = Date.now();
   const args = ["agent", "--agent", agent, "--json", "--session-key", `agent:${agent}:webapp-${session}`, "--timeout", "240", `--message=${message}`]; // inline form: text starting with "--" stays a value
   const r = await run(args, process.env);
@@ -96,6 +98,7 @@ async function runShared(agent: string, session: string, message: string) {
     durationMs: meta?.durationMs ?? Date.now() - started,
     model: meta?.systemPromptReport?.model ?? null,
     billing: "shared",
+    ...extra,
   });
 }
 
@@ -108,10 +111,18 @@ export async function POST(req: Request) {
   if (!question) return fail("Empty question.", 400);
 
   // Keyword routes the chief to its read-only "COPILOTE." mode (see agents/workspaces/of-chief/SOUL.md).
-  const message = agent === "of-chief" && body.mode !== "raw" ? `COPILOTE. ${question}` : question;
+  const base = agent === "of-chief" && body.mode !== "raw" ? `COPILOTE. ${question}` : question;
+
+  // Optional web search (Exa): results go to the agent as numbered external sources, and back to the UI.
+  const extra: Extra = { sources: [], webError: null };
+  if (body.web) {
+    if (!exaEnabled()) extra.webError = "Web search is off: set EXA_API_KEY in front-viz/.env.local.";
+    else extra.sources = await webSearch(question).catch((e: Error) => ((extra.webError = `Web search failed: ${e.message}`), []));
+  }
+  const message = withWebSources(base, extra.sources);
   const apiKey = await readKey();
-  if (apiKey) return runPersonal(req, apiKey, agent, session, message, body.history);
-  if (process.env.OPENCLAW_SHARED === "1") return runShared(agent, session, message);
+  if (apiKey) return runPersonal(req, apiKey, agent, session, message, body.history, extra);
+  if (process.env.OPENCLAW_SHARED === "1") return runShared(agent, session, message, extra);
   if (!byokEnabled()) return fail("No way to run the agents: set COPILOT_COOKIE_SECRET (personal keys) or OPENCLAW_SHARED=1 in front-viz/.env.local.", 503);
   return fail("Add your Anthropic API key to use the agents.", 401, { needKey: true });
 }

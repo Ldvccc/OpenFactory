@@ -1,16 +1,8 @@
-import type { Metadata } from "next";
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
-import { SignInView } from "./signin-view";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Connexion · OpenFactory" };
-
+// Sign-in now lives in the web app (BID accounts, one session for every page). The old form
+// (signin-view, actions) stays for reference but is no longer routed.
 export default function SignInPage() {
-  return (
-    <main className="flex min-h-dvh flex-col">
-      <SiteHeader />
-      <SignInView />
-      <SiteFooter />
-    </main>
-  );
+  const appUrl = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  redirect(`${appUrl}/login`);
 }

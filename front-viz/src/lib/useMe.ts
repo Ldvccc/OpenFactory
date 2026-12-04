@@ -24,5 +24,7 @@ export function useMe(): Me | null {
 export async function signOut() {
   await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
   pending = null;
+  // Full reload on purpose: it drops every in-memory cache (session, twin data) of the previous user.
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
   window.location.href = "/login";
 }
