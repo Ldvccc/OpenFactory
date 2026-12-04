@@ -1,0 +1,22 @@
+services:
+  twin:
+    build:
+      context: .
+      target: runtime
+    image: openfactory-twin
+    ports:
+      - "127.0.0.1:${TWIN_PORT:-8080}:8000"          # interface de test sur http://localhost:8080 (non exposée au réseau)
+      - "127.0.0.1:${TWIN_MODBUS_PORT:-5020}:5020"   # Modbus TCP lecture seule (unités 1-6 = automates, 100 = ligne)
+    environment:
+      TWIN_SPEED: "${TWIN_SPEED:-60}"              # minutes simulées par minute réelle
+      TWIN_WAKE_URL: "${TWIN_WAKE_URL:-}"          # ex. http://host.docker.internal:18789/hooks/wake
+      TWIN_WAKE_TOKEN: "${TWIN_WAKE_TOKEN:-}"      # jeton hooks OpenClaw (pas le jeton humain)
+    volumes:
+      - twin-data:/data          # état persisté + empreinte du jeton humain
+      - ./shared:/app/shared     # export factory_state.json
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+volumes:
+  twin-data:
