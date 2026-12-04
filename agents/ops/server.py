@@ -19,6 +19,7 @@ import json
 import os
 import sqlite3
 import sys
+import uuid
 from contextlib import asynccontextmanager, closing
 from datetime import UTC, datetime
 from pathlib import Path
@@ -194,13 +195,16 @@ async def mirror(agent: str, text: str) -> None:
 async def approval_bridge() -> None:
     """Poll twin events; forward each new decision_approved to the chief agent."""
     last_id, last_t, first_poll = 0, -1, True
+    run = uuid.uuid4().hex[
+        :6
+    ]  # renewed on twin reset: dec-1 comes back, the webhook key must not
     async with httpx.AsyncClient(timeout=5) as client:
         while True:
             await asyncio.sleep(1)
             try:
                 t = (await client.get(f"{TWIN_URL}/state")).json()["t"]
                 if t < last_t:  # twin was reset: event ids restart at 1
-                    last_id = 0
+                    last_id, run = 0, uuid.uuid4().hex[:6]
                 last_t = t
                 events = (
                     await client.get(f"{TWIN_URL}/events", params={"since": last_id})
@@ -218,7 +222,7 @@ async def approval_bridge() -> None:
                     await wake_chief(
                         f"DECISION APPROUVEE. Décision {dec} approuvée par {ev.get('by', 'humain')}. "
                         f"Relis /state, puis envoie la consigne d'exécution au badge du bon métier.",
-                        key=f"approved-{dec}-{last_t}",
+                        key=f"approved-{run}-{dec}",
                     )
 
 
@@ -375,7 +379,11 @@ async def evaluate(incident_id: str, save: bool = False):
     except Exception as e:
         raise HTTPException(502, f"jumeau injoignable : {e}") from e
     tasks = rows("SELECT incident_id FROM tasks")
-    result = score_incident(events, tasks, incident_id)
+    prices = rows(
+        "SELECT value FROM market_prices WHERE value IS NOT NULL AND source_url != ''"
+    )
+    sourced = {int(p["value"]) for p in prices}
+    result = score_incident(events, tasks, incident_id, sourced)
     if (
         save and result["checks"]
     ):  # never store a score for an incident that no longer exists

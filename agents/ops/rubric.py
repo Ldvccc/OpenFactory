@@ -9,7 +9,7 @@ Checks and weights:
     decision            15  a decision was published
     best_option         15  the chosen action has the lowest simulated cost_added
     short_lines         10  journal lines have at most 25 words (ratio)
-    grounded_numbers    20  numbers >= 100 quoted by agents come from twin responses (ratio)
+    grounded_numbers    20  numbers >= 100 quoted by agents come from the twin or sourced market prices
     badge_task          10  a task was sent to a badge for this incident
 """
 
@@ -57,8 +57,12 @@ def incident_window(events: list[dict], incident_id: str) -> list[dict]:
 
 
 def score_incident(
-    events: list[dict], tasks: list[dict], incident_id: str
+    events: list[dict],
+    tasks: list[dict],
+    incident_id: str,
+    sourced_numbers: set[int] | None = None,
 ) -> dict[str, Any]:
+    """sourced_numbers: values stored with a source URL (GET /market/prices) may be quoted too."""
     window = incident_window(events, incident_id)
     if not window:
         return {
@@ -74,8 +78,11 @@ def score_incident(
         for e in window
         if e["type"] == "simulation" and e.get("incident") == incident_id
     ]
-    option_sims = [s for s in sims if s.get("action")]
     decisions = [e for e in window if e["type"] == "decision_proposed"]
+    # Judge the decision on what the chief knew when deciding: later re-simulations
+    # (e.g. of-critic on another horizon) must not rewrite the comparison.
+    decided_at = decisions[0]["id"] if decisions else float("inf")
+    option_sims = [s for s in sims if s.get("action") and s["id"] < decided_at]
 
     checks: dict[str, float] = {}
     violations: list[str] = []
@@ -123,7 +130,7 @@ def score_incident(
         checks["short_lines"] = 0.0
 
     # Numbers an agent may quote: simulated costs and cars, their differences, gains vs baseline.
-    grounded: set[int] = set()
+    grounded: set[int] = set(sourced_numbers or ())
     for s in sims:
         grounded.update(int(s.get(k, 0)) for k in ("cost_added", "cars_ok_gained"))
     costs = sorted({int(s["cost_added"]) for s in sims})
