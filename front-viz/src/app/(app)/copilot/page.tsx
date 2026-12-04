@@ -35,7 +35,10 @@ export default function CopilotPage() {
   const session = useRef<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth" }), [msgs, busy]);
+  useEffect(() => {
+    // Braces matter: scrollIntoView may return a Promise, which React would call as a cleanup.
+    endRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [msgs, busy]);
   useEffect(() => {
     if (!busy) return;
     const id = setInterval(() => setStep((s) => Math.min(STEPS.length - 1, s + 1)), 9000);
