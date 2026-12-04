@@ -51,7 +51,7 @@ export default function DashboardPage() {
 
   return (
     <div className="pb-12">
-      <PageHeader eyebrow="Overview · 480 min shift" title="Dashboard">
+      <PageHeader eyebrow="Shift performance · 480 min shift" title="Performance">
         <Chip tone={live ? "acid" : "warn"}>
           <span className={`size-1.5 ${live ? "bg-acid" : "bg-amber-500"}`} />
           {live ? "Twin live" : "Demo mode"}
@@ -59,12 +59,14 @@ export default function DashboardPage() {
         {state?.scenario?.id && <Chip>scenario {state.scenario.id}{state.scenario.active ? "" : " · resolved"}</Chip>}
       </PageHeader>
 
+      <LineStatus raw={raw} pendingDecision={!!pending} />
+
       <div className="mx-8 grid grid-cols-2 border border-line bg-white lg:grid-cols-5">
-        <Big label="OEE" value={k.oee_pct != null ? `${k.oee_pct.toFixed(1)} %` : "–"} note={`world class benchmark ${WORLD_CLASS_OEE} %`} warn={k.oee_pct != null && k.oee_pct < 65} />
-        <Big label="Production / plan" value={k.vehicles_produced != null ? `${Math.round(k.vehicles_produced)}` : "–"} unit={k.reference_veh != null ? `/ ${Math.round(k.reference_veh)} veh` : undefined} note={k.delta_veh != null ? `gap ${k.delta_veh > 0 ? "+" : ""}${Math.round(k.delta_veh)} veh` : undefined} warn={(k.delta_veh ?? 0) < 0} />
-        <Big label="Value lost" value={k.lost_value_eur != null ? formatEuro(k.lost_value_eur) : "–"} note={k.cumulated_cost_eur != null ? `cumulated cost ${formatEuro(k.cumulated_cost_eur)}` : undefined} warn={(k.lost_value_eur ?? 0) > 0} />
-        <Big label="MTTR" value={reliability.mttr != null ? `${reliability.mttr.toFixed(0)} min` : "–"} note={`${reliability.count} alarm${reliability.count > 1 ? "s" : ""} this run`} />
-        <Big label="Rate" value={k.throughput_vph != null ? `${Math.round(k.throughput_vph)}` : "–"} unit={`/ ${k.target_rate_vph ?? 60} veh/h`} note={`takt ${k.target_rate_vph ? Math.round(3600 / k.target_rate_vph) : 60} s`} last />
+        <Big help="Share of the planned time spent producing good vehicles" label="OEE" value={k.oee_pct != null ? `${k.oee_pct.toFixed(1)} %` : "–"} note={`world class benchmark ${WORLD_CLASS_OEE} %`} warn={k.oee_pct != null && k.oee_pct < 65} />
+        <Big help="Vehicles built so far against the shift plan" label="Production / plan" value={k.vehicles_produced != null ? `${Math.round(k.vehicles_produced)}` : "–"} unit={k.reference_veh != null ? `/ ${Math.round(k.reference_veh)} veh` : undefined} note={k.delta_veh != null ? `gap ${k.delta_veh > 0 ? "+" : ""}${Math.round(k.delta_veh)} veh` : undefined} warn={(k.delta_veh ?? 0) < 0} />
+        <Big help="Value of the vehicles not built because of incidents" label="Value lost" value={k.lost_value_eur != null ? formatEuro(k.lost_value_eur) : "–"} note={k.cumulated_cost_eur != null ? `cumulated cost ${formatEuro(k.cumulated_cost_eur)}` : undefined} warn={(k.lost_value_eur ?? 0) > 0} />
+        <Big help="Mean time to repair: how long an alarm lasts on average" label="MTTR" value={reliability.mttr != null ? `${reliability.mttr.toFixed(0)} min` : "–"} note={`${reliability.count} alarm${reliability.count > 1 ? "s" : ""} this run`} />
+        <Big help="Vehicles per hour leaving the line right now" label="Rate" value={k.throughput_vph != null ? `${Math.round(k.throughput_vph)}` : "–"} unit={`/ ${k.target_rate_vph ?? 60} veh/h`} note={`takt ${k.target_rate_vph ? Math.round(3600 / k.target_rate_vph) : 60} s`} last />
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-4 px-8 xl:grid-cols-[minmax(0,1fr)_340px]">
@@ -197,10 +199,11 @@ function avg(xs: number[]) {
   return xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
 }
 
-function Big({ label, value, unit, note, warn, last }: { label: string; value: string; unit?: string; note?: string; warn?: boolean; last?: boolean }) {
+function Big({ label, help, value, unit, note, warn, last }: { label: string; help?: string; value: string; unit?: string; note?: string; warn?: boolean; last?: boolean }) {
   return (
-    <div className={`border-b border-line px-5 py-4 lg:border-b-0 ${last ? "" : "border-r"}`}>
+    <div className={`border-b border-line px-5 py-4 lg:border-b-0 ${last ? "" : "border-r"}`} title={help}>
       <p className="eyebrow !text-[10px]">{label}</p>
+      {help && <p className="mt-1 text-[11.5px] leading-snug text-muted">{help}</p>}
       <p className={`mt-2.5 text-[28px] font-light leading-none tracking-tight tabular-nums ${warn ? "text-ember" : ""}`}>
         {value}
         {unit && <span className="ml-1.5 text-[13px] font-normal text-muted">{unit}</span>}
@@ -209,6 +212,67 @@ function Big({ label, value, unit, note, warn, last }: { label: string; value: s
     </div>
   );
 }
+
+/** One sentence on the line, in plain words, with the next useful action. */
+function LineStatus({ raw, pendingDecision }: { raw: Record<string, any> | null; pendingDecision: boolean }) { // eslint-disable-line @typescript-eslint/no-explicit-any
+  if (!raw?.stations) return null;
+  const stations: Record<string, any>[] = raw.stations; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const names: Record<string, string> = Object.fromEntries(stations.map((s) => [s.id, s.name]));
+  const k = raw.kpis ?? {};
+  const unacked: number = raw.alarm_counts?.unacknowledged ?? 0;
+  const down = stations.filter((s) => s.down_reason || s.interlock);
+  const troubled = stations.filter((s) => !s.down_reason && !s.interlock && (s.status === "warning" || s.status === "critical"));
+  const starved = stations.filter((s) => s.flow_state === "starved" || s.flow_state === "blocked");
+  const ended = (raw.clock?.sim_minute ?? 0) >= (raw.clock?.shift_duration_min ?? 480);
+  let tone: "ok" | "warn" | "bad" = "ok";
+  let headline = "The line is running normally.";
+  if (down.length) {
+    tone = "bad";
+    const s = down[0];
+    const why = s.interlock ? (s.interlock.kind === "safety" ? "a safety fault" : "a PLC interlock") : (REASON_TEXT[s.down_reason] ?? "a stop");
+    headline = `The line is stopped: ${s.name} is down (${why})` + (starved.length ? `, ${starved.length} other station${starved.length > 1 ? "s are" : " is"} waiting.` : ".");
+  } else if (troubled.length) {
+    tone = "warn";
+    headline = `The line is running, but ${troubled.map((s) => s.name).join(", ")} ${troubled.length > 1 ? "need" : "needs"} attention.`;
+  } else if (raw.clock?.on_break) {
+    headline = "Shift break: production is paused.";
+  } else if (ended) {
+    headline = "The shift is over.";
+  } else if (raw.clock?.paused) {
+    headline = "The clock is paused.";
+  }
+  const delta = k.delta_veh ?? 0;
+  const facts = [
+    `${Math.round(k.vehicles_produced ?? 0)} of ${Math.round(k.reference_veh ?? 0)} planned vehicles built`,
+    delta < -0.5 ? `${Math.round(-delta)} behind plan` : "on plan",
+    (k.lost_value_eur ?? 0) > 0 ? `${formatEuro(k.lost_value_eur)} lost` : null,
+    unacked ? `${unacked} alarm${unacked > 1 ? "s" : ""} to acknowledge` : null,
+  ].filter(Boolean);
+  const bar = { ok: "border-l-emerald-500", warn: "border-l-amber-500", bad: "border-l-red-600" }[tone];
+  return (
+    <section className={`mx-8 mb-4 flex flex-wrap items-center justify-between gap-4 border border-l-4 border-line bg-white px-5 py-4 ${bar}`}>
+      <div>
+        <p className="eyebrow !text-[10px]">Line status now</p>
+        <p className="mt-1 text-[18px] font-medium leading-snug">{headline}</p>
+        <p className="mt-1 text-[13px] text-muted">{facts.join(" · ")}.</p>
+        {down.length > 0 && starved.length > 0 && (
+          <p className="mt-0.5 text-[12px] text-muted">Waiting: {starved.map((s) => s.name).join(", ")} (no parts or no room, because of {names[down[0].id]}).</p>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Link href="/supervision" className="border border-line bg-white px-3.5 py-2 text-[13px] font-medium hover:border-ink/40">See the line →</Link>
+        {unacked > 0 && (
+          <Link href="/alarms" className="bg-red-600 px-3.5 py-2 text-[13px] font-medium text-white hover:bg-red-700">Acknowledge alarms ({unacked})</Link>
+        )}
+        {pendingDecision && (
+          <Link href="/supervision" className="bg-acid px-3.5 py-2 text-[13px] font-medium text-on-acid hover:bg-acid/85">Review the decision</Link>
+        )}
+      </div>
+    </section>
+  );
+}
+
+const REASON_TEXT: Record<string, string> = { breakdown: "breakdown", repair: "under repair", maintenance: "preventive maintenance", stop: "stopped by the operator" };
 
 function Mini({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
   return (

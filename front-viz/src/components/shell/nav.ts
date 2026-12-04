@@ -8,9 +8,9 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
   {
     title: "Operations",
     items: [
-      { href: "/dashboard", label: "Dashboard", icon: "dashboard", hint: "overview kpi oee mttr mtbf" },
-      { href: "/supervision", label: "Supervision", icon: "supervision", hint: "line synoptic 3d plant station machine decision" },
+      { href: "/supervision", label: "Line overview", icon: "supervision", hint: "supervision line synoptic 3d plant station machine decision" },
       { href: "/alarms", label: "Alarms", icon: "alert", hint: "alarm list acknowledge isa 18.2 history" },
+      { href: "/dashboard", label: "Performance", icon: "dashboard", hint: "dashboard kpi oee mttr mtbf charts" },
       { href: "/console", label: "Console", icon: "console", hint: "twin demo clock variables events" },
       { href: "/backend", label: "Backend", icon: "cube", hint: "instrumentation faults sensors variables curves" },
       { href: "/planning", label: "Planning", icon: "calendar", hint: "production order settings rate plan chat" },

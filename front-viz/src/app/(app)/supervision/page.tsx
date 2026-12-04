@@ -207,9 +207,12 @@ export default function SupervisionPage() {
         </div>
       </header>
 
-      <div className="px-4 pt-3">
-        <KpiBar state={state} />
-      </div>
+      {/* En vue ligne, les chiffres clés sont dans l'en-tête du synoptique : plus de place pour la ligne. */}
+      {view !== "line" && (
+        <div className="px-4 pt-3">
+          <KpiBar state={state} />
+        </div>
+      )}
 
       <main className={`grid flex-1 grid-cols-1 gap-3 p-4 pt-3 ${view === "line" ? "" : "lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_minmax(340px,410px)]"}`}>
         <div className={`relative overflow-hidden border border-slate-200 bg-white lg:h-auto ${view === "line" ? "min-h-[560px]" : "h-[62vh] min-h-[440px]"}`}>
