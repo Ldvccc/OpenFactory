@@ -602,7 +602,7 @@ function Thumb({ src }: { src: string }) {
   if (!ok) return null;
   return (
     // eslint-disable-next-line @next/next/no-img-element -- petite image statique, pas besoin de next/image
-    <img src={src} alt="" width={64} height={48} onError={() => setOk(false)} className="h-12 w-16 shrink-0 rounded-md border border-slate-200 bg-white object-contain" />
+    <img src={src} alt="" width={64} height={48} onError={() => setOk(false)} className="h-12 w-16 shrink-0 rounded-md border border-slate-200 bg-slate-50 object-contain" />
   );
 }
 

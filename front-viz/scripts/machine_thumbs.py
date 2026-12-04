@@ -12,7 +12,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from PIL import Image, ImageChops
+from PIL import Image
 
 MACHINES = {
     "stamp": ["coil", "press", "die", "plc"],
@@ -34,16 +34,15 @@ THUMB = (240, 180)
 
 
 def fit(img: Image.Image) -> Image.Image:
-    """Recadre sur l'équipement (fond blanc retiré), marge de 8 %, centré au format de la vignette."""
-    box = ImageChops.difference(img, Image.new("RGB", img.size, "white")).point(lambda v: 255 if v > 12 else 0).getbbox()
+    """Recadre sur l'équipement (couche alpha), marge de 8 %, centré au format de la vignette, fond transparent."""
+    box = img.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
     if box:
         img = img.crop(box)
     w, h = img.size
     ratio = THUMB[0] / THUMB[1]
-    cw, ch = (max(w, h * ratio), max(h, w / ratio))
-    cw, ch = int(cw * 1.16), int(ch * 1.16)
-    canvas = Image.new("RGB", (cw, ch), "white")
-    canvas.paste(img, ((cw - w) // 2, (ch - h) // 2))
+    cw, ch = int(max(w, h * ratio) * 1.16), int(max(h, w / ratio) * 1.16)
+    canvas = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    canvas.paste(img, ((cw - w) // 2, (ch - h) // 2), img)
     return canvas.resize(THUMB, Image.LANCZOS)
 
 
@@ -66,7 +65,7 @@ def main():
                                 "--virtual-time-budget=10000", f"--user-data-dir={tmp}/profile",
                                 f"--screenshot={shot}", f"{a.url}/machine-thumb?station={station}&machine={machine}"],
                                check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
-                img = fit(Image.open(shot).convert("RGB").crop((0, 0, *SIZE)))
+                img = fit(Image.open(shot).convert("RGBA").crop((0, 0, *SIZE)))
                 name = "plc.png" if machine == "plc" else f"{station}-{machine}.png"
                 img.save(OUT / name, optimize=True)
                 print(OUT / name)

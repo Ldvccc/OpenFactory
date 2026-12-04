@@ -40,7 +40,8 @@ export default function MachineThumb() {
     // Taille fixe en haut à gauche : la capture est recadrée sur cette zone (scripts/machine_thumbs.py).
     <div style={{ position: "fixed", left: 0, top: 0, width: 480, height: 360, background: "transparent" }}>
       {/* badge du mode développement de Next : hors de la capture */}
-      <style>{"nextjs-portal{display:none!important}"}</style>
+      {/* fond transparent (les vignettes servent en thème clair et sombre) */}
+      <style>{"nextjs-portal{display:none!important}html,body{background:transparent!important;background-image:none!important}"}</style>
       <Canvas dpr={2} gl={{ alpha: true, antialias: true, preserveDrawingBuffer: true }} camera={{ fov: 30 }}>
         <hemisphereLight args={["#ffffff", "#aab3bf", 1.1]} />
         <directionalLight position={[8, 14, 10]} intensity={1.6} />
