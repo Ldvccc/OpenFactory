@@ -35,7 +35,10 @@ export default function CopilotPage() {
   const session = useRef<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth" }), [msgs, busy]);
+  useEffect(() => {
+    // Braces matter: scrollIntoView may return a Promise, which React would call as a cleanup.
+    endRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [msgs, busy]);
   useEffect(() => {
     if (!busy) return;
     const id = setInterval(() => setStep((s) => Math.min(STEPS.length - 1, s + 1)), 9000);
@@ -122,7 +125,7 @@ export default function CopilotPage() {
           <form onSubmit={(e) => { e.preventDefault(); ask(input); }} className="flex items-center gap-3 border-t border-line px-4 py-3">
             <span className="font-mono text-[12px] text-acid">&gt;</span>
             <input value={input} onChange={(e) => setInput(e.target.value)} disabled={busy} placeholder={`Demander à ${current.label.toLowerCase()}…`} className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-muted" />
-            <button type="submit" disabled={busy || !input.trim()} className="bg-acid px-3.5 py-1.5 text-[13px] font-medium text-canvas disabled:opacity-40">Envoyer</button>
+            <button type="submit" disabled={busy || !input.trim()} className="bg-acid px-3.5 py-1.5 text-[13px] font-medium text-on-acid disabled:opacity-40">Envoyer</button>
           </form>
         </div>
 

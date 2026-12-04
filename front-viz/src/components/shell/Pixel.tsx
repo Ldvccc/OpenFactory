@@ -183,7 +183,7 @@ function hash(text: string) {
 }
 
 /** Symmetric 5x5 identicon: each agent gets its own stable pixel face. */
-export function AgentAvatar({ seed, size = 40, color = "#c4f03b", bg = "#0b0c0e" }: { seed: string; size?: number; color?: string; bg?: string }) {
+export function AgentAvatar({ seed, size = 40, color = "var(--color-acid)", bg = "var(--avatar-bg)" }: { seed: string; size?: number; color?: string; bg?: string }) {
   const h = hash(seed);
   const cells: [number, number][] = [];
   for (let y = 0; y < 5; y++)
@@ -198,6 +198,29 @@ export function AgentAvatar({ seed, size = 40, color = "#c4f03b", bg = "#0b0c0e"
       {cells.map(([x, y]) => (
         <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={color} />
       ))}
+    </svg>
+  );
+}
+
+/** OpenFactory mark: a chamfered pixel "C" with three detached pixels (team logo). */
+const MARK = [
+  "......######",
+  ".....#######",
+  "#...###.....",
+  "....###.....",
+  ".#..###.....",
+  "....###.....",
+  ".....#######",
+  "......######",
+];
+export function LogoMark({ size = 24, color = "var(--color-acid)" }: { size?: number; color?: string }) {
+  return (
+    <svg width={size} height={(size * 8) / 12} viewBox="0 0 12 8" shapeRendering="crispEdges" aria-hidden className="shrink-0">
+      {MARK.flatMap((row, y) =>
+        [...row].map((c, x) =>
+          c === "#" ? <rect key={`${x}-${y}`} x={x + 0.06} y={y + 0.06} width={0.88} height={0.88} fill={color} opacity={x < 3 ? 0.85 : 0.75 + ((x + y) % 3) * 0.12} /> : null,
+        ),
+      )}
     </svg>
   );
 }

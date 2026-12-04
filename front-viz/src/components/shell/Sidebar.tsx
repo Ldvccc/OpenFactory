@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTwinData } from "@/lib/TwinProvider";
 import { NAV_SECTIONS } from "./nav";
-import { PixelIcon } from "./Pixel";
+import { LogoMark, PixelIcon } from "./Pixel";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3002";
 
@@ -17,9 +17,7 @@ export default function Sidebar() {
   return (
     <aside className="hidden w-[248px] shrink-0 flex-col border-r border-line bg-paper md:flex">
       <Link href="/dashboard" className="flex h-14 items-center gap-2.5 border-b border-line px-5">
-        <span className="grid size-7 place-items-center bg-acid text-canvas">
-          <PixelIcon name="factory" size={16} />
-        </span>
+        <LogoMark size={26} />
         <span className="text-[15px] font-semibold tracking-tight">OpenFactory</span>
         <span className="ml-auto border border-line px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-muted">beta</span>
       </Link>
@@ -39,7 +37,7 @@ export default function Sidebar() {
                   <PixelIcon name={n.icon} size={14} className={active ? "text-acid" : "text-muted group-hover:text-ink"} />
                   <span className="flex-1">{n.label}</span>
                   {n.href === "/agents" && openAlerts > 0 && (
-                    <span className="bg-ember px-1.5 font-mono text-[10px] font-semibold text-canvas">{openAlerts}</span>
+                    <span className="bg-ember px-1.5 font-mono text-[10px] font-semibold text-white">{openAlerts}</span>
                   )}
                   {n.external && <span className="font-mono text-[10px] text-muted">↗</span>}
                 </>

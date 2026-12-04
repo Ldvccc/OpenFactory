@@ -234,7 +234,7 @@ export default function Factory3D({
                 onClick={() => onSelect(s.id)}
                 style={{ visibility: "hidden" }}
                 className={`pointer-events-auto absolute left-0 top-0 whitespace-nowrap border bg-white/95 px-2 py-1 text-left shadow-sm transition-colors ${
-                  selected ? "border-[#c4f03b] ring-2 ring-[#c4f03b]/25" : "border-slate-200 hover:border-slate-400"
+                  selected ? "border-[#1c1de6] ring-2 ring-[#1c1de6]/25" : "border-slate-200 hover:border-slate-400"
                 }`}
               >
                 <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-900">
@@ -286,7 +286,7 @@ export default function Factory3D({
                     style={{ visibility: "hidden" }}
                     className={`pointer-events-auto absolute left-0 top-0 flex items-center gap-1 whitespace-nowrap border px-1.5 py-0.5 text-[10px] shadow-sm ${
                       isSelected
-                        ? "z-10 border-[#c4f03b] bg-[#c4f03b] text-white"
+                        ? "z-10 border-[#1c1de6] bg-[#1c1de6] text-white"
                         : isHovered
                           ? "z-10 border-slate-400 bg-white text-slate-900"
                           : "border-slate-200 bg-white/85 text-slate-600"

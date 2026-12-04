@@ -13,7 +13,7 @@ import { usePhase, useTick } from "./animation";
 import { hazardMaterial, MAT } from "./materials";
 
 const TAU = Math.PI * 2;
-const SELECT = "#c4f03b";
+const SELECT = "#1c1de6";
 
 export interface StationMachinesProps {
   stationId: string;
@@ -134,7 +134,7 @@ function Machine({ id, p, at, lamp, ring = 1.2, children }: {
   );
 }
 
-const ANDON_COLORS: Record<string, string> = { red: "#dc2626", orange: "#ea8c00", green: "#16a34a", blue: "#c4f03b" };
+const ANDON_COLORS: Record<string, string> = { red: "#dc2626", orange: "#ea8c00", green: "#16a34a", blue: "#2563eb" };
 
 /** Armoire électrique de l'automate, surmontée de la colonne lumineuse andon du poste. */
 function PlcCabinet({ p, at }: { p: StationMachinesProps; at: [number, number, number] }) {

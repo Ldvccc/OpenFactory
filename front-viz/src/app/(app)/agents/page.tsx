@@ -79,7 +79,7 @@ export default function AgentsPage() {
               className={`flex flex-col border bg-white p-5 ${a.planned ? "border-dashed border-ink/25 bg-white/50" : "border-line"}`}
             >
               <div className="flex items-center justify-between">
-                <AgentAvatar seed={a.id} size={44} color={a.planned ? "#b8b2a6" : "#c4f03b"} />
+                <AgentAvatar seed={a.id} size={44} color={a.planned ? "#b8b2a6" : "var(--color-acid)"} />
                 {a.planned ? <Chip>à créer</Chip> : active ? <Chip tone="acid">actif · t={lastChief.t}</Chip> : <Chip>en veille</Chip>}
               </div>
               <p className="mt-4 font-medium">{a.name}</p>

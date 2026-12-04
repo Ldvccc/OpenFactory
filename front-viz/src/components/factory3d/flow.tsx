@@ -24,8 +24,8 @@ const GEO = {
 const MAT = {
   sheet: new THREE.MeshStandardMaterial({ color: "#d1d5db", metalness: 0.7, roughness: 0.35 }),
   raw: new THREE.MeshStandardMaterial({ color: "#b6bec9", metalness: 0.65, roughness: 0.35 }),
-  paint: new THREE.MeshStandardMaterial({ color: "#c4f03b", metalness: 0.3, roughness: 0.35 }),
-  finished: new THREE.MeshStandardMaterial({ color: "#9cc22a", metalness: 0.35, roughness: 0.3 }),
+  paint: new THREE.MeshStandardMaterial({ color: "#2563eb", metalness: 0.3, roughness: 0.35 }),
+  finished: new THREE.MeshStandardMaterial({ color: "#1d4ed8", metalness: 0.35, roughness: 0.3 }),
   glass: new THREE.MeshStandardMaterial({ color: "#1e293b", metalness: 0.2, roughness: 0.1 }),
   tyre: new THREE.MeshStandardMaterial({ color: "#111827", roughness: 0.8 }),
   frame: new THREE.MeshStandardMaterial({ color: "#475569", roughness: 0.6 }),

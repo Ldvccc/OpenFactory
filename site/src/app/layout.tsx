@@ -12,7 +12,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="fr" className={`${GeistSans.variable} ${GeistMono.variable} antialiased`}>
+    <html lang="fr" suppressHydrationWarning className={`${GeistSans.variable} ${GeistMono.variable} antialiased`}>
+      <head>
+        {/* Apply the saved theme before first paint (no flash). */}
+        <script dangerouslySetInnerHTML={{ __html: `try{var q=new URLSearchParams(location.search).get("theme");if(q)localStorage.setItem("of.theme",q);if(localStorage.getItem("of.theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}` }} />
+      </head>
       <body className="min-h-dvh bg-canvas font-sans text-ink">
         <LangProvider>{children}</LangProvider>
       </body>

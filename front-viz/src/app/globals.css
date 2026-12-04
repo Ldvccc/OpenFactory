@@ -1,13 +1,13 @@
 @import "tailwindcss";
 
 /*
- * OpenFactory web app: dark "data pro" look (thin lines, mono labels, one acid accent, pixel details).
- * Same art direction as the marketing site.
- *
- * Trick: Tailwind v4 utilities read theme variables (bg-white -> var(--color-white)), so redefining the
- * base palette below turns every existing screen dark (Matthieu's and Ludo's components included)
- * without rewriting them. The light scale is inverted: white is a dark card, slate-900 is near white.
+ * OpenFactory web app: the team's blue (#1c1de6), data-pro lines, mono labels, pixel details.
+ * Light theme by default (original palette of every screen); dark theme with the .dark class on <html>
+ * (toggle in the top bar). Tailwind v4 utilities read theme variables, so the dark block below remaps
+ * the palette (white = dark card, slate-900 = near white) for every component, teammates' included.
  */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
   --font-sans: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
@@ -15,19 +15,39 @@
 }
 
 @theme {
+  --color-canvas: #f6f7fb;
+  --color-paper: #ffffff;
+  --color-ink: #0c0c10;
+  --color-ink-soft: #3a3d46;
+  --color-muted: #6b7080;
+  --color-line: #e6e6ea;
+  --color-acid: #1c1de6;
+  --color-acid-deep: #1414b8;
+  --color-on-acid: #ffffff;
+  --color-ember: #e8590c;
+}
+
+:root {
+  color-scheme: light;
+  --avatar-bg: #eef0ff;
+  --grid-line: rgb(28 29 230 / 0.06);
+  --corner: rgb(12 12 16 / 0.35);
+}
+
+:root.dark {
+  color-scheme: dark;
+  --avatar-bg: #0b0c0e;
+  --grid-line: rgb(255 255 255 / 0.045);
+  --corner: rgb(255 255 255 / 0.35);
   --color-canvas: #0b0c0e;
   --color-paper: #111215;
   --color-ink: #eceae4;
   --color-ink-soft: #b7bac1;
   --color-muted: #7c8089;
   --color-line: #23252b;
-  --color-acid: #c4f03b;
-  --color-acid-deep: #c4f03b;
+  --color-acid: #6d78ff;
+  --color-acid-deep: #8d96ff;
   --color-ember: #ff6b3d;
-}
-
-:root {
-  color-scheme: dark;
   --color-white: #141519;
   --color-black: #eceae4;
   --color-slate-50: #15161a;
@@ -90,19 +110,18 @@
   --color-lime-200: #2c3b14;
   --color-lime-600: #c4f03b;
   --color-lime-700: #c4f03b;
-  /* No brand blue: blue, indigo and violet fold into the acid accent and neutral dark tints. */
   --color-blue-50: #161f0c;
   --color-blue-100: #1b260e;
   --color-blue-200: #2c3b14;
-  --color-blue-500: #c4f03b;
-  --color-blue-600: #c4f03b;
-  --color-blue-700: #c4f03b;
-  --color-blue-800: #d3f56a;
-  --color-blue-900: #e2f99b;
-  --color-indigo-500: #c4f03b;
-  --color-indigo-600: #c4f03b;
-  --color-indigo-700: #c4f03b;
-  --color-indigo-800: #d3f56a;
+  --color-blue-500: #6d78ff;
+  --color-blue-600: #6d78ff;
+  --color-blue-700: #6d78ff;
+  --color-blue-800: #8d96ff;
+  --color-blue-900: #b3b9ff;
+  --color-indigo-500: #6d78ff;
+  --color-indigo-600: #6d78ff;
+  --color-indigo-700: #6d78ff;
+  --color-indigo-800: #8d96ff;
   --color-violet-50: #1a1c20;
   --color-violet-200: #363940;
   --color-violet-700: #c2c5cb;
@@ -132,10 +151,10 @@ body {
 /* Fine blueprint grid (Morpho-like), behind hero areas and the 3D slot. */
 .pixel-grid,
 .blueprint {
-  background-color: #0e0f12;
+  background-color: var(--color-canvas);
   background-image:
-    linear-gradient(to right, rgb(255 255 255 / 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(255 255 255 / 0.045) 1px, transparent 1px);
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
   background-size: 16px 16px;
 }
 
@@ -150,7 +169,7 @@ body {
   width: 10px;
   height: 10px;
   pointer-events: none;
-  border-color: rgb(255 255 255 / 0.35);
+  border-color: var(--corner);
 }
 .corners::before {
   top: -1px;
@@ -219,5 +238,5 @@ body {
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #2a2d33 transparent;
+  scrollbar-color: var(--color-line) transparent;
 }

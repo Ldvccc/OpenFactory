@@ -29,7 +29,7 @@ export function ContactForm() {
   if (state.ok) {
     return (
       <div className="flex h-full flex-col items-start justify-center gap-4 py-10">
-        <span className="grid size-10 place-items-center bg-acid text-canvas">
+        <span className="grid size-10 place-items-center bg-acid text-white">
           <Check />
         </span>
         <h2 className="display text-4xl">
@@ -92,7 +92,7 @@ export function ContactForm() {
       </div>
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
       {state.message && <p role="alert" className="text-sm text-ember">{errors[state.message] ?? errors.server}</p>}
-      <button type="submit" disabled={pending} className="w-full bg-acid py-3.5 font-medium text-canvas transition-colors hover:bg-acid/85 disabled:opacity-60">
+      <button type="submit" disabled={pending} className="w-full bg-acid py-3.5 font-medium text-white transition-colors hover:bg-acid/85 disabled:opacity-60">
         {pending ? t({ fr: "Envoi…", en: "Sending…", zh: "发送中…" }) : t({ fr: "Parler à un ingénieur", en: "Talk to an engineer", zh: "联系工程师" })}
       </button>
     </form>

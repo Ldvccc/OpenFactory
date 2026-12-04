@@ -77,7 +77,7 @@ export default function FactorySynoptic({ state, selectedId, onSelect }: Props) 
                 width={CARD_W}
                 height={CARD_H}
                 rx={10}
-                fill="#141519"
+                fill="#ffffff"
                 stroke={isSelected ? "#17150f" : color}
                 strokeWidth={isSelected ? 3 : 2}
               />

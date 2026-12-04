@@ -68,7 +68,7 @@ export function SignInForm() {
         <button
           type="submit"
           disabled={pending}
-          className="flex w-full items-center justify-between bg-acid px-5 py-3.5 font-medium text-canvas transition-colors hover:bg-acid/85 disabled:opacity-60"
+          className="flex w-full items-center justify-between bg-acid px-5 py-3.5 font-medium text-white transition-colors hover:bg-acid/85 disabled:opacity-60"
         >
           {pending ? t({ fr: "Connexion…", en: "Signing in…", zh: "登录中…" }) : t({ fr: "Se connecter", en: "Sign in", zh: "登录" })} <ArrowRight />
         </button>
