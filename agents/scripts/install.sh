@@ -1,0 +1,150 @@
+#!/usr/bin/env bash
+# Install the OpenFactory agents (of-chief, of-market, of-critic, of-coach) into the local OpenClaw.
+# Idempotent: safe to re-run after editing a SOUL.md or a SKILL.md.
+#
+# Usage (from anywhere):
+#   agents/scripts/install.sh            # dry run: render + validate, change nothing
+#   agents/scripts/install.sh --apply    # backup config, install, restart gateway
+#   TWIN_URL=http://192.168.1.20:8000 agents/scripts/install.sh --apply   # twin on Ludo's laptop
+set -euo pipefail
+
+REPO="$(cd "$(dirname "$0")/../.." && pwd)"
+TWIN_URL="${TWIN_URL:-http://127.0.0.1:8000}"
+OPS_URL="${OPS_URL:-http://127.0.0.1:8001}"   # agents ops service (agents/ops/server.py)
+OC="$HOME/.openclaw"
+WS_ROOT="$OC/workspaces-open-factory"
+ENV_FILE="$OC/.env"
+CURLRC="$OC/secrets/exa.curlrc"
+MODEL="anthropic/claude-sonnet-5-5"
+CURL_BIN="$(command -v curl)"
+APPLY=0
+[[ "${1:-}" == "--apply" ]] && APPLY=1
+
+RENDER="$(mktemp -d)"
+trap 'rm -rf "$RENDER"' EXIT
+
+render() {  # replace {{PLACEHOLDERS}} in a template file, print to stdout
+  sed -e "s#{{TWIN_URL}}#${TWIN_URL}#g" -e "s#{{OPS_URL}}#${OPS_URL}#g" \
+      -e "s#{{EXA_CURLRC}}#${CURLRC}#g" -e "s#{{HOME}}#${HOME}#g" \
+      -e "s#{{WS_ROOT}}#${WS_ROOT}#g" "$1"
+}
+
+AGENTS="of-chief of-market of-critic of-coach"
+skills_for() {
+  case "$1" in
+    of-chief) echo "twin-api factory-ops" ;;
+    of-market) echo "market-data" ;;
+    of-critic) echo "twin-api" ;;
+    of-coach) echo "run-review" ;;
+  esac
+}
+
+echo "== 1. Render workspaces (TWIN_URL=$TWIN_URL, OPS_URL=$OPS_URL)"
+for agent in $AGENTS; do
+  mkdir -p "$RENDER/$agent/skills"
+  render "$REPO/agents/workspaces/$agent/SOUL.md" > "$RENDER/$agent/SOUL.md"
+  for skill in $(skills_for "$agent"); do
+    mkdir -p "$RENDER/$agent/skills/$skill"
+    render "$REPO/agents/skills/$skill/SKILL.md" > "$RENDER/$agent/skills/$skill/SKILL.md"
+  done
+done
+render "$REPO/agents/openclaw/open-factory.patch.json5" > "$RENDER/patch.json5"
+if grep -rq '{{' "$RENDER"; then
+  echo "ERROR: unreplaced placeholder:"; grep -rn '{{' "$RENDER"; exit 1
+fi
+echo "   ok"
+
+echo "== 2. Validate config patch (dry run, nothing written)"
+OF_HOOK_TOKEN="${OF_HOOK_TOKEN:-dry-run-placeholder}" \
+  openclaw config patch --file "$RENDER/patch.json5" --dry-run
+
+if [[ $APPLY -eq 0 ]]; then
+  echo
+  echo "Dry run OK. Nothing was changed. Re-run with --apply to install."
+  exit 0
+fi
+
+echo "== 3. Backup openclaw.json"
+BACKUP="$OC/openclaw.json.bak.open-factory-$(date +%Y%m%d-%H%M%S)"
+cp "$OC/openclaw.json" "$BACKUP"
+echo "   $BACKUP"
+
+echo "== 4. Secrets (values never printed)"
+umask 077
+touch "$ENV_FILE"
+if ! grep -q '^EXA_API_KEY=.' "$ENV_FILE"; then
+  echo "ERROR: add EXA_API_KEY=... to $ENV_FILE first"; exit 1
+fi
+if ! grep -q '^OF_HOOK_TOKEN=.' "$ENV_FILE"; then
+  echo "OF_HOOK_TOKEN=$(openssl rand -hex 32)" >> "$ENV_FILE"
+  echo "   generated OF_HOOK_TOKEN"
+fi
+EXA_API_KEY="$(grep '^EXA_API_KEY=' "$ENV_FILE" | tail -1 | cut -d= -f2-)"
+OF_HOOK_TOKEN="$(grep '^OF_HOOK_TOKEN=' "$ENV_FILE" | tail -1 | cut -d= -f2-)"
+mkdir -p "$(dirname "$CURLRC")"
+printf 'header = "x-api-key: %s"\n' "$EXA_API_KEY" > "$CURLRC"
+chmod 600 "$ENV_FILE" "$CURLRC"
+echo "   $ENV_FILE and $CURLRC (chmod 600)"
+
+echo "== 5. Create agents (skipped if they exist)"
+for agent in $AGENTS; do
+  if openclaw agents list 2>/dev/null | grep -q "^- $agent\b"; then
+    echo "   $agent exists"
+  else
+    openclaw agents add "$agent" --non-interactive --workspace "$WS_ROOT/$agent" --model "$MODEL"
+  fi
+done
+
+echo "== 6. Copy SOUL.md and skills into workspaces"
+for agent in $AGENTS; do
+  mkdir -p "$WS_ROOT/$agent/skills"
+  cp "$RENDER/$agent/SOUL.md" "$WS_ROOT/$agent/SOUL.md"
+  for skill in $(skills_for "$agent"); do
+    rm -rf "$WS_ROOT/$agent/skills/$skill"
+    cp -R "$RENDER/$agent/skills/$skill" "$WS_ROOT/$agent/skills/$skill"
+  done
+done
+echo "   $WS_ROOT"
+
+echo "== 7. Apply config patch"
+openclaw config patch --file "$RENDER/patch.json5"
+
+echo "== 8. Exec allowlist: only $CURL_BIN"
+for agent in $AGENTS; do
+  openclaw approvals allowlist add --agent "$agent" "$CURL_BIN"
+done
+
+echo "== 9. Local .env files for the twin and the ops service (gitignored)"
+set_env() {  # set_env FILE KEY VALUE : replace or append, keep other lines
+  local file="$1" key="$2" value="$3"
+  touch "$file"
+  if grep -q "^${key}=" "$file"; then
+    sed -i '' "s#^${key}=.*#${key}=${value}#" "$file"
+  else
+    echo "${key}=${value}" >> "$file"
+  fi
+}
+# The twin may live in this repo (twin/) or elsewhere: TWIN_ENV=/path/to/twin/.env to override.
+TWIN_ENV="${TWIN_ENV:-$REPO/twin/.env}"
+if [[ -d "$(dirname "$TWIN_ENV")" ]]; then
+  [[ -f "$TWIN_ENV" || ! -f "$(dirname "$TWIN_ENV")/.env.example" ]] || cp "$(dirname "$TWIN_ENV")/.env.example" "$TWIN_ENV"
+  set_env "$TWIN_ENV" OPENCLAW_HOOK_URL "http://127.0.0.1:18789/hooks/agent"
+  set_env "$TWIN_ENV" OPENCLAW_HOOK_TOKEN "$OF_HOOK_TOKEN"
+  set_env "$TWIN_ENV" OPENCLAW_AGENT_ID "of-chief"
+  chmod 600 "$TWIN_ENV"
+else
+  echo "   no twin folder at $(dirname "$TWIN_ENV"): give the twin OPENCLAW_HOOK_TOKEN from $ENV_FILE"
+fi
+OPS_ENV="$REPO/agents/ops/.env"
+set_env "$OPS_ENV" TWIN_URL "$TWIN_URL"
+set_env "$OPS_ENV" OPENCLAW_HOOK_URL "http://127.0.0.1:18789/hooks/agent"
+set_env "$OPS_ENV" OPENCLAW_HOOK_TOKEN "$OF_HOOK_TOKEN"
+set_env "$OPS_ENV" OPENCLAW_AGENT_ID "of-chief"
+chmod 600 "$OPS_ENV"
+echo "   $OPS_ENV"
+
+echo "== 10. Validate and restart gateway"
+openclaw config validate
+openclaw gateway restart
+echo
+echo "Done. Rollback: cp \"$BACKUP\" \"$OC/openclaw.json\" && openclaw gateway restart"

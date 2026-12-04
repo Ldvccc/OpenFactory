@@ -1,0 +1,13 @@
+.env
+.env.local
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+.next/
+.venv/
+.DS_Store
+.envrc
+*.sqlite3
+*.sqlite3-*
+agents/ops/.data/
