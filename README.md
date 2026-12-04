@@ -1,32 +1,79 @@
 # OpenFactory
 
-Jumeau numérique d'usine automobile pilotable par un agent OpenClaw (hackathon).
+**Votre usine, connectée. Vos agents, aux commandes.**
 
-- `backend/` : moteur de simulation et CLI (`python -m twin`), voir [backend/README.md](backend/README.md)
-- `front-viz/` : écran superviseur Next.js (vue 3D, décisions A/B/C, journal des agents), branché sur le jumeau
+Jumeau numérique d'usine automobile piloté par des agents OpenClaw : le jumeau simule, les agents proposent,
+un humain valide. Projet construit pendant le Claw Hack Shenzhen (4 et 5 décembre 2026).
+
+## Architecture
+
+```mermaid
+flowchart TD
+    site["Site vitrine<br/><code>site/</code>"] --> web
+    subgraph produit["Produit"]
+        web["Écran superviseur (front)<br/><code>front-viz/</code>"] <-->|"API v1 + SSE"| twin["Jumeau (back)<br/><code>backend/</code>"]
+    end
+    twin <-->|"MCP + webhook"| market["Agent A · Marché<br/><code>agents/</code>"]
+    twin <-->|"MCP + webhook"| machine["Agent B · Machine<br/><code>agents/</code>"]
+    market --> ceo["Agent C · CEO<br/><code>agents/</code>"]
+    machine --> ceo
+    ceo --> hw["Hardware (badges, andon)<br/><code>hardware/</code>"]
+    machine --> hw
+```
+
+Détails : [`docs/architecture.md`](docs/architecture.md). Contrats : [`shared/`](shared).
+
+## Le dépôt
+
+| Dossier | Contenu | Responsable |
+| --- | --- | --- |
+| [`backend/`](backend) | Jumeau : moteur de simulation, API HTTP v1 à rôles, serveur MCP, Modbus, CLI `python -m twin` | Ludo |
+| [`front-viz/`](front-viz) | Écran superviseur Next.js : vue 3D, décisions A/B/C, journal des agents | Matthieu |
+| [`shared/`](shared) | Contrats : API, schéma de l'état, guide d'intégration des agents, exemples réels | Ludo |
+| [`openclaw/`](openclaw) | Skill `factory-twin` : procédure de base d'un agent branché sur le jumeau | Ludo |
+| [`agents/`](agents) | Équipe d'agents OpenClaw (marché, machine, CEO, critique, coach), service ops, banc d'essai | Sacha, Antoine |
+| [`site/`](site) | Site vitrine : accueil, contact sales, connexion | Sacha |
+| [`hardware/`](hardware) | Badges opérateurs, voyant andon | Ludo |
+| [`data/`](data) | Plan de la ligne et stocks d'origine (référence de conception) | Antoine |
+| [`docs/`](docs) | Vision, architecture, rôles et conventions, design | Équipe |
 
 ## Lancer l'ensemble : un seul lien, http://localhost:3000
 
 ```bash
 docker compose up -d --build                        # jumeau (API interne 8080, Modbus 5020)
-cd front-viz && npm ci && npm run dev               # écran : http://localhost:3000
-# ou tout en Docker : docker compose --profile front up -d --build
+cd front-viz && npm ci && npm run dev               # écran superviseur : http://localhost:3000
+cd site && npm ci && npm run dev -- --port 3002     # site vitrine : http://localhost:3002
+# ou jumeau + écran en Docker : docker compose --profile front up -d --build
 ```
 
 Deux pages sur le même lien :
-- **`/` Synoptique** : vue 3D / 2D, KPI, décision A/B/C, journal des agents ;
-- **`/backend` Backend** : horloge, vitesse, démos, capteurs terrain, simulation, validation,
-  toutes les variables par machine avec leurs courbes.
+- **`/` Synoptique** : vue 3D / 2D, KPI, panne en cours et propagation, décision A/B/C,
+  centre de supervision des agents, journal ;
+- **`/backend` Backend** : horloge, vitesse, démos, injection de pannes (dont les dégradations
+  réelles rejouées sur l'élévateur du mariage), capteurs terrain, simulation, validation,
+  toutes les variables par machine avec leurs fiches équipement et leurs courbes.
 
 Le serveur Next.js relaie l'API (`/api/v1`) vers le jumeau : le navigateur ne parle qu'au port 3000.
 Jetons (une fois) : voir `backend/README.md` (`init-token`, `init-agent-key`).
-Pour une démo : page Backend, jeton humain, « Démo wear ».
+Pour une démo : page Backend, jeton humain, « Démo wear ». Agents : `agents/README.md`.
 
 ## Documentation
 
 - `shared/AGENT_INTEGRATION.md` : brancher un agent OpenClaw (serveur MCP, réveil, formats, exemples réels dans `shared/samples/`)
-- `shared/REFERENCES.md` : réalisme des variables (valeurs, sources industrielles, statut de chaque valeur)
 - `shared/API.md` : API HTTP v1 (rôles, routes, flux SSE, journal JSONL, export CSV), à lire avant de brancher un front
+- `shared/REFERENCES.md` : réalisme des variables (valeurs, sources industrielles, statut de chaque valeur)
 - `shared/schema/factory_state.schema.json` : contrat de l'état (v2.1) et `shared/factory_state.example.json`
-- `shared/factory_state.json` : export vivant de l'état (non versionné)
 - `openclaw/SKILL.md` : procédure de l'agent
+- `docs/` : vision, architecture, rôles et conventions, design
+
+## Travailler ensemble
+
+Lis [`CONTRIBUTING.md`](CONTRIBUTING.md) avant ton premier push : une branche par sujet, une PR vers `main`,
+on ne touche pas le dossier d'un autre sans lui, aucun secret dans git.
+
+## Règles qui ne bougent pas
+
+- `main` lance toujours la démo.
+- Le jumeau est la seule source de vérité. Aucun chiffre inventé : les agents ne citent que des valeurs du moteur ou sourcées.
+- L'agent propose, l'humain valide : le jeton humain n'est jamais donné à un agent.
+- Aucune clé API dans le code, le Drive ou le front : uniquement des fichiers `.env` locaux.

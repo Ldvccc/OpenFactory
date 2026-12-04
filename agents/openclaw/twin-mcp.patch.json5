@@ -1,0 +1,15 @@
+// Connects the OpenFactory agents to Ludo's digital twin (backend/), see shared/AGENT_INTEGRATION.md.
+// Apply: openclaw config patch --file agents/openclaw/twin-mcp.patch.json5
+// Needs TWIN_AGENT_KEY in ~/.openclaw/.env (agent key only, never TWIN_HUMAN_TOKEN).
+{
+  mcp: {
+    servers: {
+      twin: {
+        url: "http://127.0.0.1:8080/mcp",
+        transport: "streamable-http",
+        headers: { Authorization: "Bearer ${TWIN_AGENT_KEY}" },
+        requestTimeoutMs: 60000,
+      },
+    },
+  },
+}

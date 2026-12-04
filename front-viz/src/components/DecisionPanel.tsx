@@ -127,7 +127,7 @@ export function DecisionCard({ decision, actions, compact }: { decision: TwinDec
         </span>
       </div>
 
-      <div className={`grid gap-2 ${compact ? "grid-cols-1" : decision.options.length > 2 ? "grid-cols-3" : "grid-cols-2"}`}>
+      <div className={`grid gap-2 ${compact ? "grid-cols-1" : "grid-cols-1"}`}>
         {decision.options.map((o, i) => (
           <OptionCard
             key={`${o.action}-${i}`}
@@ -235,7 +235,7 @@ function CatalogueOptions({ incident, actions }: { incident: TwinIncident; actio
       {candidates.length === 0 ? (
         <p className="text-xs text-slate-400">Catalogue indisponible.</p>
       ) : (
-        <div className={`grid gap-2 ${candidates.length > 2 ? "grid-cols-3" : "grid-cols-2"}`}>
+        <div className={`grid gap-2 ${"grid-cols-1"}`}>
           {candidates.map(([id], i) => (
             <OptionCard key={id} letter={LETTERS[i]} action={id} actions={actions} projected={null} recommended={false} />
           ))}

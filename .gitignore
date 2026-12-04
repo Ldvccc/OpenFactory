@@ -1,20 +1,36 @@
-# Python (backend)
+# Secrets: commit a .env.example with empty values instead
+.env
+.env.*
+!.env.example
+!.env.*.example
+.envrc
+
+# Python (backend, agents)
 __pycache__/
 *.pyc
+.venv/
 .pytest_cache/
+.ruff_cache/
 backend/.twin/
 *.tmp
 
-# Export vivant réécrit par le moteur (voir shared/factory_state.example.json)
+# Live state export rewritten by the engine (see shared/factory_state.example.json)
 shared/factory_state.json
 
-# Node / Next.js (front-viz)
-node_modules
+# Node / Next.js (site, front-viz)
+node_modules/
 .next/
 out/
 *.tsbuildinfo
 next-env.d.ts
+.vercel/
 
-# Configuration locale (ne pas versionner ; partir de .env.local.example)
-.env.local
-.env*.local
+# Local data
+*.sqlite3
+*.sqlite3-*
+.data/
+
+# OS and editors
+.DS_Store
+*.swp
+.idea/
