@@ -16,6 +16,7 @@ import {
   stationVisual,
   VISUAL_COLOR,
 } from "@/lib/status";
+import { outputBuffer } from "@/lib/flow";
 import { DecisionCard } from "./DecisionPanel";
 import { AGENT_STYLE } from "./AgentJournal";
 
@@ -67,7 +68,9 @@ export default function StationPanel({ stationId, state, events = [], actions = 
     : [];
   const downstream = STATIONS.filter((s) => s.order > station.order);
 
-  const fill = live?.queue != null && station.bufferMax ? Math.min(1, live.queue / station.bufferMax) : null;
+  // Tampon de sortie = file d'entrée du poste suivant (sémantique des files du jumeau).
+  const out = outputBuffer(STATIONS.indexOf(station), state);
+  const fill = out.count != null && out.max ? Math.min(1, out.count / out.max) : null;
 
   return (
     <div className="flex flex-col gap-4 text-sm">
@@ -124,14 +127,20 @@ export default function StationPanel({ stationId, state, events = [], actions = 
             note={station.id === "qc" ? undefined : "non exposé par poste"}
           />
           <Stat
-            label="File d'attente"
-            value={live?.queue != null ? `${live.queue} véh` : station.bufferMax ? "—" : "Sortie usine"}
+            label="File en entrée"
+            value={live?.queue != null ? `${live.queue} véh` : "—"}
             source={live?.queue != null ? liveSrc : "référentiel"}
+            note={live?.queue == null ? "non mesurée par le jumeau" : undefined}
           />
           <Stat
-            label="Capacité tampon"
-            value={station.bufferMax ? `${station.bufferMax} véh (init. ${station.bufferInitial})` : "—"}
-            source="référentiel"
+            label="Tampon de sortie"
+            value={
+              station.bufferMax
+                ? `${out.count ?? "—"} / ${station.bufferMax} véh`
+                : "Sortie usine"
+            }
+            source={out.count != null ? liveSrc : "référentiel"}
+            note={station.bufferMax ? `capacité (référentiel) ; init. ${station.bufferInitial}` : undefined}
           />
           <Stat label="Taux de remplissage" value={fill != null ? `${Math.round(fill * 100)} %` : "—"} source="calculé" />
         </div>

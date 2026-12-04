@@ -36,7 +36,7 @@ export interface LiveStationState {
   status: StationStatus;
   rawStatus: string; // état de l'automate du poste (marche, famine, casse, verrouillage…)
   sourceStation: string | null; // identifiant du poste côté jumeau, null en mode démo
-  queue: number | null; // niveau du tampon de sortie, null pour le contrôle qualité
+  queue: number | null; // file d'entrée du poste (tampon venant du poste amont), null pour le premier poste
   bufferMax: number | null;
   throughputVph: number; // débit réel du poste (mesuré par le jumeau)
   andon?: string; // couleur de la colonne lumineuse (green, orange, red, blue)
@@ -150,14 +150,21 @@ function demoState(tSeed: number): LiveTwinState {
   // État plausible et stable pour prévisualiser l'UI sans backend (scénario phare du dossier v3).
   const t = tSeed;
   const stations: Record<string, LiveStationState> = {};
-  STATIONS.forEach((s) => {
+  // Files d'ENTRÉE (même sémantique que le jumeau) : tampon initial du poste amont. Ferrage arrêté
+  // => les tôles s'accumulent avant lui et l'aval se vide.
+  const weldStop = t > 40 ? t - 40 : 0;
+  STATIONS.forEach((s, i) => {
     const isWeld = s.id === "weld";
     const status: StationStatus = isWeld && t > 10 ? (t > 40 ? "down" : "warning") : "ok";
+    const upstream = STATIONS[i - 1];
+    let queue = upstream?.bufferInitial ?? null;
+    if (queue != null && s.id === "weld") queue = Math.min(upstream.bufferMax ?? queue, queue + weldStop);
+    if (queue != null && s.id === "paint") queue = Math.max(0, queue - weldStop);
     stations[s.id] = {
       status,
       rawStatus: status,
       sourceStation: null,
-      queue: s.bufferInitial,
+      queue,
       bufferMax: s.bufferMax,
       throughputVph: isWeld && t > 10 ? Math.max(0, s.capacityVph * (t > 40 ? 0 : 0.68)) : s.capacityVph,
     };
@@ -295,13 +302,15 @@ function toState(raw: Raw): LiveTwinState {
 
   const stations: Record<string, LiveStationState> = {};
   for (const st of raw.stations ?? []) {
-    const out = buffers.find((b) => b.from === st.id);
+    // Convention du front (lib/flow.ts) : `queue` = file d'ENTRÉE du poste, c'est-à-dire le tampon
+    // venant du poste amont. Le tampon de sortie du poste i se lit sur la file d'entrée du poste i+1.
+    const inBuf = buffers.find((b) => b.to === st.id);
     stations[st.id] = {
       status: stationStatus(st),
       rawStatus: st.plc_state ?? st.status,
       sourceStation: st.id,
-      queue: st.buffer_out_veh ?? null,
-      bufferMax: out?.max_veh ?? null,
+      queue: inBuf ? inBuf.level_veh : null,
+      bufferMax: inBuf ? inBuf.max_veh : null,
       throughputVph: st.throughput_vph ?? 0,
       andon: st.andon,
       healthPct: st.health_pct,
