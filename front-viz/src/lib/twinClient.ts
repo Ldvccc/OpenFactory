@@ -624,24 +624,47 @@ export async function fetchEvents(since: number): Promise<TwinEvent[] | null> {
 }
 
 // ------------------------------------------------------------------ actions humaines
+const TOKEN_KEY = "openfactory.humanToken";
+
+function readToken(): string {
+  try {
+    return window.sessionStorage.getItem(TOKEN_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
 /**
- * Human action (approve, acknowledge, inject, clock…) through the web app's server relay /api/human:
- * the logged-in person acts as the on-call operator, the human token never reaches the browser and the
- * twin records the person's name. Not logged in: back to the login page.
+ * Human action (approve, acknowledge, inject, clock…) through the web app's server relay /api/human.
+ * The relay uses TWIN_HUMAN_TOKEN when it is set on the server; otherwise the operator types the token
+ * once, kept for the browser session.
  */
 export async function humanApi<T = Record<string, unknown>>(path: string, body: unknown = {}): Promise<T> {
-  const res = await fetch(`/api/human${path}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body ?? {}),
-    cache: "no-store",
-    signal: AbortSignal.timeout(60000),
-  });
-  if (res.status === 401 && typeof window !== "undefined") {
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- session lost: full reload to the login page
-    window.location.href = `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+  const send = (token: string) =>
+    fetch(`/api/human${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(token ? { "X-Human-Token": token } : {}) },
+      body: JSON.stringify(body ?? {}),
+      cache: "no-store",
+      signal: AbortSignal.timeout(60000),
+    });
+  let res = await send(typeof window === "undefined" ? "" : readToken());
+  let data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
+  if (data.needToken && typeof window !== "undefined") {
+    const typed = window.prompt("Human token (on-call operator):")?.trim() ?? "";
+    if (!typed) throw new Error("Human token required.");
+    try {
+      window.sessionStorage.setItem(TOKEN_KEY, typed);
+    } catch {}
+    res = await send(typed);
+    data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
+    if (data.needToken) {
+      try {
+        window.sessionStorage.removeItem(TOKEN_KEY);
+      } catch {}
+      throw new Error("Human token refused.");
+    }
   }
-  const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
   if (!res.ok || data.ok === false) throw new Error(data.error ?? `HTTP ${res.status}`);
   return data as T;
 }

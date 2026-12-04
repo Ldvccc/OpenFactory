@@ -46,12 +46,10 @@ cd site && npm ci && npm run dev -- --port 3002     # site vitrine : http://loca
 # ou tout en Docker (jumeau + web app) : docker compose --profile front up -d --build
 ```
 
-On se connecte avec un compte nominatif (`prénom.hack@bid.com` : Antoine, Ludovic, Mathieu, Sacha).
-La personne connectée agit comme astreinte : plus de jeton à saisir, et chaque action (validation,
-acquittement, panne, horloge) est signée de son nom dans le jumeau (journal d'audit `GET /api/v1/audit`).
-Configuration (une fois) dans `front-viz/.env.local`, voir `front-viz/.env.local.example` :
-`AUTH_SECRET`, `OF_ACCOUNTS` (mots de passe hachés par `node scripts/hash_password.mjs`),
-`TWIN_HUMAN_TOKEN` (côté serveur uniquement), `EXA_API_KEY` (recherche web du Chat), `OPENCLAW_COPILOT=1`.
+Pas de connexion : l'app s'ouvre directement. Les actions humaines (validation, acquittement, pannes,
+horloge) passent par le relais `/api/human` du serveur Next : jeton humain lu dans `TWIN_HUMAN_TOKEN`
+(`front-viz/.env.local`, côté serveur) ou demandé une fois dans le navigateur. Voir `front-viz/.env.local.example`
+(`EXA_API_KEY` pour la recherche web du Chat, `OPENCLAW_COPILOT=1` pour parler aux agents).
 
 La web app (en anglais) :
 - **Chat** : on parle aux agents (ATLAS par défaut), avec recherche web Exa côté serveur ; les sources sont
@@ -59,13 +57,13 @@ La web app (en anglais) :
 - **Supervision** : synoptique de ligne simplifié et vue 3D (détail de chaque machine, données en temps réel),
   onglets **Performance** (TRS, production, fiabilité) et **Backend** (instrumentation, pannes, variables par machine) ;
 - **Console** : le jumeau numérique (commandes, variables, flux d'événements) où humains et agents travaillent
-  ensemble (décision en attente, activité des agents, actions signées de l'équipe), onglets **Planning**
+  ensemble (décision en attente, activité des agents), onglets **Planning**
   (production décrite en conversation) et **Workflows** (tests automatiques des agents) ;
 - **Agents** : ATLAS (directeur d'usine), MERCURY (achats, web Exa), TITAN (opérations machines), SENTINEL
   (risques), ORACLE (amélioration continue) ; à venir : VIGIL, PULSE, LOGOS, NEXUS, FORGE, MEDIC.
   Noms d'affichage : les identifiants OpenClaw (`of-chief`…) ne changent pas ;
-- **Alarms** : liste ISA-18.2, acquittement signé ;
-- **Compte** (menu en bas à gauche) : paramètres, documentation, API & MCP, mes actions récentes.
+- **Alarms** : liste ISA-18.2, acquittement ;
+- **Compte** (menu en bas à gauche) : paramètres, documentation, API & MCP.
 
 Le site vitrine (port 3002) est en FR / EN / 中文 (icône planète), avec une page **`/docs`** et des compteurs lus en direct sur le jumeau.
 

@@ -10,8 +10,6 @@ import { LogoMark, PixelIcon } from "./Pixel";
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3002";
 const COLLAPSE_KEY = "of.sidebar.collapsed";
 
-type User = { name: string; email: string };
-
 export default function Sidebar() {
   const pathname = usePathname();
   const { state, raw } = useTwinData();
@@ -19,7 +17,6 @@ export default function Sidebar() {
   const unacked: number = raw?.alarm_counts?.unacknowledged ?? 0;
   const criticalActive: number = raw?.alarm_counts?.critical_active ?? 0;
   const [collapsed, setCollapsed] = useState(false);
-  const [user, setUser] = useState<User | null>(null);
   const [menu, setMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -29,10 +26,6 @@ export default function Sidebar() {
       saved = localStorage.getItem(COLLAPSE_KEY) === "1";
     } catch {}
     if (saved) setTimeout(() => setCollapsed(true), 0);
-    fetch("/api/auth/me", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((j) => j.ok && setUser(j.user))
-      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -50,13 +43,6 @@ export default function Sidebar() {
     } catch {}
   };
 
-  const logout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload after logout
-    window.location.href = "/login";
-  };
-
-  const initials = (user?.name ?? "?").slice(0, 2).toUpperCase();
 
   return (
     <aside className={`hidden shrink-0 flex-col border-r border-line bg-paper transition-[width] md:flex ${collapsed ? "w-[60px]" : "w-[232px]"}`}>
@@ -113,22 +99,13 @@ export default function Sidebar() {
         {!collapsed && "Collapse menu"}
       </button>
 
-      {/* Account: click = Parameters, Documentation, API, sign out */}
+      {/* Account: click = Parameters, Documentation, API */}
       <div ref={menuRef} className="relative border-t border-line">
         {menu && (
           <div className="absolute bottom-full left-2 z-50 mb-1 w-56 border border-line bg-paper py-1 shadow-2xl">
-            {user && (
-              <p className="border-b border-line px-3 py-2 text-[12px] text-muted">
-                Signed in as <b className="text-ink">{user.name}</b>
-                <span className="block truncate">{user.email}</span>
-              </p>
-            )}
             <MenuLink href="/account" icon="console" label="Parameters" onPick={() => setMenu(false)} />
             <MenuLink href={`${SITE_URL}/docs`} icon="book" label="Documentation" external onPick={() => setMenu(false)} />
             <MenuLink href="/account#api" icon="plug" label="API & MCP" onPick={() => setMenu(false)} />
-            <button type="button" onClick={logout} className="flex w-full items-center gap-2.5 border-t border-line px-3 py-2 text-left text-[13px] text-red-700 hover:bg-white">
-              <PixelIcon name="exit" size={12} /> Sign out
-            </button>
           </div>
         )}
         <button
@@ -136,16 +113,16 @@ export default function Sidebar() {
           onClick={() => setMenu((m) => !m)}
           aria-expanded={menu}
           className={`flex w-full items-center gap-3 py-3 text-left hover:bg-white/60 ${collapsed ? "justify-center px-0" : "px-4"}`}
-          title={user ? `${user.name} · account` : "Account"}
+          title="Account"
         >
           <span className="relative grid size-8 shrink-0 place-items-center bg-acid font-mono text-[11px] font-semibold text-on-acid">
-            {initials}
+            <PixelIcon name="agents" size={13} />
             <span className={`absolute -bottom-0.5 -right-0.5 size-2 border border-paper ${live ? "bg-emerald-500" : "bg-slate-400"}`} title={live ? "Twin live" : "Twin offline"} />
           </span>
           {!collapsed && (
             <span className="min-w-0 flex-1 leading-tight">
-              <span className="block truncate text-[13px] font-medium">{user?.name ?? "Account"}</span>
-              <span className="block truncate font-mono text-[10px] text-muted">{user?.email ?? (live ? "twin live" : "twin offline")}</span>
+              <span className="block truncate text-[13px] font-medium">Account</span>
+              <span className="block truncate font-mono text-[10px] text-muted">{live ? "twin live" : "twin offline"}</span>
             </span>
           )}
         </button>

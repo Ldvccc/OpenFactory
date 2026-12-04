@@ -2,7 +2,7 @@
 // The child process never receives the web app's secrets (human token, session secret, accounts, Exa key).
 import { execFile } from "node:child_process";
 
-const SECRET_ENV = /^(TWIN_HUMAN_TOKEN|AUTH_SECRET|OF_ACCOUNTS|EXA_API_KEY)/;
+const SECRET_ENV = /^(TWIN_HUMAN_TOKEN|EXA_API_KEY)/;
 
 export type AgentAnswer = { ok: boolean; text: string; durationMs: number; error?: string };
 

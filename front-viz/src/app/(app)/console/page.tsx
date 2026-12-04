@@ -6,7 +6,7 @@ import { Button, Card, Chip, EmptyState, PageHeader } from "@/components/ui";
 import { useTwinData } from "@/lib/TwinProvider";
 import { humanPost } from "@/lib/humanApi";
 import { STATIONS } from "@/lib/stations";
-import { twinApi, type LiveVariable } from "@/lib/twinClient";
+import type { LiveVariable } from "@/lib/twinClient";
 import { STATUS_LABEL } from "@/lib/labels";
 import AgentJournal from "@/components/AgentJournal";
 import DecisionPanel from "@/components/DecisionPanel";
@@ -18,20 +18,6 @@ export default function ConsolePage() {
   const { state, events, actions } = useTwinData();
   const { opsEvents } = useOps();
   const [busy, setBusy] = useState(false);
-  // Who did what: human actions signed in the twin (session name), latest first.
-  const [team, setTeam] = useState<{ seq: number; min: number; text: string; actor?: string }[]>([]);
-  useEffect(() => {
-    const load = () =>
-      twinApi<{ events: { seq: number; min: number; text: string; actor?: string }[] }>("/audit")
-        .then((r) => setTeam(r.events.slice(-20).reverse()))
-        .catch(() => {});
-    const first = setTimeout(load, 0);
-    const id = setInterval(load, 4000);
-    return () => {
-      clearTimeout(first);
-      clearInterval(id);
-    };
-  }, []);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [onlyAbnormal, setOnlyAbnormal] = useState(true);
   const clock = state?.clock;
@@ -102,7 +88,7 @@ export default function ConsolePage() {
                 <p className={`rounded-xl px-3 py-2 font-mono text-xs ${feedback.ok ? "bg-acid/25 text-acid-deep" : "bg-red-50 text-red-700"}`}>{feedback.text}</p>
               )}
               <p className="text-xs text-muted">
-                On-call commands: they are recorded in the twin under your name. Agents cannot use them.
+                On-call commands (human token): agents cannot use them.
               </p>
             </div>
           </Card>
@@ -168,29 +154,12 @@ export default function ConsolePage() {
         </div>
       </div>
 
-      {/* Humans and agents on the same twin: decision to take, agents' reasoning, the team's signed actions. */}
-      <div className="mt-4 grid grid-cols-1 gap-4 px-8 xl:grid-cols-3">
+      {/* Humans and agents on the same twin: the decision to take and the agents' reasoning. */}
+      <div className="mt-4 grid grid-cols-1 gap-4 px-8 xl:grid-cols-2">
         <DecisionPanel state={state} actions={actions} />
         <div className="flex h-[440px] min-h-0 flex-col">
           <AgentJournal events={events} opsEvents={opsEvents} connected={state?.source === "live"} />
         </div>
-        <Card title="Team actions (signed)" bodyClassName="p-0">
-          {team.length === 0 ? (
-            <EmptyState>No signed action yet. Approvals, acknowledgements and commands appear here with the person&apos;s name.</EmptyState>
-          ) : (
-            <ul className="max-h-[380px] divide-y divide-line overflow-y-auto">
-              {team.map((e) => (
-                <li key={e.seq} className="px-5 py-2.5 text-[13px]">
-                  <p className="flex justify-between gap-2 text-[11px] text-muted">
-                    <b className="text-ink">{e.actor?.split(" ")[0]}</b>
-                    <span className="font-mono">t = {e.min}</span>
-                  </p>
-                  <p className="text-ink-soft">{e.text}</p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
       </div>
     </div>
   );

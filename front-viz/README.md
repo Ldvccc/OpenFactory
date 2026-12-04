@@ -11,14 +11,13 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
   panneau « Décision en cours » (options A/B/C, Valider / Refuser) et journal des agents (`GET /events`).
 - `next.config.ts` contient un correctif pour Node 24.18 (`turbopackPluginRuntimeStrategy`) : ne pas le retirer.
 
-## Pages (un seul lien, connexion nominative)
+## Pages (un seul lien, sans connexion)
 
 - Menu : **Chat** (`/chat`, agents + recherche web Exa, `/sources`), **Supervision** (`/supervision`, onglets
   Performance `/dashboard` et Backend `/backend`), **Console** (`/console`, onglets Planning `/planning` et
   Workflows `/workflows`), **Agents** (`/agents`), **Alarms** (`/alarms`), **Compte** (`/account`).
-- Connexion : `/login`, session signée (`AUTH_SECRET`), comptes `OF_ACCOUNTS` (scrypt, `scripts/hash_password.mjs`).
-  `src/proxy.ts` protège toutes les pages. Les actions humaines passent par `/api/human/*` : le serveur ajoute
-  `TWIN_HUMAN_TOKEN` et le nom de la personne (`X-Twin-Actor`), le navigateur ne voit jamais le jeton.
+- Actions humaines : `/api/human/*` relaie vers le jumeau avec `TWIN_HUMAN_TOKEN` (serveur) ou le jeton saisi
+  une fois dans le navigateur.
 - Chat : `/api/chat` fait la recherche Exa (`EXA_API_KEY`) puis interroge l'agent OpenClaw choisi ; le processus
   OpenClaw ne reçoit aucun secret de la web app (`src/lib/openclaw.ts`).
 - `next.config.ts` relaie `/api/v1/*` vers le jumeau (`TWIN_API_URL`, par défaut `http://127.0.0.1:8080` ;
