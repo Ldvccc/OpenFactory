@@ -47,13 +47,21 @@
     {
       "seq": 12,
       "min": 10,
+      "type": "agent_diagnosis",
+      "text": "Diagnostic : Circuit de refroidissement partiellement bouché (confiance 85 %). Preuves : weld.water_flow 8,0 -> 4,8 L/min ; weld.water_in_temp stable à 20 °C.",
+      "notify": false,
+      "step": "diagnose"
+    },
+    {
+      "seq": 13,
+      "min": 10,
       "type": "approval_requested",
       "text": "Action act-001 en attente de validation humaine : Ferrage à 45 véh/h puis réparation de 15 min pendant la pause.",
       "notify": false,
       "action_id": "act-001"
     },
     {
-      "seq": 13,
+      "seq": 14,
       "min": 10,
       "type": "action_executed",
       "text": "Ferrage limité à 45 véh/h pendant 90 min.",
@@ -67,7 +75,7 @@
       "source": "act-001"
     },
     {
-      "seq": 14,
+      "seq": 15,
       "min": 10,
       "type": "action_scheduled",
       "text": "Réparation de Ferrage planifiée à la minute 100 (15 min).",
@@ -81,7 +89,7 @@
       "source": "act-001"
     },
     {
-      "seq": 15,
+      "seq": 16,
       "min": 10,
       "type": "cost",
       "text": "Contrôles renforcés : 4000 €.",
@@ -89,7 +97,7 @@
       "source": "act-001"
     },
     {
-      "seq": 16,
+      "seq": 17,
       "min": 10,
       "type": "action_approved",
       "text": "Action act-001 validée par l'astreinte et appliquée : Ferrage à 45 véh/h puis réparation de 15 min pendant la pause.",
@@ -97,7 +105,7 @@
       "action_id": "act-001"
     },
     {
-      "seq": 18,
+      "seq": 19,
       "min": 60,
       "type": "digest",
       "text": "Point de veille minute 60 : sortie 60 véh/h, écart +0.0 véh, 1 alarme(s) ouverte(s), 0 prévision(s). Postes à surveiller : Ferrage (orange), Peinture (orange).",

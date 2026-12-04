@@ -583,6 +583,8 @@ class Engine:
         msg = {"min": self.minute, "author": author, "text": text.strip()}
         self.state["chat"].append(msg)
         del self.state["chat"][:-100]
+        # Aussi dans le journal d'événements : le front affiche le dialogue agent / astreinte.
+        self.log("chat", msg["text"], author=author)
         return msg
 
     def add_trace(self, step: str, text: str) -> dict:
@@ -595,6 +597,7 @@ class Engine:
         del agent["trace"][:-100]
         if agent["step"] not in ("awaiting_approval",):
             agent["step"] = step
+        self.log("agent_trace", text, step=step)
         return item
 
     def set_diagnosis(self, root_cause: str, confidence: float, evidence: list[str]) -> dict:
@@ -603,6 +606,8 @@ class Engine:
         diag = {"root_cause": root_cause, "confidence": float(confidence), "evidence": list(evidence)[:10],
                 "at_min": self.minute}
         self.state["agent"]["diagnosis"] = diag
+        self.log("agent_diagnosis", f"Diagnostic : {root_cause} (confiance {round(100 * float(confidence))} %)."
+                 + (f" Preuves : {' ; '.join(diag['evidence'])}." if diag["evidence"] else ""), step="diagnose")
         return diag
 
     def delta_veh(self) -> float:

@@ -3940,10 +3940,42 @@
     {
       "seq": 9,
       "min": 10,
+      "type": "agent_trace",
+      "text": "Débit 4,8 L/min, pince 71 °C, eau en entrée 20 °C",
+      "notify": false,
+      "step": "observe"
+    },
+    {
+      "seq": 10,
+      "min": 10,
+      "type": "agent_diagnosis",
+      "text": "Diagnostic : Circuit de refroidissement partiellement bouché (confiance 85 %). Preuves : weld.water_flow en baisse : 8,0 -> 4,8 L/min ; weld.water_in_temp stable à 20 °C : le groupe froid n'est pas en cause.",
+      "notify": false,
+      "step": "diagnose"
+    },
+    {
+      "seq": 11,
+      "min": 10,
+      "type": "agent_trace",
+      "text": "3 options comparées par le moteur",
+      "notify": false,
+      "step": "simulate"
+    },
+    {
+      "seq": 12,
+      "min": 10,
       "type": "approval_requested",
       "text": "Action act-001 en attente de validation humaine : Ferrage à 45 véh/h puis réparation de 15 min pendant la pause.",
       "notify": false,
       "action_id": "act-001"
+    },
+    {
+      "seq": 13,
+      "min": 10,
+      "type": "chat",
+      "text": "Alerte ferrage : débit 4,8 L/min, pince 71 °C. Cause probable : circuit bouché. Je recommande B (0 véhicule perdu, 4 000 €). Casse estimée dans 30 min sans action.",
+      "notify": false,
+      "author": "agent"
     }
   ],
   "history": {
