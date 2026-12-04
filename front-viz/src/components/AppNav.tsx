@@ -6,9 +6,10 @@ import { usePathname } from "next/navigation";
 const PAGES = [
   { href: "/", label: "Synoptique" },
   { href: "/backend", label: "Backend" },
+  { href: "/planning", label: "Planification" },
 ];
 
-/** Bascule entre les deux pages de l'écran unique (même lien, même jumeau). */
+/** Bascule entre les pages de l'écran unique (même lien, même jumeau). */
 export default function AppNav() {
   const path = usePathname();
   return (

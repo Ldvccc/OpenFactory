@@ -46,12 +46,15 @@ cd site && npm ci && npm run dev -- --port 3002     # site vitrine : http://loca
 # ou jumeau + écran en Docker : docker compose --profile front up -d --build
 ```
 
-Deux pages sur le même lien :
+Trois pages sur le même lien :
 - **`/` Synoptique** : vue 3D / 2D, KPI, panne en cours et propagation, décision A/B/C,
   centre de supervision des agents, journal ;
 - **`/backend` Backend** : horloge, vitesse, démos, injection de pannes (dont les dégradations
   réelles rejouées sur l'élévateur du mariage), capteurs terrain, simulation, validation,
-  toutes les variables par machine avec leurs fiches équipement et leurs courbes.
+  toutes les variables par machine avec leurs fiches équipement et leurs courbes ;
+- **`/planning` Planification** : un ordre de production (modèles x quantités, délai), le réglage
+  des machines (cadence ligne, vitesse de chaque machine, heures sup), chiffrage par le jumeau et
+  recherche du meilleur réglage ; socle de l'agent d'optimisation (outils MCP `planning_*`).
 
 Le serveur Next.js relaie l'API (`/api/v1`) vers le jumeau : le navigateur ne parle qu'au port 3000.
 Jetons (une fois) : voir `backend/README.md` (`init-token`, `init-agent-key`).

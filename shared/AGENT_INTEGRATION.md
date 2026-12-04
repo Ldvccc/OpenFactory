@@ -62,7 +62,7 @@ Ensuite :
 - côté jumeau, renseigner `TWIN_WAKE_URL=http://host.docker.internal:18789/hooks/wake`,
   `TWIN_WAKE_TOKEN=<jeton-hooks-dédié>` et `TWIN_WAKE_AGENT=<id agent>` (dans `.env` ou
   l'environnement du compose), puis `docker compose up -d` ;
-- vérifier avec `openclaw mcp doctor twin --probe` : 12 outils doivent apparaître sous les
+- vérifier avec `openclaw mcp doctor twin --probe` : 15 outils doivent apparaître sous les
   noms `twin__get_state`, `twin__get_forecast`, `twin__simulate`...
 
 Dès que `TWIN_WAKE_URL` est renseigné, la pause automatique s'active (`TWIN_AUTO_PAUSE=auto`) :

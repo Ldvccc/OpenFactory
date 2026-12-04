@@ -11,10 +11,11 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
   panneau « Décision en cours » (options A/B/C, Valider / Refuser) et journal des agents (`GET /events`).
 - `next.config.ts` contient un correctif pour Node 24.18 (`turbopackPluginRuntimeStrategy`) : ne pas le retirer.
 
-## Deux pages, un seul lien
+## Trois pages, un seul lien
 
 - `/` **Synoptique** (vue 3D ou 2D, KPI, décision en cours, journal des agents) et `/backend` **Backend**
-  (pilotage de l'horloge, démos, capteurs terrain, simulation A/B/C, validation, variables par machine).
+  (pilotage de l'horloge, démos, capteurs terrain, simulation A/B/C, validation, variables par machine),
+  `/planning` **Planification** (ordre de production, réglage des machines, plans chiffrés par le jumeau).
 - `next.config.ts` relaie `/api/v1/*` vers le jumeau (`TWIN_API_URL`, par défaut `http://127.0.0.1:8080` ;
   `http://twin:8000` dans docker compose) : le navigateur n'appelle que le port 3000, sans CORS.
 - Image Docker : `docker compose --profile front up -d --build` (service `front`).

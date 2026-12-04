@@ -29,6 +29,7 @@ class Engine:
         self.light = light  # mode allégé pour les simulations (pas d'historique ni d'alarmes)
         self.authorizer = authorizer  # vérifie le jeton humain (par défaut : auth.verify_token)
         self.auto_pause = auto_pause  # service temps réel : pause automatique sur réveil de l'agent
+        self.flow_only = False  # planification : flux, usure et casses seulement (pas de capteurs ni d'automates)
         if state is None:
             self.state = new_state(self.cfg)
             self.refresh()
@@ -45,6 +46,7 @@ class Engine:
         s.setdefault("faults", [])
         s.setdefault("replay", {})
         s.setdefault("impacts", [])
+        s.setdefault("planning", {"studies": [], "seq": 0})
         for st in s["stations"].values():
             st.pop("safety_stop", None)
             st.setdefault("interlock", None)
@@ -188,6 +190,8 @@ class Engine:
         s["minute"] = t + 1
         self._end_timers()
         scenarios_mod.check_failures(self)
+        if self.flow_only:
+            return
         if not self.light:
             variables_mod.step_dynamics(self)
         self.refresh()

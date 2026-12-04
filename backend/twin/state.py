@@ -55,6 +55,7 @@ def new_state(cfg: dict) -> dict:
         "faults": [],
         "replay": {},
         "impacts": [],
+        "planning": {"studies": [], "seq": 0},
         "dyn": {},
         "variables": {},
         "statuses": {},

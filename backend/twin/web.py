@@ -173,6 +173,31 @@ class TwinAPI:
         return {"simulation": self.read().simulate(options, b.get("horizon")),
                 "note": "Simulation sur copie : état réel inchangé."}
 
+    # ------------------------------------------------------------ planification
+    def planning_catalog(self, ctx) -> dict:
+        from . import planning as planning_mod
+        return {"catalog": planning_mod.catalog(self.read().cfg)}
+
+    def planning_studies(self, ctx) -> dict:
+        return {"studies": (self.read().state.get("planning") or {}).get("studies", [])}
+
+    def planning_evaluate(self, ctx) -> dict:
+        """Chiffre un réglage pour un ordre de production (usine neuve simulée, état réel inchangé)."""
+        from . import planning as planning_mod
+        b = ctx["body"]
+        res = planning_mod.evaluate(self.read(), b.get("order") or {}, b.get("params"), b.get("label"))
+        res["id"] = str(b.get("id") or "custom")
+        _, study = self.mutate(lambda e: planning_mod.record(e, "evaluate", res["order"], [res], ctx["role"], res["id"]))
+        return {"study_id": study["id"], "result": res, "note": "Simulation sur une usine neuve : état réel inchangé."}
+
+    def planning_optimize(self, ctx) -> dict:
+        """Optimiseur de base (socle) : balaye des réglages bornés et les classe."""
+        from . import planning as planning_mod
+        out = planning_mod.optimize(self.read(), ctx["body"].get("order") or {})
+        _, study = self.mutate(lambda e: planning_mod.record(e, "optimize", out["order"], out["candidates"],
+                                                             ctx["role"], out["best_id"]))
+        return {"study_id": study["id"], **out}
+
     def propose(self, ctx) -> dict:
         b = ctx["body"]
         if b.get("option"):
@@ -329,6 +354,10 @@ def build_routes(api: TwinAPI) -> list:
         ("GET", "/runs", "read", api.runs),
         ("GET", r"/export/(?P<file>journal\.jsonl|timeseries\.csv)", "read", api.export_file),
         ("POST", "/simulate", "agent", api.simulate),
+        ("GET", "/planning/catalog", "read", api.planning_catalog),
+        ("GET", "/planning/studies", "read", api.planning_studies),
+        ("POST", "/planning/evaluate", "agent", api.planning_evaluate),
+        ("POST", "/planning/optimize", "agent", api.planning_optimize),
         ("POST", "/actions", "agent", api.propose),
         ("POST", f"/actions/{a}/approve", "human", api.approve),
         ("POST", f"/actions/{a}/reject", "human", api.reject),
