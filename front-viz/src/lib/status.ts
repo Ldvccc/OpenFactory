@@ -33,25 +33,36 @@ export function stationVisual(stationId: string, state: LiveTwinState | null): S
   if (!live) {
     return { status: "stopped", label: "Non mesuré", reason: "le jumeau n'expose pas ce poste" };
   }
-  if (state.paused) return { status: "stopped", label: "Pause", reason: "simulation en pause" };
+  if (state.paused) {
+    return state.clock?.onBreak
+      ? { status: "stopped", label: "Pause équipe", reason: "pause de l'équipe : production arrêtée" }
+      : { status: "stopped", label: "Pause", reason: "simulation en pause" };
+  }
 
   switch (live.status) {
     case "warning":
       return {
         status: "warning",
-        label: live.rawStatus === "degraded" ? "Ralenti" : "Alerte",
-        reason: null,
+        label: live.rawStatus === "degraded" ? "Ralenti" : live.rawStatus === "starved" ? "Famine" : "Alerte",
+        reason: live.rawStatus === "blocked" ? "tampon aval plein" : null,
       };
     case "critical":
+      // Verrouillage de l'automate (signal terrain) ou défaut de sécurité : poste coupé.
+      if (live.rawStatus === "safety") return { status: "fault", label: "Défaut sécurité", reason: live.interlock?.labels.join(", ") ?? null };
+      if (live.rawStatus === "interlock") return { status: "fault", label: "Verrouillé", reason: live.interlock?.labels.join(", ") ?? null };
       return { status: "fault", label: "Bloqué", reason: null };
     case "down": {
-      // Arrêt volontaire (réparation / recalibrage décidé) ≠ panne non traitée.
+      // Arrêt volontaire (réparation, maintenance, arrêt décidé) ≠ panne non traitée.
+      const planned: Record<string, string> = { repair: "Réparation", maintenance: "Maintenance", stopped: "Arrêt demandé" };
+      if (planned[live.rawStatus]) {
+        return { status: "stopped", label: planned[live.rawStatus], reason: "intervention validée en cours" };
+      }
       const underIntervention = state.incidents.some(
         (i) => i.status === "mitigating" && incidentStationId(i) === stationId,
       );
       return underIntervention
         ? { status: "stopped", label: "Arrêt (intervention)", reason: "action corrective en cours" }
-        : { status: "fault", label: "En panne", reason: null };
+        : { status: "fault", label: "En panne", reason: live.rawStatus === "breakdown" ? "casse machine" : null };
     }
     default:
       return { status: "ok", label: "Normal", reason: null };
@@ -59,6 +70,13 @@ export function stationVisual(stationId: string, state: LiveTwinState | null): S
 }
 
 export const INCIDENT_LABEL: Record<string, string> = {
+  // Types d'alarme du jumeau v1
+  process: "Dérive process",
+  breakdown: "Casse machine",
+  interlock: "Verrouillage automate",
+  request: "Demande de cadence",
+  forecast: "Pré-alerte (prévision)",
+  // Anciens types (starter)
   robot_failure: "Panne robot",
   stock_out: "Rupture de stock",
   quality_drift: "Dérive qualité",
@@ -75,9 +93,10 @@ export const DECISION_STATUS_LABEL: Record<string, string> = {
   applied_auto: "Appliquée automatiquement (risque faible)",
   approved: "Validée",
   rejected: "Refusée",
+  superseded: "Remplacée par une nouvelle proposition",
 };
 
-export const RISK_LABEL: Record<string, string> = { low: "Faible", high: "Élevé" };
+export const RISK_LABEL: Record<string, string> = { low: "Faible", medium: "Moyen (surveillance)", high: "Élevé", failure: "Casse certaine" };
 
 export function formatEuro(n: number): string {
   return `${Math.round(n).toLocaleString("fr-FR")} €`;

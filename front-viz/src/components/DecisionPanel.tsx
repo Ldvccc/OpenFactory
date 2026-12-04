@@ -211,7 +211,7 @@ function OptionCard({
         <Row
           label="Risque"
           value={risk ? (RISK_LABEL[risk] ?? risk) : "—"}
-          valueClass={risk === "high" ? "text-red-600 font-semibold" : risk === "low" ? "text-green-700 font-semibold" : undefined}
+          valueClass={risk === "high" || risk === "failure" ? "text-red-600 font-semibold" : risk === "medium" ? "text-amber-700 font-semibold" : risk === "low" ? "text-green-700 font-semibold" : undefined}
         />
         {costAdded != null && <Row label="Coût simulé" value={formatEuro(costAdded)} hint="simulé" strong />}
         {carsGained != null && <Row label="Véh. produits" value={`${carsGained}`} hint="simulé" />}

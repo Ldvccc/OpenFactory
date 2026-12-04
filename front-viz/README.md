@@ -11,6 +11,20 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
   panneau « Décision en cours » (options A/B/C, Valider / Refuser) et journal des agents (`GET /events`).
 - `next.config.ts` contient un correctif pour Node 24.18 (`turbopackPluginRuntimeStrategy`) : ne pas le retirer.
 
+## Branché sur le jumeau réel (backend v1)
+
+- Le client `src/lib/twinClient.ts` lit l'API v1 du conteneur `twin` (voir `shared/API.md`) :
+  `GET /api/v1/state?view=all` (postes, KPI, variables, alarmes, actions, options A/B/C, prévisions),
+  `GET /api/v1/events?since=` (journal, y compris les traces de l'agent OpenClaw) et
+  `POST /api/v1/actions/{id}/approve|reject` (décision humaine).
+- Adresse par défaut : `http://127.0.0.1:8080` (surchargeable dans `front-viz/.env.local`, voir `.env.local.example`).
+- **Valider / Refuser** demande le jeton humain de l'astreinte au premier clic. Il est gardé pour la session du
+  navigateur, jamais dans le code ni dans un fichier `.env`.
+- Correspondances : alarmes du jumeau -> incidents (dérive process, casse, verrouillage automate, demande de cadence,
+  pré-alerte) ; propositions de l'agent -> décisions ; état de l'automate -> statut visuel du poste ;
+  variables réelles groupées par machine dans la fiche poste (repère ISA, valeur, seuils).
+- Sans jumeau joignable, le mode démo d'origine reste disponible.
+
 ## Getting Started
 
 First, run the development server:

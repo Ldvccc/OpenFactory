@@ -5,6 +5,8 @@ import { TwinEvent } from "@/lib/twinClient";
 import { DECISION_STATUS_LABEL, formatEuro, INCIDENT_LABEL } from "@/lib/status";
 
 export const AGENT_STYLE: Record<string, { label: string; dot: string; bubble: string }> = {
+  openclaw: { label: "Agent OpenClaw", dot: "bg-blue-600", bubble: "border-blue-200 bg-blue-50" },
+  astreinte: { label: "Astreinte", dot: "bg-slate-700", bubble: "border-slate-300 bg-white" },
   superviseur: { label: "Superviseur", dot: "bg-indigo-500", bubble: "border-indigo-200 bg-indigo-50" },
   maintenance: { label: "Maintenance", dot: "bg-orange-500", bubble: "border-orange-200 bg-orange-50" },
   logistique: { label: "Logistique", dot: "bg-teal-500", bubble: "border-teal-200 bg-teal-50" },
@@ -106,8 +108,16 @@ function AgentMessage({ e }: { e: TwinEvent }) {
   );
 }
 
+// Types d'événements du jumeau v1 mis en couleur (le texte français vient du moteur).
+const RED_EVENTS = new Set(["incident", "alarm_raised", "alarm_worsened", "breakdown", "interlock", "guardrail_triggered", "safety_stop"]);
+const AMBER_EVENTS = new Set(["early_warning", "approval_requested", "action_approved", "action_rejected", "escalation", "clock_auto_resumed"]);
+
 function SystemLine({ e }: { e: TwinEvent }) {
-  const tone = e.type === "incident" ? "text-red-700" : e.type.startsWith("decision") ? "text-amber-700" : "text-slate-500";
+  const tone = RED_EVENTS.has(e.type)
+    ? "text-red-700"
+    : AMBER_EVENTS.has(e.type) || e.type.startsWith("decision")
+      ? "text-amber-700"
+      : "text-slate-500";
   return (
     <div className={`flex gap-2 text-[11px] ${tone}`}>
       <span className="shrink-0 tabular-nums text-slate-400">t={e.t}</span>
@@ -144,7 +154,8 @@ function describeEvent(e: TwinEvent): string {
     case "reset":
       return "Ligne remise à zéro";
     default:
-      return e.type;
+      // Jumeau v1 : chaque événement porte déjà son texte en français.
+      return typeof e.text === "string" && e.text ? e.text : e.type;
   }
 }
 

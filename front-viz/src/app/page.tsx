@@ -97,8 +97,20 @@ export default function Home() {
             {live ? "● Jumeau connecté · simulation en direct" : "● Mode démo · données générées localement"}
           </span>
           <span className="text-[11px] tabular-nums text-slate-500">
-            t = {state?.t ?? 0} min{state?.paused ? " · en pause" : ""}
+            t = {state?.t ?? 0} min
+            {state?.clock ? ` · ×${state.clock.speed}` : ""}
+            {state?.clock?.onBreak ? " · pause équipe" : state?.paused ? " · en pause" : ""}
+            {state?.scenario?.id ? ` · scénario ${state.scenario.id}${state.scenario.active ? "" : " (résolu)"}` : ""}
           </span>
+          {state?.clock?.paused && state.clock.pauseReason === "auto" && (
+            <span
+              className="max-w-md truncate rounded-full bg-blue-100 px-2.5 py-1 text-[11px] font-medium text-blue-800"
+              title={state.clock.pauseEvent ?? undefined}
+            >
+              ⏸ Horloge figée : l&apos;agent analyse
+              {state.clock.autoResumeInS != null ? ` · reprise auto dans ${state.clock.autoResumeInS} s` : ""}
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-2">

@@ -1,7 +1,14 @@
 "use client";
 
 import { STATIONS } from "@/lib/stations";
-import { ActionCatalogue, incidentStationId, LiveTwinState, TwinEvent } from "@/lib/twinClient";
+import {
+  ActionCatalogue,
+  incidentStationId,
+  LiveMachine,
+  LiveTwinState,
+  LiveVariable,
+  TwinEvent,
+} from "@/lib/twinClient";
 import {
   formatEuro,
   INCIDENT_LABEL,
@@ -105,10 +112,10 @@ export default function StationPanel({ stationId, state, events = [], actions = 
         <div className="grid grid-cols-2 gap-2">
           <Stat label="Capacité nominale" value={`${station.capacityVph} véh/h`} source="référentiel" />
           <Stat
-            label={isLive ? "Cadence (ligne entière)" : "Cadence actuelle"}
+            label="Cadence du poste"
             value={live ? `${Math.round(live.throughputVph)} véh/h` : "—"}
             source={live ? liveSrc : "référentiel"}
-            note={isLive ? "le jumeau ne mesure pas la cadence par poste" : undefined}
+            note={isLive && live?.loadPct != null ? `charge ${Math.round(live.loadPct)} % · santé ${Math.round(live.healthPct ?? 100)} %` : undefined}
           />
           <Stat
             label="Véhicules produits"
@@ -131,7 +138,12 @@ export default function StationPanel({ stationId, state, events = [], actions = 
       </Section>
 
       <Section title="Équipements">
-        <EquipmentLive stationId={station.id} state={state} />
+        {isLive && state?.variables && live?.machines ? (
+          <LiveMachines machines={live.machines} variables={state.variables} />
+        ) : (
+          <EquipmentLive stationId={station.id} state={state} />
+        )}
+        {!(isLive && state?.variables) && (
         <details className="mt-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
           <summary className="cursor-pointer text-xs font-medium text-slate-700">
             Variables prévues pour ce poste — seuils de conception, <b>aucune valeur mesurée</b> par l&apos;API
@@ -148,6 +160,7 @@ export default function StationPanel({ stationId, state, events = [], actions = 
             </ul>
           )}
         </details>
+        )}
       </Section>
 
       <Section title="Maintenance">
@@ -266,6 +279,66 @@ function EquipmentLive({ stationId, state }: { stationId: string; state: LiveTwi
         </div>
       ))}
     </dl>
+  );
+}
+
+const VAR_STATUS_CLASS: Record<string, string> = {
+  warning: "text-amber-700 font-semibold",
+  critical: "text-red-600 font-semibold",
+  unknown: "text-slate-400",
+};
+
+function formatValue(v: LiveVariable): string {
+  if (v.value == null) return "—";
+  if (v.type === "tor") return v.value ? "1 (vrai)" : "0 (faux)";
+  if (v.type === "enum") return v.values?.[String(v.value)] ?? String(v.value);
+  const n = typeof v.value === "number" ? v.value.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) : String(v.value);
+  return v.unit && v.unit !== "-" ? `${n} ${v.unit}` : n;
+}
+
+function formatThreshold(v: LiveVariable): string {
+  if (v.type === "tor") return v.signal ? "cycle" : v.safety ? "sécurité" : "";
+  if (!v.direction || v.direction === "enum") return v.direction === "enum" ? `${v.warn ?? ""} / ${v.crit ?? ""}` : "";
+  const sym: Record<string, string> = { above: ">", below: "<", deviation_pct: "écart % >", deviation_abs: "écart >" };
+  return `${sym[v.direction] ?? v.direction} ${v.warn ?? "–"} / ${v.crit ?? "–"}`;
+}
+
+/** Variables réelles du jumeau, regroupées par machine (valeur, repère ISA, seuils, statut). */
+function LiveMachines({ machines, variables }: { machines: LiveMachine[]; variables: Record<string, LiveVariable> }) {
+  return (
+    <div className="space-y-2">
+      {machines.map((m) => (
+        <details key={m.id} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2" open={m.id !== "plc"}>
+          <summary className="cursor-pointer text-xs font-medium text-slate-700">
+            {m.label}
+            {m.variables.some((id) => variables[id]?.status === "warning" || variables[id]?.status === "critical") && (
+              <span className="ml-2 rounded bg-red-100 px-1 text-[10px] text-red-700">anomalie</span>
+            )}
+          </summary>
+          <table className="mt-1 w-full text-[11px]">
+            <tbody>
+              {m.variables.map((id) => {
+                const v = variables[id];
+                if (!v) return null;
+                return (
+                  <tr key={id} className="border-t border-slate-200" title={id}>
+                    <td className="py-0.5 pr-1 text-slate-400 tabular-nums">{v.tag}</td>
+                    <td className="py-0.5 text-slate-700">{v.label}</td>
+                    <td className={`py-0.5 text-right tabular-nums ${VAR_STATUS_CLASS[v.status] ?? "text-slate-900"}`}>
+                      {formatValue(v)}
+                    </td>
+                    <td className="py-0.5 pl-2 text-right text-slate-400">{formatThreshold(v)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </details>
+      ))}
+      <p className="text-[10px] text-slate-400">
+        Valeurs mesurées par le jumeau <SourceTag source="jumeau" /> ; seuils alerte / critique.
+      </p>
+    </div>
   );
 }
 
