@@ -245,6 +245,11 @@ def cmd_demo(store: Store, args) -> dict:
     return {"minute": eng.minute, "speed": eng.state["speed"], "scenario": sc}
 
 
+def cmd_samples(store: Store, args) -> dict:
+    from .samples import generate
+    return {"written": generate(args.out), "folder": args.out}
+
+
 def cmd_export_example(store: Store, args) -> dict:
     data = export_mod.example()
     Path(args.out).write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
@@ -395,6 +400,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     c = sub.add_parser("export", help="Réécrit shared/factory_state.json.")
     c.set_defaults(func=cmd_export)
+
+    c = sub.add_parser("samples", help="Écrit des échanges réels agent <-> jumeau dans shared/samples/.")
+    c.add_argument("--out", default=str(Path(__file__).resolve().parents[2] / "shared" / "samples"))
+    c.set_defaults(func=cmd_samples)
 
     c = sub.add_parser("export-example", help="Écrit l'état de référence du contrat (déterministe).")
     c.add_argument("--out", default=str(Path(__file__).resolve().parents[2] / "shared" / "factory_state.example.json"))

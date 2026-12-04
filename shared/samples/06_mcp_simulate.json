@@ -1,0 +1,177 @@
+{
+  "request": {
+    "jsonrpc": "2.0",
+    "id": 6,
+    "method": "tools/call",
+    "params": {
+      "name": "simulate",
+      "arguments": {}
+    }
+  },
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 6,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "<même JSON que structuredContent, sérialisé en texte>"
+        }
+      ],
+      "structuredContent": {
+        "ok": true,
+        "simulation": {
+          "from_min": 10,
+          "horizon_min": 480,
+          "reference_rate_vph": 60,
+          "vehicle_value_eur": 3000,
+          "options": [
+            {
+              "id": "A",
+              "label": "Arrêt immédiat et réparation (40 min)",
+              "actions": [
+                {
+                  "type": "schedule_repair",
+                  "station": "weld",
+                  "at_min": 10,
+                  "duration_min": 40.0
+                }
+              ],
+              "guardrails": [],
+              "fallback_option": null,
+              "produced_veh": 450.0,
+              "reference_veh": 460.0,
+              "delta_veh": -10.0,
+              "vehicles_lost": 10.0,
+              "lost_value_eur": 30000,
+              "delta_value_eur": -30000,
+              "extra_cost_eur": 0,
+              "total_cost_eur": 30000,
+              "net_eur": -30000,
+              "breakdowns": [],
+              "guardrail_triggers": [],
+              "damage_peak": {
+                "stamp": 0.0,
+                "weld": 0.0,
+                "paint": 0.0,
+                "trim": 0.0,
+                "marry": 0.0,
+                "qc": 0.0
+              },
+              "risk": "low",
+              "risk_label": "Faible",
+              "end_buffers_veh": {
+                "stamp_weld": 119.0,
+                "weld_paint": 0.0,
+                "paint_trim": 0.0,
+                "trim_marry": 0.0,
+                "marry_qc": 0.0
+              }
+            },
+            {
+              "id": "B",
+              "label": "Ferrage à 45 véh/h puis réparation de 15 min pendant la pause",
+              "actions": [
+                {
+                  "type": "set_capacity",
+                  "station": "weld",
+                  "capacity_vph": 45.0,
+                  "duration_min": 90.0
+                },
+                {
+                  "type": "schedule_repair",
+                  "station": "weld",
+                  "at_min": 100,
+                  "duration_min": 15.0
+                }
+              ],
+              "guardrails": [
+                {
+                  "variable": "weld.tip_temp",
+                  "op": ">",
+                  "value": 85
+                },
+                {
+                  "variable": "weld.water_flow",
+                  "op": "<",
+                  "value": 3
+                }
+              ],
+              "fallback_option": "A",
+              "produced_veh": 460.0,
+              "reference_veh": 460.0,
+              "delta_veh": 0.0,
+              "vehicles_lost": 0.0,
+              "lost_value_eur": 0,
+              "delta_value_eur": 0,
+              "extra_cost_eur": 4000,
+              "total_cost_eur": 4000,
+              "net_eur": -4000,
+              "breakdowns": [],
+              "guardrail_triggers": [],
+              "damage_peak": {
+                "stamp": 0.0,
+                "weld": 0.0,
+                "paint": 0.0,
+                "trim": 0.0,
+                "marry": 0.0,
+                "qc": 0.0
+              },
+              "risk": "medium",
+              "risk_label": "Surveillance requise",
+              "end_buffers_veh": {
+                "stamp_weld": 102.5,
+                "weld_paint": 0.0,
+                "paint_trim": 4.5,
+                "trim_marry": 2.0,
+                "marry_qc": 1.0
+              }
+            },
+            {
+              "id": "C",
+              "label": "Ne rien faire",
+              "actions": [],
+              "guardrails": [],
+              "fallback_option": null,
+              "produced_veh": 420.0,
+              "reference_veh": 460.0,
+              "delta_veh": -40.0,
+              "vehicles_lost": 40.0,
+              "lost_value_eur": 120000,
+              "delta_value_eur": -120000,
+              "extra_cost_eur": 0,
+              "total_cost_eur": 120000,
+              "net_eur": -120000,
+              "breakdowns": [
+                {
+                  "station": "weld",
+                  "min": 40
+                }
+              ],
+              "guardrail_triggers": [],
+              "damage_peak": {
+                "stamp": 0.0,
+                "weld": 0.0,
+                "paint": 0.0,
+                "trim": 0.0,
+                "marry": 0.0,
+                "qc": 0.0
+              },
+              "risk": "failure",
+              "risk_label": "Casse certaine dans ce scénario",
+              "end_buffers_veh": {
+                "stamp_weld": 119.0,
+                "weld_paint": 0.0,
+                "paint_trim": 0.0,
+                "trim_marry": 0.0,
+                "marry_qc": 0.0
+              }
+            }
+          ]
+        },
+        "note": "Simulation sur copie : état réel inchangé."
+      },
+      "isError": false
+    }
+  }
+}

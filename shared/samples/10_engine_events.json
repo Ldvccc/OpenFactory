@@ -1,0 +1,130 @@
+{
+  "note": "Un exemple par type d'événement rencontré dans ce scénario.",
+  "events": [
+    {
+      "seq": 1,
+      "min": 0,
+      "type": "clock",
+      "text": "Vitesse de simulation : x60.",
+      "notify": false
+    },
+    {
+      "seq": 2,
+      "min": 0,
+      "type": "scenario_injected",
+      "text": "Injection : Usure du circuit de refroidissement du robot de ferrage.",
+      "notify": false,
+      "scenario": "wear"
+    },
+    {
+      "seq": 3,
+      "min": 0,
+      "type": "demo",
+      "text": "Démo lancée : wear, vitesse x60.",
+      "notify": false
+    },
+    {
+      "seq": 4,
+      "min": 10,
+      "type": "alarm_raised",
+      "text": "Alarme warning : Refroidissement insuffisant (weld.tip_temp = 71 °C, weld.water_flow = 4.8 L/min, weld.flow_ok = False).",
+      "notify": true,
+      "alarm_id": "al-001",
+      "severity": "warning"
+    },
+    {
+      "seq": 5,
+      "min": 10,
+      "type": "approval_requested",
+      "text": "Action act-001 en attente de validation humaine : Ferrage à 45 véh/h puis réparation de 15 min pendant la pause.",
+      "notify": false,
+      "action_id": "act-001"
+    },
+    {
+      "seq": 6,
+      "min": 10,
+      "type": "action_executed",
+      "text": "Ferrage limité à 45 véh/h pendant 90 min.",
+      "notify": false,
+      "action": {
+        "type": "set_capacity",
+        "station": "weld",
+        "capacity_vph": 45.0,
+        "duration_min": 90.0
+      },
+      "source": "act-001"
+    },
+    {
+      "seq": 7,
+      "min": 10,
+      "type": "action_scheduled",
+      "text": "Réparation de Ferrage planifiée à la minute 100 (15 min).",
+      "notify": false,
+      "action": {
+        "type": "schedule_repair",
+        "station": "weld",
+        "at_min": 100,
+        "duration_min": 15.0
+      },
+      "source": "act-001"
+    },
+    {
+      "seq": 8,
+      "min": 10,
+      "type": "cost",
+      "text": "Contrôles renforcés : 4000 €.",
+      "notify": false,
+      "source": "act-001"
+    },
+    {
+      "seq": 9,
+      "min": 10,
+      "type": "action_approved",
+      "text": "Action act-001 validée par l'astreinte et appliquée : Ferrage à 45 véh/h puis réparation de 15 min pendant la pause.",
+      "notify": true,
+      "action_id": "act-001"
+    },
+    {
+      "seq": 11,
+      "min": 100,
+      "type": "intervention_started",
+      "text": "Réparation de Ferrage : 15 min.",
+      "notify": true,
+      "station": "weld",
+      "source": "act-001"
+    },
+    {
+      "seq": 12,
+      "min": 100,
+      "type": "capacity_restored",
+      "text": "Ferrage : fin de la limitation de cadence.",
+      "notify": false,
+      "station": "weld"
+    },
+    {
+      "seq": 13,
+      "min": 115,
+      "type": "scenario_resolved",
+      "text": "Circuit de refroidissement du ferrage réparé : variables revenues au nominal.",
+      "notify": true,
+      "scenario": "wear"
+    },
+    {
+      "seq": 14,
+      "min": 115,
+      "type": "station_restarted",
+      "text": "Ferrage : redémarrage après réparation.",
+      "notify": true,
+      "station": "weld",
+      "reason": "repair"
+    },
+    {
+      "seq": 15,
+      "min": 115,
+      "type": "alarm_resolved",
+      "text": "Alarme al-001 résolue : Refroidissement insuffisant.",
+      "notify": false,
+      "alarm_id": "al-001"
+    }
+  ]
+}

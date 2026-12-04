@@ -1,0 +1,13 @@
+# GET /api/v1/stream?view=all  (Content-Type: text/event-stream)
+# Trames réelles ; le 'data' de state est coupé ici pour la lecture.
+
+event: state
+id: 15
+data: {"schema_version": "2.0", "clock": {"sim_minute": 130, "speed": 60.0, "paused": false, "pause_reason": null, "paused_by": null, "paused_at_min": null, "pause_event": null, "auto_resume_in_s": null, "on_break": false, "next_break_at_min": null, "next_break_in_min": null, "break_duration_min": 20, "shift_duration_min": 480}, "scenario": {"id": "wear", "label": "Usure du circuit de refroidissement du robot de ferrage", "injected_at_min": 0, "active": false, "params": {}, "resolved_at_min": 115, "request_open": null}, "kpis": {"throughput_vph": 60.0, "target_rate_vph": 60.0, "target_increase_pct":…
+
+event: engine_event
+id: 15
+data: {"seq": 15, "min": 115, "type": "alarm_resolved", "text": "Alarme al-001 résolue : Refroidissement insuffisant.", "notify": false, "alarm_id": "al-001"}
+
+: ping
+

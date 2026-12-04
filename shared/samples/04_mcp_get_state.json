@@ -1,0 +1,318 @@
+{
+  "request": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "tools/call",
+    "params": {
+      "name": "get_state",
+      "arguments": {}
+    }
+  },
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "<même JSON que structuredContent, sérialisé en texte>"
+        }
+      ],
+      "structuredContent": {
+        "ok": true,
+        "state": {
+          "schema_version": "2.0",
+          "clock": {
+            "sim_minute": 10,
+            "speed": 60.0,
+            "paused": true,
+            "pause_reason": "auto",
+            "paused_by": "engine",
+            "paused_at_min": 10,
+            "pause_event": "Alarme warning : Refroidissement insuffisant (weld.tip_temp = 71 °C, weld.water_flow = 4.8 L/min, weld.flow_ok = False).",
+            "auto_resume_in_s": 120,
+            "on_break": false,
+            "next_break_at_min": 100,
+            "next_break_in_min": 90,
+            "break_duration_min": 20,
+            "shift_duration_min": 480
+          },
+          "scenario": {
+            "id": "wear",
+            "label": "Usure du circuit de refroidissement du robot de ferrage",
+            "injected_at_min": 0,
+            "active": true,
+            "params": {},
+            "resolved_at_min": null,
+            "request_open": null
+          },
+          "kpis": {
+            "throughput_vph": 60.0,
+            "target_rate_vph": 60.0,
+            "target_increase_pct": 0.0,
+            "oee_pct": 95.3,
+            "vehicles_produced": 10.0,
+            "reference_veh": 10.0,
+            "delta_veh": 0.0,
+            "vehicles_lost": 0.0,
+            "shift_target_veh": 460.0,
+            "elapsed_production_min": 10.0,
+            "vehicle_value_eur": 3000,
+            "downtime_eur_per_min": 0,
+            "lost_value_eur": 0,
+            "extra_costs_eur": 0,
+            "cumulated_cost_eur": 0
+          },
+          "stations": [
+            {
+              "id": "stamp",
+              "name": "Emboutissage",
+              "status": "normal",
+              "reason": null,
+              "capacity_vph": 75.0,
+              "max_capacity_vph": 90.0,
+              "capacity_limit_vph": null,
+              "capacity_limit_until_min": null,
+              "throughput_vph": 60.0,
+              "flow_state": "running",
+              "load_pct": 80.0,
+              "damage": 0.0,
+              "health_pct": 100.0,
+              "availability_pct": 100.0,
+              "last_maintenance_h": 36.2,
+              "running": true,
+              "fault": false,
+              "down_reason": null,
+              "down_until_min": null,
+              "buffer_out_veh": 80.0,
+              "plc_state": "running",
+              "andon": "green",
+              "interlock": null,
+              "machines": [
+                {
+                  "id": "coil",
+                  "label": "Dérouleur de bobines",
+                  "variables": [
+                    "stamp.coil_stock",
+                    "stamp.coil_diameter",
+                    "stamp.uncoiler_speed",
+                    "stamp.coil_loaded",
+                    "stamp.loop_ok"
+                  ]
+                },
+                "... autres machines, même format"
+              ]
+            },
+            {
+              "id": "weld",
+              "name": "Ferrage",
+              "status": "warning",
+              "reason": "weld.tip_temp",
+              "capacity_vph": 66.0,
+              "max_capacity_vph": 79.2,
+              "capacity_limit_vph": null,
+              "capacity_limit_until_min": null,
+              "throughput_vph": 60.0,
+              "flow_state": "running",
+              "load_pct": 90.9,
+              "damage": 0.0,
+              "health_pct": 100.0,
+              "availability_pct": 100.0,
+              "last_maintenance_h": 36.2,
+              "running": true,
+              "fault": false,
+              "down_reason": null,
+              "down_until_min": null,
+              "buffer_out_veh": 12.0,
+              "plc_state": "running",
+              "andon": "orange",
+              "interlock": null,
+              "machines": [
+                {
+                  "id": "robots",
+                  "label": "Robots de soudage par points (x4)",
+                  "variables": [
+                    "weld.robot_speed",
+                    "weld.motor_current",
+                    "weld.robots_in_cycle",
+                    "weld.spot_count",
+                    "weld.cycle_active"
+                  ]
+                },
+                "... autres machines, même format"
+              ]
+            },
+            "... 4 postes de plus, même format"
+          ],
+          "buffers": [
+            {
+              "id": "stamp_weld",
+              "from": "stamp",
+              "to": "weld",
+              "level_veh": 80.0,
+              "max_veh": 120.0
+            },
+            {
+              "id": "weld_paint",
+              "from": "weld",
+              "to": "paint",
+              "level_veh": 12.0,
+              "max_veh": 30.0
+            },
+            {
+              "id": "paint_trim",
+              "from": "paint",
+              "to": "trim",
+              "level_veh": 15.0,
+              "max_veh": 40.0
+            },
+            {
+              "id": "trim_marry",
+              "from": "trim",
+              "to": "marry",
+              "level_veh": 2.0,
+              "max_veh": 8.0
+            },
+            {
+              "id": "marry_qc",
+              "from": "marry",
+              "to": "qc",
+              "level_veh": 1.0,
+              "max_veh": 5.0
+            }
+          ],
+          "variables": [
+            {
+              "id": "weld.tip_temp",
+              "station": "weld",
+              "machine": "gun",
+              "machine_label": "Pinces de soudage",
+              "label": "Température de pince",
+              "type": "analog",
+              "value": 71.0,
+              "unit": "°C",
+              "status": "warning",
+              "editable": false,
+              "safety": false,
+              "prio": 1,
+              "nominal": 45,
+              "direction": "above",
+              "warn": 70,
+              "crit": 85
+            },
+            {
+              "id": "weld.water_flow",
+              "station": "weld",
+              "machine": "cooling",
+              "machine_label": "Circuit d'eau de refroidissement",
+              "label": "Débit d'eau de refroidissement",
+              "type": "analog",
+              "value": 4.8,
+              "unit": "L/min",
+              "status": "warning",
+              "editable": false,
+              "safety": false,
+              "prio": 1,
+              "nominal": 8.0,
+              "direction": "below",
+              "warn": 5,
+              "crit": 3
+            },
+            {
+              "id": "weld.flow_ok",
+              "station": "weld",
+              "machine": "cooling",
+              "machine_label": "Circuit d'eau de refroidissement",
+              "label": "Contrôleur de débit d'eau OK",
+              "type": "tor",
+              "value": false,
+              "unit": "-",
+              "status": "warning",
+              "editable": false,
+              "safety": false,
+              "prio": 1,
+              "normal": true,
+              "severity": "warning",
+              "signal": false
+            }
+          ],
+          "alarms": [
+            {
+              "id": "al-001",
+              "key": "weld:process",
+              "raised_at_min": 10,
+              "station": "weld",
+              "severity": "warning",
+              "title": "Refroidissement insuffisant",
+              "variables": [
+                "weld.tip_temp",
+                "weld.water_flow",
+                "weld.flow_ok"
+              ],
+              "owner_role": "Astreinte maintenance",
+              "handling": "human_approval",
+              "status": "open",
+              "escalate_after_min": 10,
+              "escalated": false,
+              "resolved_at_min": null
+            }
+          ],
+          "context": {
+            "technicians_available": 1,
+            "technician_eta_min": 10,
+            "spare_parts": {
+              "cooling_hose_kit": 2
+            },
+            "on_call": {
+              "role": "Astreinte maintenance",
+              "channel": "telephone",
+              "response_delay_min": 5
+            },
+            "escalation_role": "Astreinte maintenance",
+            "escalation_level": 0,
+            "escalation_delay_min": 10,
+            "scheduled_interventions": [],
+            "active_guardrails": [],
+            "past_incidents": []
+          },
+          "agent": {
+            "step": "idle",
+            "diagnosis": null,
+            "recommendation": null,
+            "trace": []
+          },
+          "pending_action": null,
+          "actions": [],
+          "chat": [],
+          "events": [
+            {
+              "seq": 2,
+              "min": 0,
+              "type": "scenario_injected",
+              "text": "Injection : Usure du circuit de refroidissement du robot de ferrage.",
+              "notify": false,
+              "scenario": "wear"
+            },
+            {
+              "seq": 3,
+              "min": 0,
+              "type": "demo",
+              "text": "Démo lancée : wear, vitesse x60.",
+              "notify": false
+            },
+            {
+              "seq": 4,
+              "min": 10,
+              "type": "alarm_raised",
+              "text": "Alarme warning : Refroidissement insuffisant (weld.tip_temp = 71 °C, weld.water_flow = 4.8 L/min, weld.flow_ok = False).",
+              "notify": true,
+              "alarm_id": "al-001",
+              "severity": "warning"
+            }
+          ]
+        }
+      },
+      "isError": false
+    }
+  }
+}

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import csv
+import io
 import json
 import os
 import sys
@@ -63,6 +65,10 @@ class Store:
         return Engine(cfg=cfg, auto_pause=auto_pause)
 
     def save(self, engine: Engine) -> None:
+        try:
+            self._record_run(engine)  # met à jour le curseur d'export avant d'écrire l'état
+        except OSError as e:
+            print(json.dumps({"type": "journal_error", "error": str(e)}, ensure_ascii=False), file=sys.stderr)
         atomic_write(self.state_path, json.dumps(engine.state, ensure_ascii=False))
         if self.export_path:
             try:
@@ -85,3 +91,68 @@ def atomic_write(path: Path, text: str) -> None:
             time.sleep(0.05)
     os.remove(tmp)
     raise TwinError(f"Impossible d'écrire {path} (fichier occupé).")
+
+
+# ---------------------------------------------------------------- journal de répétition
+def _csv_value(v):
+    if isinstance(v, bool):
+        return 1 if v else 0
+    if v is None:
+        return ""
+    return v
+
+
+def _record_run(self, engine: Engine) -> None:
+    """Journal persistant de la répétition en cours (une répétition = depuis le dernier reset).
+
+    runs/<run_id>/journal.jsonl   : un événement moteur par ligne (JSON Lines), complet
+    runs/<run_id>/timeseries.csv  : une ligne par minute simulée, une colonne par variable
+    """
+    s = engine.state
+    exp = s.get("export")
+    if not exp:
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        run_id, n = stamp, 1
+        while (self.home / "runs" / run_id).exists():
+            n += 1
+            run_id = f"{stamp}-{n}"
+        exp = s["export"] = {"run_id": run_id, "seq": 0, "minute": -1}
+    folder = self.home / "runs" / exp["run_id"]
+    folder.mkdir(parents=True, exist_ok=True)
+    new_events = [e for e in s["events"] if e["seq"] > exp["seq"]]
+    if new_events:
+        with open(folder / "journal.jsonl", "a", encoding="utf-8", newline="\n") as f:
+            for e in new_events:
+                f.write(json.dumps(e, ensure_ascii=False) + "\n")
+        exp["seq"] = new_events[-1]["seq"]
+    if s["minute"] > exp["minute"]:
+        ids = list(engine.cfg["variable_defs"])
+        path = folder / "timeseries.csv"
+        rows: dict = {}
+        for vid in ids:
+            for point in reversed(s["history"].get(vid, [])):
+                if point["min"] <= exp["minute"]:
+                    break
+                rows.setdefault(point["min"], {})[vid] = point["value"]
+        buf = io.StringIO()
+        writer = csv.writer(buf, lineterminator="\n")
+        if not path.exists():
+            writer.writerow(["minute"] + ids)
+        for minute in sorted(rows):
+            writer.writerow([minute] + [_csv_value(rows[minute].get(vid)) for vid in ids])
+        with open(path, "a", encoding="utf-8", newline="") as f:
+            f.write(buf.getvalue())
+        exp["minute"] = s["minute"]
+
+
+def run_folder(store: "Store", run_id: str | None = None):
+    runs = store.home / "runs"
+    if run_id:
+        return runs / run_id
+    if not runs.exists():
+        return None
+    candidates = sorted((p for p in runs.iterdir() if p.is_dir()), key=lambda p: p.stat().st_mtime)
+    return candidates[-1] if candidates else None
+
+
+Store._record_run = _record_run

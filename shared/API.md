@@ -43,6 +43,18 @@ exemple `http://localhost:5173`).
 | `GET /actions` | `{"actions": [Action]}` (50 dernières) |
 | `GET /modbus-map` | table d'adresses Modbus (unités 1-6 = automates, 100 = ligne) |
 | `GET /stream?view=all\|summary\|full` | flux **Server-Sent Events**, voir ci-dessous |
+| `GET /events?since=<seq>&limit=100` | `{"run_id", "events": [Event], "last_seq", "truncated"}` : journal complet de la répétition |
+| `GET /runs` | répétitions enregistrées (`run_id`, `current`, fichiers) |
+| `GET /export/journal.jsonl?run=<id>` | journal **JSON Lines** (un événement par ligne), répétition en cours par défaut |
+| `GET /export/timeseries.csv?run=<id>` | **CSV** : une ligne par minute simulée, une colonne par variable (TOR en 0/1) |
+
+## MCP (agents)
+
+`POST /mcp` (hors du préfixe `/api/v1`) : serveur **Model Context Protocol** en Streamable
+HTTP (JSON-RPC 2.0), protégé par la clé agent. Il expose 11 outils agent (`get_state`,
+`get_variables`, `get_history`, `get_events`, `simulate`, `propose_action`, `escalate`,
+`send_chat`, `record_diagnosis`, `record_trace`, `clock`) et aucun outil humain. Voir
+[`AGENT_INTEGRATION.md`](AGENT_INTEGRATION.md) pour la configuration OpenClaw et les formats.
 
 ### Flux temps réel (SSE)
 

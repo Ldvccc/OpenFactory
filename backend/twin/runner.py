@@ -21,7 +21,8 @@ UNSAFE_CMD_CHARS = re.compile(r'[&|<>^%"`]')
 def wake_message(minute: int, events: list[dict]) -> str:
     lines = "; ".join(e["text"] for e in events)
     return (f"[Jumeau numérique] Minute {minute} : {lines} "
-            "Lis l'état avec `python -m twin status` et suis la procédure du skill factory-twin.")
+            "L'horloge de l'usine est en pause. Appelle l'outil get_state du serveur MCP twin "
+            "et suis la procédure du skill factory-twin.")
 
 
 def wake_command(command: str, message: str) -> None:
@@ -41,7 +42,10 @@ def wake_command(command: str, message: str) -> None:
 def wake_webhook(url: str, token: str | None, message: str) -> None:
     """Réveille l'agent via le webhook OpenClaw POST /hooks/wake (en arrière-plan)."""
     def send():
-        body = json.dumps({"text": message, "mode": "now"}).encode("utf-8")
+        payload = {"text": message, "mode": "now"}
+        if os.environ.get("TWIN_WAKE_AGENT"):  # agent OpenClaw à réveiller (sinon l'agent principal)
+            payload["agentId"] = os.environ["TWIN_WAKE_AGENT"]
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         req = urllib.request.Request(url, data=body, method="POST", headers={"Content-Type": "application/json"})
         if token:
             req.add_header("Authorization", f"Bearer {token}")

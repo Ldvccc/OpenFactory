@@ -38,6 +38,13 @@ class HttpError(Exception):
         self.status = status
 
 
+class RawResponse:
+    """Réponse non JSON (téléchargement CSV / JSON Lines)."""
+
+    def __init__(self, data: bytes, content_type: str, filename: str | None = None):
+        self.data, self.content_type, self.filename = data, content_type, filename
+
+
 class TwinAPI:
     """Opérations exposées par HTTP, toutes sous verrou et persistées comme la CLI."""
 
@@ -97,6 +104,50 @@ class TwinAPI:
     def actions(self, ctx) -> dict:
         eng = self.read()
         return {"actions": [export_mod._action_view(a) for a in eng.state["actions"]]}
+
+    def events(self, ctx) -> dict:
+        """Journal complet de la répétition en cours (JSON Lines persistant), depuis un numéro de séquence."""
+        from .store import run_folder
+        q = ctx["query"]
+        since = int(q.get("since", 0))
+        limit = max(1, min(500, int(q.get("limit", 100))))
+        eng = self.read()
+        run_id = (eng.state.get("export") or {}).get("run_id")
+        folder = run_folder(self.store, run_id) if run_id else None
+        events = []
+        if folder and (folder / "journal.jsonl").exists():
+            with open(folder / "journal.jsonl", encoding="utf-8") as f:
+                for line in f:
+                    ev = json.loads(line)
+                    if ev["seq"] > since:
+                        events.append(ev)
+        else:
+            events = [e for e in eng.state["events"] if e["seq"] > since]
+        return {"run_id": run_id, "events": events[:limit], "last_seq": eng.state["seq"]["event"],
+                "truncated": len(events) > limit}
+
+    def runs(self, ctx) -> dict:
+        root = self.store.home / "runs"
+        current = (self.read().state.get("export") or {}).get("run_id")
+        out = []
+        if root.exists():
+            for d in sorted(p for p in root.iterdir() if p.is_dir()):
+                files = {f.name: f.stat().st_size for f in d.iterdir() if f.is_file()}
+                out.append({"run_id": d.name, "current": d.name == current, "files": files})
+        return {"runs": out}
+
+    def export_file(self, ctx):
+        from .store import run_folder
+        name = ctx["params"]["file"]
+        run_id = ctx["query"].get("run") or (self.read().state.get("export") or {}).get("run_id")
+        if run_id and not re.fullmatch(r"[0-9A-Za-z_-]+", run_id):
+            raise HttpError(400, "Identifiant de répétition invalide.")
+        folder = run_folder(self.store, run_id) if run_id else None
+        path = folder / name if folder else None
+        if not path or not path.exists():
+            raise HttpError(404, "Aucun fichier pour cette répétition (l'usine n'a pas encore tourné).")
+        ctype = "text/csv; charset=utf-8" if name.endswith(".csv") else "application/x-ndjson; charset=utf-8"
+        return RawResponse(path.read_bytes(), ctype, f"{folder.name}-{name}")
 
     def modbus_map(self, ctx) -> dict:
         from .modbus import build_map
@@ -250,6 +301,9 @@ def build_routes(api: TwinAPI) -> list:
         ("GET", f"/history/{v}", "read", api.history),
         ("GET", "/actions", "read", api.actions),
         ("GET", "/modbus-map", "read", api.modbus_map),
+        ("GET", "/events", "read", api.events),
+        ("GET", "/runs", "read", api.runs),
+        ("GET", r"/export/(?P<file>journal\.jsonl|timeseries\.csv)", "read", api.export_file),
         ("POST", "/simulate", "agent", api.simulate),
         ("POST", "/actions", "agent", api.propose),
         ("POST", f"/actions/{a}/approve", "human", api.approve),
@@ -269,7 +323,10 @@ def build_routes(api: TwinAPI) -> list:
 
 
 def make_handler(api: TwinAPI, routes: list | None = None):
+    from .mcp import McpServer
+
     routes = routes or build_routes(api)
+    mcp_server = McpServer(api)
     public_read = os.environ.get("TWIN_PUBLIC_READ", "1") != "0"
     cors = {o.strip() for o in os.environ.get("TWIN_CORS_ORIGINS", "").split(",") if o.strip()}
 
@@ -383,8 +440,8 @@ def make_handler(api: TwinAPI, routes: list | None = None):
                 return self._stream({k: v[0] for k, v in parse_qs(url.query).items()})
             if method == "GET" and path in ("/", "/index.html"):
                 return self._send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
-            if method == "GET" and getattr(self.server, "extra_get", None) and path in self.server.extra_get:
-                return self.server.extra_get[path](self)
+            if path == "/mcp":
+                return self._mcp(method)
             allowed = False
             for m, rx, need, fn in routes:
                 match = rx.match(path)
@@ -398,7 +455,11 @@ def make_handler(api: TwinAPI, routes: list | None = None):
                     body = self._read_body() if method == "POST" else {}
                     ctx = {"query": {k: v[0] for k, v in parse_qs(url.query).items()}, "params": match.groupdict(),
                            "body": body, "role": role, "token": token}
-                    return self._send(200, {"ok": True, **fn(ctx)})
+                    result = fn(ctx)
+                    if isinstance(result, RawResponse):
+                        self._headers_raw(result)
+                        return self.wfile.write(result.data)
+                    return self._send(200, {"ok": True, **result})
                 except HttpError as e:
                     return self._error(e.status, str(e))
                 except TwinError as e:
@@ -407,6 +468,53 @@ def make_handler(api: TwinAPI, routes: list | None = None):
                 except Exception as e:  # erreur inattendue : renvoyée sans tuer le serveur
                     return self._error(500, f"{type(e).__name__} : {e}")
             self._error(405 if allowed else 404, "Méthode non autorisée." if allowed else "Route inconnue.")
+
+        def _headers_raw(self, raw: "RawResponse"):
+            self.send_response(200)
+            self.send_header("Content-Type", raw.content_type)
+            self.send_header("Content-Length", str(len(raw.data)))
+            self.send_header("Cache-Control", "no-store")
+            if raw.filename:
+                self.send_header("Content-Disposition", f'attachment; filename="{raw.filename}"')
+            origin = self.headers.get("Origin")
+            if origin and (origin in cors or "*" in cors):
+                self.send_header("Access-Control-Allow-Origin", origin)
+            self.end_headers()
+
+        # -------------------------------------------------------- MCP (Streamable HTTP)
+        def _mcp(self, method: str):
+            if method != "POST":
+                self.send_response(405)
+                self.send_header("Allow", "POST")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            origin = self.headers.get("Origin")
+            if origin and origin not in cors and "*" not in cors:
+                return self._error(403, "Origine refusée.")  # protection contre le DNS rebinding
+            try:
+                role, token = self._authorize("agent")
+            except HttpError as e:
+                return self._error(e.status, str(e))
+            length = int(self.headers.get("Content-Length") or 0)
+            if length > MAX_BODY:
+                return self._error(413, "Requête trop volumineuse.")
+            try:
+                message = json.loads(self.rfile.read(length) or b"null")
+            except ValueError:
+                return self._send(400, {"jsonrpc": "2.0", "id": None,
+                                        "error": {"code": -32700, "message": "JSON invalide."}})
+            try:
+                response = mcp_server.handle(message, role, token)
+            except Exception as e:  # erreur inattendue : réponse JSON-RPC, le serveur continue
+                response = {"jsonrpc": "2.0", "id": message.get("id") if isinstance(message, dict) else None,
+                            "error": {"code": -32603, "message": f"{type(e).__name__} : {e}"}}
+            if response is None:  # notification seule : accusé de réception sans corps
+                self.send_response(202)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            self._send(200, response)
 
         def _read_body(self) -> dict:
             length = int(self.headers.get("Content-Length") or 0)

@@ -1,0 +1,33 @@
+{
+  "request": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "initialize",
+    "params": {
+      "protocolVersion": "2025-06-18",
+      "capabilities": {},
+      "clientInfo": {
+        "name": "openclaw",
+        "version": "2026.12.2"
+      }
+    }
+  },
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "protocolVersion": "2025-06-18",
+      "capabilities": {
+        "tools": {
+          "listChanged": false
+        }
+      },
+      "serverInfo": {
+        "name": "openfactory-twin",
+        "title": "Jumeau numérique d'usine",
+        "version": "1.0.0"
+      },
+      "instructions": "Jumeau numérique d'une ligne automobile de 6 postes (stamp, weld, paint, trim, marry, qc). Le moteur calcule tous les chiffres : n'annonce jamais un nombre qui ne vient pas d'un outil (get_state, simulate, propose_action). Cite les variables par leur identifiant (ex. weld.water_flow). Boucle : get_state -> get_variables/get_history -> record_diagnosis -> simulate -> propose_action -> send_chat à l'astreinte. Tu ne peux ni valider ni refuser : seul l'humain décide (console ou téléphone). Sans réponse, escalate (n'exécute rien). Quand tu es réveillé, l'horloge est en pause automatique (clock.paused, pause_reason=auto) : prends le temps d'analyser. Les verrouillages d'automate et défauts de sécurité ne se contournent pas."
+    }
+  }
+}

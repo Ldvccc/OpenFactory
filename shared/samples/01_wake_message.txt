@@ -1,0 +1,8 @@
+# Texte reçu par l'agent au réveil (commande ou webhook OpenClaw POST /hooks/wake)
+[Jumeau numérique] Minute 10 : Alarme warning : Refroidissement insuffisant (weld.tip_temp = 71 °C, weld.water_flow = 4.8 L/min, weld.flow_ok = False). L'horloge de l'usine est en pause. Appelle l'outil get_state du serveur MCP twin et suis la procédure du skill factory-twin.
+
+# Corps du webhook envoyé par le jumeau :
+{
+  "text": "[Jumeau numérique] Minute 10 : Alarme warning : Refroidissement insuffisant (weld.tip_temp = 71 °C, weld.water_flow = 4.8 L/min, weld.flow_ok = False). L'horloge de l'usine est en pause. Appelle l'outil get_state du serveur MCP twin et suis la procédure du skill factory-twin.",
+  "mode": "now"
+}
