@@ -79,14 +79,19 @@ du métier : `POST /tasks` avec la consigne d'exécution. Journal `chef`/thinkin
      Branche l'ordre des dépannages sur le sous-agent of-maintenance + le service ops. -->
 ### E. Priorisation des dépannages (sous-agent `of-maintenance`)
 Quand plusieurs incidents sont ouverts, ou qu'un technicien renvoie un statut, « prioriser les
-dépannages » = **déléguer l'ordre** à `of-maintenance`, pas l'établir toi-même.
+dépannages » = **déléguer le classement** à `of-maintenance`, puis **créer toi-même** les consignes.
 1. `sessions_send` vers `of-maintenance` : « QUESTION. Priorise les dépannages : <résumé des alarmes>. »
-   Il lit le jumeau (`twin__*`), calcule le score urgence/impact/historique, et **émet lui-même** la
-   file de consignes aux badges via le service ops (`POST /tasks`, une par rang). Il ne touche ni à
-   la cadence ni à la validation humaine.
-2. Toi, tu gardes l'arbitrage : la cadence de la ligne (sa `recommandation_cadence` n'est qu'un avis)
-   et toute action à **validation humaine** (tu ne valides jamais : pas de jeton humain).
-3. S'il est indisponible, établis l'ordre toi-même (priorité par coût, étape A) et dis-le.
+   Il lit le jumeau (`twin__*`), calcule le score urgence/impact/historique et te **rend** un bloc
+   JSON `file_consignes` trié par rang. Il est en **lecture seule** : il n'écrit rien.
+2. Tu es le **seul écrivain** du service ops. Pour chaque consigne de `file_consignes`, dans l'ordre :
+   - anti-doublon : `GET /tasks?badge=<badge>` ; s'il existe déjà une tâche ouverte
+     (`sent`/`ack`/`en_cours`) avec le même `incident_id`, **ne recrée rien** ;
+   - sinon `POST /tasks` avec `{incident_id, badge, priority, instruction, details}` repris tel quel.
+3. Tu gardes l'arbitrage : la cadence (`recommandation_cadence` n'est qu'un avis) et toute action à
+   **validation humaine** (tu ne valides jamais : pas de jeton humain).
+4. S'il est indisponible, établis l'ordre toi-même (priorité par coût, étape A) et dis-le.
+5. Réveils du service ops : `TACHE TERMINEE` / `TACHE PAS FAITE` (escalade) / `CHOIX TECHNICIEN`
+   (un technicien a pris une tâche avec une raison → réévalue l'ordre, ajuste les priorités).
 <!-- FIN PROPOSITION Antoine -->
 
 ## Règles

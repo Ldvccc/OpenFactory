@@ -129,6 +129,21 @@ def get_task(task_id: str) -> dict:
     return found[0]
 
 
+def merge_details(task: dict, extra: dict | None) -> str | None:
+    """Merge `extra` into the task's stored details JSON. Returns the JSON string (or unchanged)."""
+    if not extra:
+        return task.get("details")
+    current: dict = {}
+    raw = task.get("details")
+    if raw:
+        try:
+            current = json.loads(raw) or {}
+        except (TypeError, ValueError):
+            current = {}
+    current.update(extra)
+    return json.dumps(current, ensure_ascii=False)
+
+
 # ------------------------------------------------------------------ models
 class TaskIn(BaseModel):
     incident_id: str
@@ -137,13 +152,17 @@ class TaskIn(BaseModel):
     instruction: str = Field(max_length=140)
     decision_id: str | None = None
     # Rich context shown on the badge / technician webapp: criticite, cause_probable,
-    # score, echeance, variables, etc. (of-maintenance fills it). Spoken line stays in `instruction`.
+    # score, echeance, variables, etc. (the chief fills it from of-maintenance's queue).
+    # The spoken line stays in `instruction`.
     details: dict | None = None
 
 
 class TaskUpdate(BaseModel):
     by: str | None = None
     note: str | None = Field(None, max_length=300)
+    # Optional extra fields merged into the task's `details` (e.g. the technician's
+    # `reason` when they pick a task, or `cause_confirmee`/`cause_validee` on done).
+    details: dict | None = None
 
 
 class PriceIn(BaseModel):
@@ -286,24 +305,36 @@ async def create_task(body: TaskIn):
 
 
 @app.get("/tasks")
-def list_tasks(status: str | None = None):
+def list_tasks(status: str | None = None, badge: str | None = None):
+    clauses, params = [], []
     if status:
-        return [
-            task_out(r)
-            for r in rows("SELECT * FROM tasks WHERE status = ? ORDER BY id", (status,))
-        ]
-    return [task_out(r) for r in rows("SELECT * FROM tasks ORDER BY id")]
+        clauses.append("status = ?")
+        params.append(status)
+    if badge:  # lets the chief check for an existing open task before creating a duplicate
+        clauses.append("badge = ?")
+        params.append(badge)
+    where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
+    return [task_out(r) for r in rows(f"SELECT * FROM tasks{where} ORDER BY id", tuple(params))]
 
 
 @app.post("/tasks/{task_id}/ack")
-def ack_task(task_id: str, body: TaskUpdate | None = None):
+async def ack_task(task_id: str, body: TaskUpdate | None = None):
     task = get_task(task_id)
-    if task["status"] == "sent":
+    extra = body.details if body else None
+    if task["status"] == "sent" or extra:
         write(
-            "UPDATE tasks SET status='ack', ack_by=?, updated_at=? WHERE id=?",
-            ((body.by if body else None) or task["badge"], now(), task["id"]),
+            "UPDATE tasks SET status=CASE WHEN status='sent' THEN 'ack' ELSE status END, "
+            "ack_by=?, details=?, updated_at=? WHERE id=?",
+            ((body.by if body else None) or task["badge"], merge_details(task, extra), now(), task["id"]),
         )
         log_event("task_ack", task=task_id)
+        # A reasoned ack = the technician picked this task: wake the chief to re-rank the queue.
+        if extra and extra.get("reason"):
+            await wake_chief(
+                f"CHOIX TECHNICIEN. Tâche {task_id} (incident {task['incident_id']}) prise en priorité. "
+                f"Raison : {extra['reason']}. Réévalue l'ordre des consignes.",
+                key=f"choix-{task_id}-{uuid.uuid4().hex[:8]}",
+            )
     return task_out(get_task(task_id))
 
 
@@ -317,8 +348,8 @@ async def done_task(task_id: str, body: TaskUpdate | None = None):
     by = (body.by if body else None) or task["badge"]
     note = (body.note if body else None) or ""
     write(
-        "UPDATE tasks SET status='done', done_by=?, note=?, updated_at=? WHERE id=?",
-        (by, note, now(), task["id"]),
+        "UPDATE tasks SET status='done', done_by=?, note=?, details=?, updated_at=? WHERE id=?",
+        (by, note, merge_details(task, body.details if body else None), now(), task["id"]),
     )
     log_event("task_done", task=task_id, by=by)
     await mirror("badge", f"{task['badge']} : tâche {task_id} terminée. {note}".strip())
@@ -354,8 +385,8 @@ async def refuse_task(task_id: str, body: TaskUpdate | None = None):
     by = (body.by if body else None) or task["badge"]
     note = (body.note if body else None) or ""
     write(
-        "UPDATE tasks SET status='refused', done_by=?, note=?, updated_at=? WHERE id=?",
-        (by, note, now(), task["id"]),
+        "UPDATE tasks SET status='refused', done_by=?, note=?, details=?, updated_at=? WHERE id=?",
+        (by, note, merge_details(task, body.details if body else None), now(), task["id"]),
     )
     log_event("task_refused", task=task_id, by=by)
     await mirror("badge", f"{task['badge']} : tâche {task_id} PAS FAIT. {note}".strip())
