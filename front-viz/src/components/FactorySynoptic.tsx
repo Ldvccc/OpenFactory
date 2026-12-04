@@ -3,6 +3,7 @@
 import { STATIONS } from "@/lib/stations";
 import { LiveTwinState } from "@/lib/twinClient";
 import { stationVisual, VISUAL_COLOR } from "@/lib/status";
+import { outputBuffer } from "@/lib/flow";
 
 const CARD_W = 160;
 const CARD_H = 116;
@@ -40,8 +41,8 @@ export default function FactorySynoptic({ state, selectedId, onSelect }: Props) 
         const visual = stationVisual(station.id, state);
         const color = VISUAL_COLOR[visual.status];
         const isSelected = selectedId === station.id;
-        const buffer = live?.queue;
-        const bufferMax = live?.bufferMax ?? station.bufferMax;
+        // Tampon de sortie = file d'entrée du poste suivant, telle que mesurée par le jumeau.
+        const { count: buffer, max: bufferMax } = outputBuffer(i, state);
         const bufferPct = buffer != null && bufferMax ? Math.min(1, buffer / bufferMax) : null;
 
         return (
