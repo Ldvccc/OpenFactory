@@ -1,0 +1,235 @@
+{
+  "usine": "Usine Automobile Shenzhen — Jumeau Numérique OpenClaw",
+  "version": "3.0",
+  "updated_at": "2026-12-04T06:00:00Z",
+  "dimensions_m": { "longueur": 200, "largeur": 80 },
+  "flux_production": ["P1_EMBOUTISSAGE", "P2_FERRAGE", "P3_PEINTURE", "P4_HABILLAGE", "P5_MARIAGE", "P6_CONTROLE_QUALITE"],
+  "cadence_nominale_vph": 60,
+  "objectif_8h_veh": 480,
+  "cout_arret_eur_par_min": 3000,
+
+  "postes": [
+    {
+      "id": "P1_EMBOUTISSAGE",
+      "nom": "Emboutissage",
+      "ordre": 1,
+      "position_xy": { "x": 10, "y": 40 },
+      "equipements": ["Déroulage bobines", "Ligne de presses", "Outils de frappe"],
+      "capacity_vph": 75,
+      "throughput_vph": 75,
+      "availability_pct": 98,
+      "status": "normal",
+      "buffer_out": { "id": "BUF_1_2", "capacite_max_veh": 120, "niveau_initial_veh": 80 },
+      "upstream": [],
+      "downstream": ["P2_FERRAGE"],
+      "last_maintenance_h": 12,
+      "variables_analogiques": [
+        { "id": "stamp.vibration", "nom": "Vibration palier principal", "unite": "mm/s", "valeur": 2.5, "nominal": 2.5, "seuil_alerte": 4.5, "seuil_critique": 7.1, "type": "C", "prio": 1 },
+        { "id": "stamp.tonnage", "nom": "Force de frappe", "unite": "t", "valeur": 1000, "nominal": 1000, "seuil_alerte": 1100, "seuil_critique": 1200, "type": "C", "prio": 1 },
+        { "id": "stamp.strokes", "nom": "Cadence de frappe", "unite": "coups/min", "valeur": 12, "nominal": 12, "seuil_alerte_bas": 10, "seuil_critique_bas": 7, "type": "R", "prio": 1 },
+        { "id": "stamp.cushion_bar", "nom": "Pression coussin de presse", "unite": "bar", "valeur": 100, "nominal": 100, "seuil_alerte_bas": 90, "seuil_critique_bas": 80, "type": "C", "prio": 2 },
+        { "id": "stamp.counterbal_bar", "nom": "Pression d'équilibrage", "unite": "bar", "valeur": 6, "nominal": 6, "seuil_alerte_bas": 5.4, "seuil_critique_bas": 4.8, "type": "C", "prio": 2 },
+        { "id": "stamp.oil_temp", "nom": "Température d'huile", "unite": "°C", "valeur": 45, "nominal": 45, "seuil_alerte": 60, "seuil_critique": 70, "type": "C", "prio": 2 },
+        { "id": "stamp.die_wear", "nom": "Usure de l'outil", "unite": "%", "valeur": 30, "nominal": 30, "seuil_alerte": 75, "seuil_critique": 90, "type": "K", "prio": 2 },
+        { "id": "stamp.coil_stock", "nom": "Stock bobines d'acier", "unite": "h", "valeur": 8, "nominal": 8, "seuil_alerte_bas": 3, "seuil_critique_bas": 1, "type": "C", "prio": 2 }
+      ],
+      "variables_tor": [
+        { "id": "stamp.estop_ok", "normal": true, "valeur": true, "gravite": "critical", "securite": true },
+        { "id": "stamp.guard_closed", "normal": true, "valeur": true, "gravite": "critical", "securite": true },
+        { "id": "stamp.running", "normal": true, "valeur": true, "gravite": "warning", "securite": false },
+        { "id": "stamp.fault", "normal": false, "valeur": false, "gravite": "warning", "securite": false },
+        { "id": "stamp.lube_ok", "normal": true, "valeur": true, "gravite": "critical", "securite": false },
+        { "id": "stamp.part_present", "normal": true, "valeur": true, "gravite": "warning", "securite": false }
+      ]
+    },
+    {
+      "id": "P2_FERRAGE",
+      "nom": "Ferrage",
+      "ordre": 2,
+      "position_xy": { "x": 50, "y": 40 },
+      "equipements": ["Robots soudage par points", "Pinces", "Circuit d'eau refroidissement"],
+      "capacity_vph": 66,
+      "throughput_vph": 66,
+      "availability_pct": 97,
+      "status": "normal",
+      "buffer_out": { "id": "BUF_2_3", "capacite_max_veh": 30, "niveau_initial_veh": 12 },
+      "upstream": ["P1_EMBOUTISSAGE"],
+      "downstream": ["P3_PEINTURE"],
+      "last_maintenance_h": 8,
+      "scenario_phare": true,
+      "variables_analogiques": [
+        { "id": "weld.tip_temp", "nom": "Température de pince", "unite": "°C", "valeur": 45, "nominal": 45, "seuil_alerte": 70, "seuil_critique": 85, "type": "C", "prio": 1 },
+        { "id": "weld.water_flow", "nom": "Débit eau refroidissement", "unite": "L/min", "valeur": 8, "nominal": 8, "seuil_alerte_bas": 5, "seuil_critique_bas": 3, "type": "C", "prio": 1 },
+        { "id": "weld.current", "nom": "Courant de soudage", "unite": "kA", "valeur": 10, "nominal": 10, "seuil_alerte_ecart_pct": 5, "seuil_critique_ecart_pct": 10, "type": "C", "prio": 1 },
+        { "id": "weld.bad_spots", "nom": "Taux points non conformes", "unite": "%", "valeur": 0.5, "nominal": 0.5, "seuil_alerte": 2, "seuil_critique": 4, "type": "K", "prio": 1 },
+        { "id": "weld.robot_speed", "nom": "Vitesse robots", "unite": "%", "valeur": 100, "nominal": 100, "type": "R", "prio": 1 },
+        { "id": "weld.water_in_temp", "nom": "Température eau en entrée", "unite": "°C", "valeur": 20, "nominal": 20, "seuil_alerte": 27, "seuil_critique": 32, "type": "C", "prio": 2 },
+        { "id": "weld.force", "nom": "Effort aux électrodes", "unite": "kN", "valeur": 4, "nominal": 4, "seuil_alerte_ecart_pct": 8, "seuil_critique_ecart_pct": 15, "type": "C", "prio": 2 },
+        { "id": "weld.tip_points", "nom": "Points depuis rodage électrode", "unite": "points", "valeur": 40, "nominal": 40, "seuil_alerte": 150, "seuil_critique": 200, "type": "K", "prio": 2 },
+        { "id": "weld.motor_current", "nom": "Courant moteur robot", "unite": "A", "valeur": 12, "nominal": 12, "seuil_alerte": 15, "seuil_critique": 18, "type": "C", "prio": 2 }
+      ],
+      "variables_tor": [
+        { "id": "weld.estop_ok", "normal": true, "valeur": true, "gravite": "critical", "securite": true },
+        { "id": "weld.guard_closed", "normal": true, "valeur": true, "gravite": "critical", "securite": true },
+        { "id": "weld.running", "normal": true, "valeur": true, "gravite": "warning", "securite": false },
+        { "id": "weld.fault", "normal": false, "valeur": false, "gravite": "warning", "securite": false },
+        { "id": "weld.flow_ok", "normal": true, "valeur": true, "gravite": "warning", "securite": false, "modifiable": false },
+        { "id": "weld.pump_on", "normal": true, "valeur": true, "gravite": "critical", "securite": false, "modifiable": true },
+        { "id": "weld.clamps_closed", "normal": true, "valeur": true, "gravite": "warning", "securite": false }
+      ],
+      "scenario_panne": {
+        "nom": "Refroidissement dégradé — circuit bouché",
+        "description": "Débit d'eau chute progressivement, pince surchauffe. Eau en entrée stable → cause = circuit bouché (pas le groupe froid).",
+        "evolution": [
+          { "t_min": 0,  "weld.water_flow": 8.0, "weld.tip_temp": 45, "weld.current": 10.0, "weld.bad_spots": 0.5, "weld.water_in_temp": 20, "weld.flow_ok": true },
+          { "t_min": 5,  "weld.water_flow": 6.2, "weld.tip_temp": 56, "weld.current": 10.1, "weld.bad_spots": 0.8, "weld.water_in_temp": 20, "weld.flow_ok": true },
+          { "t_min": 10, "weld.water_flow": 4.8, "weld.tip_temp": 71, "weld.current": 10.3, "weld.bad_spots": 1.6, "weld.water_in_temp": 20, "weld.flow_ok": false },
+          { "t_min": 25, "weld.water_flow": 3.4, "weld.tip_temp": 83, "weld.current": 10.7, "weld.bad_spots": 3.5, "weld.water_in_temp": 20, "weld.flow_ok": false },
+          { "t_min": 40, "weld.water_flow": 2.5, "weld.tip_temp": 96, "weld.current": 0,    "weld.bad_spots": null, "weld.water_in_temp": 20, "weld.flow_ok": false }
+        ],
+        "options": [
+          { "id": "A", "description": "Arrêt immédiat, réparation 40 min", "perte_veh": 10, "cout_eur": 30000, "risque": "faible" },
+          { "id": "B", "description": "45 véh/h pendant 90 min, réparation à la pause (15 min)", "perte_veh": 0, "cout_eur": 4000, "risque": "moyen — casse si temp > 85°C ou débit < 3 L/min" },
+          { "id": "C", "description": "Ne rien faire", "perte_veh": 60, "cout_eur": 180000, "risque": "certain" }
+        ],
+        "garde_fou_option_B": { "temp_max_C": 85, "debit_min_Lmin": 3, "action_si_depasse": "A" }
+      }
+    },
+    {
+      "id": "P3_PEINTURE",
+      "nom": "Peinture",
+      "ordre": 3,
+      "position_xy": { "x": 90, "y": 40 },
+      "equipements": ["Bain cataphorèse", "Cabines de peinture", "Fours"],
+      "capacity_vph": 63,
+      "throughput_vph": 63,
+      "availability_pct": 96,
+      "status": "normal",
+      "buffer_out": { "id": "BUF_3_4", "capacite_max_veh": 40, "niveau_initial_veh": 15 },
+      "upstream": ["P2_FERRAGE"],
+      "downstream": ["P4_HABILLAGE"],
+      "last_maintenance_h": 24,
+      "variables_analogiques": [
+        { "id": "paint.booth_temp", "nom": "Température cabine", "unite": "°C", "valeur": 23, "nominal": 23, "seuil_alerte": 26, "seuil_critique": 28, "type": "C", "prio": 1 },
+        { "id": "paint.humidity", "nom": "Humidité cabine", "unite": "%", "valeur": 62, "nominal": 62, "seuil_alerte": 70, "seuil_critique": 75, "type": "C", "prio": 1 },
+        { "id": "paint.defect_rate", "nom": "Taux de défauts", "unite": "%", "valeur": 2, "nominal": 2, "seuil_alerte": 5, "seuil_critique": 8, "type": "K", "prio": 1 },
+        { "id": "paint.hvac_setpoint", "nom": "Consigne ventilation", "unite": "%", "valeur": 70, "nominal": 70, "type": "R", "prio": 1, "plage": [60, 80] },
+        { "id": "paint.downdraft", "nom": "Vitesse air descendant", "unite": "m/s", "valeur": 0.40, "nominal": 0.40, "seuil_alerte_bas": 0.32, "seuil_critique_bas": 0.25, "type": "C", "prio": 2 },
+        { "id": "paint.filter_dp", "nom": "Perte de charge filtres", "unite": "Pa", "valeur": 120, "nominal": 120, "seuil_alerte": 220, "seuil_critique": 300, "type": "C", "prio": 2 },
+        { "id": "paint.ecoat_temp", "nom": "Température bain cataphorèse", "unite": "°C", "valeur": 32, "nominal": 32, "seuil_alerte": 34, "seuil_critique": 36, "type": "C", "prio": 2 },
+        { "id": "paint.oven_temp", "nom": "Température four", "unite": "°C", "valeur": 165, "nominal": 165, "seuil_alerte_ecart": 5, "seuil_critique_ecart": 10, "type": "C", "prio": 2 }
+      ],
+      "variables_tor": [
+        { "id": "paint.estop_ok", "normal": true, "valeur": true, "gravite": "critical", "securite": true },
+        { "id": "paint.guard_closed", "normal": true, "valeur": true, "gravite": "critical", "securite": true },
+        { "id": "paint.running", "normal": true, "valeur": true, "gravite": "warning", "securite": false },
+        { "id": "paint.fault", "normal": false, "valeur": false, "gravite": "warning", "securite": false },
+        { "id": "paint.fan_on", "normal": true, "valeur": true, "gravite": "critical", "securite": false, "modifiable": true },
+        { "id": "paint.fire_alarm", "normal": false, "valeur": false, "gravite": "critical", "securite": true }
+      ]
+    },
+    {
+      "id": "P4_HABILLAGE",
+      "nom": "Habillage",
+      "ordre": 4,
+      "position_xy": { "x": 130, "y": 40 },
+      "equipements": ["Faisceaux électriques", "Cockpit", "Vitrage", "Sièges", "AGV"],
+      "capacity_vph": 62,
+      "throughput_vph": 62,
+      "availability_pct": 95,
+      "status": "normal",
+      "buffer_out": { "id": "BUF_4_5", "capacite_max_veh": 8, "niveau_initial_veh": 2 },
+      "upstream": ["P3_PEINTURE"],
+      "downstream": ["P5_MARIAGE"],
+      "last_maintenance_h": 6,
+      "variables_analogiques": [
+        { "id": "trim.seat_stock", "nom": "Stock sièges en bord de ligne", "unite": "min", "valeur": 45, "nominal": 45, "seuil_alerte_bas": 15, "seuil_critique_bas": 5, "type": "C", "prio": 1 },
+        { "id": "trim.agv_state", "nom": "État AGV approvisionnement", "unite": "enum", "valeur": "en_service", "nominal": "en_service", "seuil_alerte": "ralenti", "seuil_critique": "en_panne", "type": "C", "prio": 1 },
+        { "id": "trim.delivery_delay", "nom": "Retard livraison sièges", "unite": "min", "valeur": 0, "nominal": 0, "seuil_alerte": 10, "seuil_critique": 25, "type": "C", "prio": 1 },
+        { "id": "trim.agv_battery", "nom": "Batterie AGV", "unite": "%", "valeur": 80, "nominal": 80, "seuil_alerte_bas": 30, "seuil_critique_bas": 15, "type": "C", "prio": 2 },
+        { "id": "trim.pick_errors", "nom": "Erreurs pick-to-light", "unite": "/h", "valeur": 1, "nominal": 1, "seuil_alerte": 4, "seuil_critique": 8, "type": "C", "prio": 2 },
+        { "id": "trim.staffing", "nom": "Opérateurs présents/prévus", "unite": "%", "valeur": 100, "nominal": 100, "seuil_alerte_bas": 92, "seuil_critique_bas": 85, "type": "C", "prio": 2 }
+      ],
+      "variables_tor": [
+        { "id": "trim.estop_ok", "normal": true, "valeur": true, "gravite": "critical", "securite": true },
+        { "id": "trim.guard_closed", "normal": true, "valeur": true, "gravite": "critical", "securite": true },
+        { "id": "trim.running", "normal": true, "valeur": true, "gravite": "warning", "securite": false },
+        { "id": "trim.fault", "normal": false, "valeur": false, "gravite": "warning", "securite": false },
+        { "id": "trim.agv_obstacle", "normal": false, "valeur": false, "gravite": "warning", "securite": false, "modifiable": true }
+      ]
+    },
+    {
+      "id": "P5_MARIAGE",
+      "nom": "Mariage châssis-moteur",
+      "ordre": 5,
+      "position_xy": { "x": 155, "y": 40 },
+      "equipements": ["AGV porteurs", "Élévateur", "Visseuses"],
+      "capacity_vph": 60,
+      "throughput_vph": 60,
+      "availability_pct": 94,
+      "status": "normal",
+      "goulot": true,
+      "buffer_out": { "id": "BUF_5_6", "capacite_max_veh": 5, "niveau_initial_veh": 1 },
+      "upstream": ["P4_HABILLAGE"],
+      "downstream": ["P6_CONTROLE_QUALITE"],
+      "last_maintenance_h": 4,
+      "variables_analogiques": [
+        { "id": "marry.cycle_time", "nom": "Temps de cycle", "unite": "s", "valeur": 60, "nominal": 60, "seuil_alerte": 66, "seuil_critique": 75, "type": "K", "prio": 1 },
+        { "id": "marry.torque_dev", "nom": "Écart couple serrage", "unite": "%", "valeur": 1, "nominal": 1, "seuil_alerte": 5, "seuil_critique": 10, "type": "C", "prio": 1 },
+        { "id": "marry.align_dev", "nom": "Écart alignement", "unite": "mm", "valeur": 0.3, "nominal": 0.3, "seuil_alerte": 0.8, "seuil_critique": 1.2, "type": "C", "prio": 2 },
+        { "id": "marry.hydraulic", "nom": "Pression hydraulique élévateur", "unite": "bar", "valeur": 160, "nominal": 160, "seuil_alerte_bas": 145, "seuil_critique_bas": 130, "type": "C", "prio": 2 },
+        { "id": "marry.agv_battery", "nom": "Batterie AGV porteurs", "unite": "%", "valeur": 75, "nominal": 75, "seuil_alerte_bas": 30, "seuil_critique_bas": 15, "type": "C", "prio": 2 },
+        { "id": "marry.engine_stock", "nom": "Stock groupes motopropulseurs", "unite": "min", "valeur": 60, "nominal": 60, "seuil_alerte_bas": 25, "seuil_critique_bas": 10, "type": "C", "prio": 2 }
+      ],
+      "variables_tor": [
+        { "id": "marry.estop_ok", "normal": true, "valeur": true, "gravite": "critical", "securite": true },
+        { "id": "marry.guard_closed", "normal": true, "valeur": true, "gravite": "critical", "securite": true },
+        { "id": "marry.running", "normal": true, "valeur": true, "gravite": "warning", "securite": false },
+        { "id": "marry.fault", "normal": false, "valeur": false, "gravite": "warning", "securite": false },
+        { "id": "marry.body_in_position", "normal": true, "valeur": true, "gravite": "warning", "securite": false },
+        { "id": "marry.torque_ok", "normal": true, "valeur": true, "gravite": "warning", "securite": false }
+      ]
+    },
+    {
+      "id": "P6_CONTROLE_QUALITE",
+      "nom": "Contrôle qualité",
+      "ordre": 6,
+      "position_xy": { "x": 185, "y": 40 },
+      "equipements": ["Contrôle géométrie", "Banc à rouleaux", "Test étanchéité", "Retouches"],
+      "capacity_vph": 66,
+      "throughput_vph": 66,
+      "availability_pct": 99,
+      "status": "normal",
+      "buffer_out": null,
+      "upstream": ["P5_MARIAGE"],
+      "downstream": [],
+      "last_maintenance_h": 48,
+      "variables_analogiques": [
+        { "id": "qc.first_pass", "nom": "Conformité premier passage", "unite": "%", "valeur": 96, "nominal": 96, "seuil_alerte_bas": 92, "seuil_critique_bas": 88, "type": "K", "prio": 1 },
+        { "id": "qc.rework_queue", "nom": "File de retouches", "unite": "véh", "valeur": 4, "nominal": 4, "seuil_alerte": 10, "seuil_critique": 20, "type": "K", "prio": 1 },
+        { "id": "qc.inspection_level", "nom": "Niveau de contrôle", "unite": "enum", "valeur": "normal", "nominal": "normal", "seuil_critique": "renforcé", "type": "R", "prio": 1 },
+        { "id": "qc.leak_fail", "nom": "Échecs test étanchéité", "unite": "%", "valeur": 0.8, "nominal": 0.8, "seuil_alerte": 2, "seuil_critique": 4, "type": "C", "prio": 2 },
+        { "id": "qc.roller_fail", "nom": "Échecs banc à rouleaux", "unite": "%", "valeur": 0.5, "nominal": 0.5, "seuil_alerte": 1.5, "seuil_critique": 3, "type": "C", "prio": 2 },
+        { "id": "qc.geometry_dev", "nom": "Écart géométrique caisse", "unite": "mm", "valeur": 0.5, "nominal": 0.5, "seuil_alerte": 1.0, "seuil_critique": 1.5, "type": "C", "prio": 2 }
+      ],
+      "variables_tor": [
+        { "id": "qc.estop_ok", "normal": true, "valeur": true, "gravite": "critical", "securite": true },
+        { "id": "qc.guard_closed", "normal": true, "valeur": true, "gravite": "critical", "securite": true },
+        { "id": "qc.running", "normal": true, "valeur": true, "gravite": "warning", "securite": false },
+        { "id": "qc.fault", "normal": false, "valeur": false, "gravite": "warning", "securite": false },
+        { "id": "qc.leak_test_ok", "normal": true, "valeur": true, "gravite": "warning", "securite": false }
+      ]
+    }
+  ],
+
+  "actions_autorisees_agent": [
+    { "action": "Lire état et historique", "parametre": "poste, variable, durée", "validation": "automatique" },
+    { "action": "Simuler des options", "parametre": "actions, horizon", "validation": "automatique" },
+    { "action": "Corriger ventilation peinture", "parametre": "consigne 60-80%", "validation": "automatique" },
+    { "action": "Envoyer AGV de secours", "parametre": "poste habillage", "validation": "automatique si coût < 10000€" },
+    { "action": "Réduire vitesse poste", "parametre": "50-100%", "validation": "humaine au ferrage" },
+    { "action": "Arrêter un poste", "parametre": "poste, durée", "validation": "humaine" },
+    { "action": "Planifier intervention", "parametre": "technicien, créneau", "validation": "humaine" },
+    { "action": "Escalader", "parametre": "rôle suivant", "validation": "automatique après délai" }
+  ]
+}

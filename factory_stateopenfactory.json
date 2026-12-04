@@ -1,0 +1,79 @@
+{
+  "description": "État global en temps réel de l'usine — lu et écrit par tous les agents et le simulateur",
+  "version": "3.0",
+  "updated_at": "2026-12-04T06:00:00Z",
+
+  "simulation": {
+    "minute_simulee": 0,
+    "vitesse_x": 60,
+    "en_pause": false,
+    "minutes_avant_pause": 120,
+    "duree_pause_min": 20
+  },
+
+  "production": {
+    "cadence_sortie_vph": 60,
+    "vehicules_produits": 0,
+    "vehicules_perdus": 0,
+    "objectif_8h": 480,
+    "oee_pct": 100
+  },
+
+  "finances": {
+    "cout_arret_eur_par_min": 3000,
+    "cout_cumule_eur": 0,
+    "cout_intervention_eur": 0,
+    "gain_evite_eur": 0
+  },
+
+  "maintenance": {
+    "techniciens_disponibles": 3,
+    "delai_arrivee_min": 5,
+    "pieces_rechange": {
+      "electrode_soudure": 4,
+      "joint_circuit_eau": 2,
+      "filtre_peinture": 6,
+      "batterie_agv": 2
+    },
+    "historique_incidents": []
+  },
+
+  "astreinte": {
+    "role_garde": "chef_equipe",
+    "canal": "badge",
+    "delai_reponse_max_min": 5,
+    "delai_escalade_min": 10
+  },
+
+  "environnement": {
+    "temperature_exterieure_C": 22,
+    "humidite_exterieure_pct": 55,
+    "energie_kwh": 0,
+    "air_comprime_bar": 7.2,
+    "co2_kg": 0
+  },
+
+  "alertes_actives": [],
+
+  "pending_actions": [],
+
+  "postes_etat": {
+    "P1_EMBOUTISSAGE": { "status": "normal", "throughput_vph": 75, "availability_pct": 98 },
+    "P2_FERRAGE":      { "status": "normal", "throughput_vph": 66, "availability_pct": 97 },
+    "P3_PEINTURE":     { "status": "normal", "throughput_vph": 63, "availability_pct": 96 },
+    "P4_HABILLAGE":    { "status": "normal", "throughput_vph": 62, "availability_pct": 95 },
+    "P5_MARIAGE":      { "status": "normal", "throughput_vph": 60, "availability_pct": 94 },
+    "P6_CONTROLE_QUALITE": { "status": "normal", "throughput_vph": 66, "availability_pct": 99 }
+  },
+
+  "chat": [],
+
+  "agent_state": {
+    "etape_en_cours": "surveillance",
+    "hypotheses": [],
+    "confiance_pct": null,
+    "options_simulees": [],
+    "decision": null,
+    "historique_messages": []
+  }
+}
