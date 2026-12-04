@@ -44,6 +44,10 @@ export interface LiveStationState {
   loadPct?: number;
   machines?: LiveMachine[];
   interlock?: { kind: string; labels: string[] } | null;
+  capacityVph?: number; // capacité nominale du poste (jumeau)
+  availabilityPct?: number;
+  downReason?: string | null;
+  lastMaintenanceH?: number;
 }
 
 export interface LiveKpis {
@@ -133,6 +137,44 @@ export interface LiveTwinState {
   variables?: Record<string, LiveVariable>;
   forecasts?: { variable: string; station: string; level: string; eta_min: number; at_min: number; text: string }[];
   scenario?: { id: string | null; active: boolean; label?: string | null };
+  // Raisonnement de l'agent tel que stocké par le jumeau (POST /agent/trace, /agent/diagnosis).
+  agent?: LiveAgentState;
+  alarms?: LiveAlarm[];
+  pendingAction?: LivePendingAction | null;
+  context?: { escalationRole?: string | null; escalationLevel?: number; onCall?: { role?: string; channel?: string } | null };
+  kpisRaw?: { lostValueEur: number; cumulatedCostEur: number; deltaVeh: number; vehiclesLost: number; extraCostsEur: number; oeePct: number };
+}
+
+export interface LiveAgentState {
+  step: string | null;
+  diagnosis: { root_cause: string; confidence: number; evidence: string[]; at_min: number } | null;
+  recommendation: string | null;
+  trace: { min: number; step: string; text: string }[];
+}
+
+export interface LiveAlarm {
+  id: string;
+  key: string;
+  station: string | null;
+  severity: string;
+  title: string;
+  variables: string[];
+  status: string;
+  raisedAt: number;
+  resolvedAt: number | null;
+  ownerRole: string | null;
+  escalated: boolean;
+}
+
+export interface LivePendingAction {
+  id: string;
+  optionId: string | null;
+  label: string;
+  status: string;
+  createdAt: number;
+  rationale: string | null;
+  totalCostEur: number | null;
+  vehiclesLost: number | null;
 }
 
 const TWIN_URL = (process.env.NEXT_PUBLIC_TWIN_URL ?? "http://127.0.0.1:8080").replace(/\/$/, "");
@@ -315,6 +357,10 @@ function toState(raw: Raw): LiveTwinState {
       loadPct: st.load_pct,
       machines: st.machines,
       interlock: st.interlock ?? null,
+      capacityVph: st.capacity_vph,
+      availabilityPct: st.availability_pct,
+      downReason: st.down_reason ?? null,
+      lastMaintenanceH: st.last_maintenance_h,
     };
   }
 
@@ -361,6 +407,54 @@ function toState(raw: Raw): LiveTwinState {
     variables: vars,
     forecasts: raw.forecasts ?? [],
     scenario: raw.scenario,
+    agent: raw.agent
+      ? {
+          step: raw.agent.step ?? null,
+          diagnosis: raw.agent.diagnosis ?? null,
+          recommendation: raw.agent.recommendation ?? null,
+          trace: raw.agent.trace ?? [],
+        }
+      : undefined,
+    alarms: (raw.alarms ?? []).map((a: Raw) => ({
+      id: a.id,
+      key: a.key,
+      station: a.station ?? null,
+      severity: a.severity,
+      title: a.title,
+      variables: a.variables ?? [],
+      status: a.status,
+      raisedAt: a.raised_at_min,
+      resolvedAt: a.resolved_at_min ?? null,
+      ownerRole: a.owner_role ?? null,
+      escalated: !!a.escalated,
+    })),
+    pendingAction: raw.pending_action
+      ? {
+          id: raw.pending_action.id,
+          optionId: raw.pending_action.option_id ?? null,
+          label: raw.pending_action.label,
+          status: raw.pending_action.status,
+          createdAt: raw.pending_action.created_at_min,
+          rationale: raw.pending_action.rationale ?? null,
+          totalCostEur: raw.pending_action.simulation?.total_cost_eur ?? null,
+          vehiclesLost: raw.pending_action.simulation?.vehicles_lost ?? null,
+        }
+      : null,
+    context: raw.context
+      ? {
+          escalationRole: raw.context.escalation_role ?? null,
+          escalationLevel: raw.context.escalation_level ?? 0,
+          onCall: raw.context.on_call ?? null,
+        }
+      : undefined,
+    kpisRaw: {
+      lostValueEur: k.lost_value_eur ?? 0,
+      cumulatedCostEur: k.cumulated_cost_eur ?? 0,
+      deltaVeh: k.delta_veh ?? 0,
+      vehiclesLost: k.vehicles_lost ?? 0,
+      extraCostsEur: k.extra_costs_eur ?? 0,
+      oeePct: k.oee_pct ?? 0,
+    },
   };
 }
 
@@ -393,6 +487,27 @@ export async function fetchActions(): Promise<ActionCatalogue | null> {
       catalogue[o.id] = { label: o.label, risk: riskLevel(o.risk), cost: o.extra_cost_eur ?? 0, fixes: scenario };
     }
     return Object.keys(catalogue).length ? catalogue : null;
+  } catch {
+    return null;
+  }
+}
+
+// ------------------------------------------------------------------ historique d'une variable
+export interface HistoryPoint {
+  min: number;
+  value: number | string | boolean | null;
+}
+
+/** 60 dernières minutes simulées d'une variable (`GET /api/v1/history/{variable}`), null si indisponible. */
+export async function fetchHistory(variable: string, last = 60): Promise<{ unit: string | null; points: HistoryPoint[] } | null> {
+  try {
+    const res = await fetch(`${API}/history/${encodeURIComponent(variable)}?last=${last}`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!res.ok) return null;
+    const body = await res.json();
+    return { unit: body.unit ?? null, points: body.history ?? [] };
   } catch {
     return null;
   }

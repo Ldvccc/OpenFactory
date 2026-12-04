@@ -25,6 +25,22 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
   variables réelles groupées par machine dans la fiche poste (repère ISA, valeur, seuils).
 - Sans jumeau joignable, le mode démo d'origine reste disponible.
 
+## Palier 3 — usine 3D, fiches machines, supervision des agents
+
+- **Navigation** usine → poste → machine : clic sur un poste ou une machine (3D, étiquette ou bouton « Fiche → »
+  de la fiche poste), fil d'Ariane en haut à gauche, `Échap` remonte d'un niveau.
+- **Fiche machine** : variables du jumeau pour cet équipement (`stations[].machines`), historique 60 min
+  (`GET /api/v1/history/{variable}`), alarmes et pré-alertes, impact sur le poste.
+- **Origine des données** toujours indiquée : `Simulation` (jumeau), `FactoryNet` (enregistrement réel rejoué),
+  `KPI calculé`, `N/A`, `Démo` / `Illustratif` (mode démo uniquement).
+- **Centre de supervision** (colonne droite, repliable) : agents A · Marché, B · Santé machines, C · Superviseur,
+  et dispositif hardware (badges, voyant andon). Service ops des agents attendu sur `NEXT_PUBLIC_OPS_URL`
+  (défaut `http://127.0.0.1:8001`) ; s'il ne répond pas, ces données sont affichées N/A.
+- **Timeline des échanges** : journal du jumeau + événements du service ops, avec acteur et destinataire explicite.
+- Référence FactoryNet : `public/factorynet/` (provenance et licence dans son README).
+- Interfaces backend manquantes (identité des agents, état de connexion des badges…) : `docs/BACKEND_NEEDS.md`.
+- Qualité 3D adaptative : ombres coupées et résolution réduite si la machine peine (drei `PerformanceMonitor`).
+
 ## Getting Started
 
 First, run the development server:

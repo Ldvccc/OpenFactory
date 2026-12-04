@@ -36,8 +36,11 @@ export function useTwin() {
       setState(s);
 
       if (s.source === "live") {
-        const fresh = await fetchEvents(sinceRef.current);
-        if (!active || !fresh || fresh.length === 0) return;
+        const fetched = await fetchEvents(sinceRef.current);
+        if (!active || !fetched || fetched.length === 0) return;
+        // Heure de réception : sert à fusionner ce journal avec celui du service ops.
+        const receivedAt = Date.now();
+        const fresh = fetched.map((e) => ({ ...e, receivedAt }));
         sinceRef.current = fresh[fresh.length - 1].id;
         setEvents((prev) => {
           const resetIdx = fresh.findLastIndex((e) => e.type === "reset");
