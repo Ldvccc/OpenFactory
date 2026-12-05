@@ -9,13 +9,15 @@
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
-TWIN_URL="${TWIN_URL:-http://127.0.0.1:8000}"
+TWIN_URL="${TWIN_URL:-http://127.0.0.1:8080}"   # docker compose publishes the twin on 8080
 OPS_URL="${OPS_URL:-http://127.0.0.1:8001}"   # agents ops service (agents/ops/server.py)
 OC="$HOME/.openclaw"
 WS_ROOT="$OC/workspaces-openfactory"   # next to workspaces-roath and workspaces-perso
 ENV_FILE="$OC/.env"
 CURLRC="$OC/secrets/exa.curlrc"
-MODEL="anthropic/claude-sonnet-5-5"
+# Default model: Claude Sonnet 5.5 (needs Anthropic API credits). Override with OF_MODEL=provider/model.
+# List available ids: openclaw models list --all
+MODEL="${OF_MODEL:-anthropic/claude-sonnet-5-5}"
 CURL_BIN="$(command -v curl)"
 APPLY=0
 [[ "${1:-}" == "--apply" ]] && APPLY=1
@@ -26,25 +28,29 @@ trap 'rm -rf "$RENDER"' EXIT
 render() {  # replace {{PLACEHOLDERS}} in a template file, print to stdout
   sed -e "s#{{TWIN_URL}}#${TWIN_URL}#g" -e "s#{{OPS_URL}}#${OPS_URL}#g" \
       -e "s#{{EXA_CURLRC}}#${CURLRC}#g" -e "s#{{HOME}}#${HOME}#g" \
-      -e "s#{{WS_ROOT}}#${WS_ROOT}#g" -e "s#{{REPO}}#${REPO}#g" "$1"
+      -e "s#{{WS_ROOT}}#${WS_ROOT}#g" -e "s#{{REPO}}#${REPO}#g" -e "s#{{MODEL}}#${MODEL}#g" "$1"
 }
 
 AGENTS="of-chief of-market of-critic of-coach of-machines of-maintenance"
 skills_for() {
   case "$1" in
-    of-chief) echo "twin-api factory-ops" ;;
+    of-chief) echo "factory-ops" ;;   # twin via MCP + factory-twin; legacy twin-api (old starter, port 8000) dropped
     of-market) echo "market-data" ;;
-    of-critic) echo "twin-api" ;;
+    of-critic) echo "" ;;            # twin via MCP + factory-twin
     of-coach) echo "run-review" ;;
     of-machines) echo "etat-machines" ;;
     of-maintenance) echo "priorisation-maintenance" ;;
   esac
 }
 
-echo "== 1. Render workspaces (TWIN_URL=$TWIN_URL, OPS_URL=$OPS_URL)"
+echo "== 1. Render workspaces (MODEL=$MODEL, TWIN_URL=$TWIN_URL, OPS_URL=$OPS_URL)"
 for agent in $AGENTS; do
   mkdir -p "$RENDER/$agent/skills"
   render "$REPO/agents/workspaces/$agent/SOUL.md" > "$RENDER/$agent/SOUL.md"
+  render "$REPO/agents/workspaces/$agent/IDENTITY.md" > "$RENDER/$agent/IDENTITY.md"
+  # Shared team charter: replaces OpenClaw's generic AGENTS.md / USER.md templates (shorter, no contradictions).
+  render "$REPO/agents/workspaces/_shared/AGENTS.md" > "$RENDER/$agent/AGENTS.md"
+  render "$REPO/agents/workspaces/_shared/USER.md" > "$RENDER/$agent/USER.md"
   for skill in $(skills_for "$agent"); do
     mkdir -p "$RENDER/$agent/skills/$skill"
     render "$REPO/agents/skills/$skill/SKILL.md" > "$RENDER/$agent/skills/$skill/SKILL.md"
@@ -100,7 +106,7 @@ done
 echo "== 6. Copy SOUL.md and skills into workspaces"
 for agent in $AGENTS; do
   mkdir -p "$WS_ROOT/$agent/skills"
-  cp "$RENDER/$agent/SOUL.md" "$WS_ROOT/$agent/SOUL.md"
+  for f in SOUL.md IDENTITY.md AGENTS.md USER.md; do cp "$RENDER/$agent/$f" "$WS_ROOT/$agent/$f"; done
   for skill in $(skills_for "$agent"); do
     rm -rf "$WS_ROOT/$agent/skills/$skill"
     cp -R "$RENDER/$agent/skills/$skill" "$WS_ROOT/$agent/skills/$skill"
@@ -135,13 +141,22 @@ set_env() {  # set_env FILE KEY VALUE : replace or append, keep other lines
 TWIN_ENV="${TWIN_ENV:-$REPO/backend/.env}"
 if [[ -d "$(dirname "$TWIN_ENV")" ]]; then
   [[ -f "$TWIN_ENV" || ! -f "$(dirname "$TWIN_ENV")/.env.example" ]] || cp "$(dirname "$TWIN_ENV")/.env.example" "$TWIN_ENV"
-  set_env "$TWIN_ENV" OPENCLAW_HOOK_URL "http://127.0.0.1:18789/hooks/agent"
-  set_env "$TWIN_ENV" OPENCLAW_HOOK_TOKEN "$OF_HOOK_TOKEN"
-  set_env "$TWIN_ENV" OPENCLAW_AGENT_ID "of-chief"
+  # The twin (backend/twin/runner.py) reads TWIN_WAKE_URL / TWIN_WAKE_TOKEN / TWIN_WAKE_AGENT
+  # and calls OpenClaw POST /hooks/wake. The OPENCLAW_HOOK_* names were never read by the twin.
+  set_env "$TWIN_ENV" TWIN_WAKE_URL "${TWIN_WAKE_URL:-http://127.0.0.1:18789/hooks/wake}"
+  set_env "$TWIN_ENV" TWIN_WAKE_TOKEN "$OF_HOOK_TOKEN"
+  set_env "$TWIN_ENV" TWIN_WAKE_AGENT "of-chief"
   chmod 600 "$TWIN_ENV"
 else
   echo "   no twin folder at $(dirname "$TWIN_ENV"): give the twin OPENCLAW_HOOK_TOKEN from $ENV_FILE"
 fi
+# docker compose reads the repo-root .env: the containerised twin reaches the host gateway via host.docker.internal.
+COMPOSE_ENV="$REPO/.env"
+set_env "$COMPOSE_ENV" TWIN_WAKE_URL "${TWIN_WAKE_URL_DOCKER:-http://host.docker.internal:18789/hooks/wake}"
+set_env "$COMPOSE_ENV" TWIN_WAKE_TOKEN "$OF_HOOK_TOKEN"
+set_env "$COMPOSE_ENV" TWIN_WAKE_AGENT "of-chief"
+chmod 600 "$COMPOSE_ENV"
+echo "   $TWIN_ENV and $COMPOSE_ENV (TWIN_WAKE_* for the twin)"
 OPS_ENV="$REPO/agents/ops/.env"
 set_env "$OPS_ENV" TWIN_URL "$TWIN_URL"
 set_env "$OPS_ENV" OPENCLAW_HOOK_URL "http://127.0.0.1:18789/hooks/agent"

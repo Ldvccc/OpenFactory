@@ -61,13 +61,12 @@ La web app (en anglais) :
   variables par machine). L'historique se génère tout seul au premier démarrage du conteneur Docker du jumeau, ou à la main :
   `python -m twin archive-build` (quelques minutes) ;
 - **Console** : le jumeau numérique (commandes, variables, flux d'événements) où humains et agents travaillent
-  ensemble (décision en attente, activité des agents), onglets **Planning**
-  (production décrite en conversation) et **Workflows** (tests automatiques des agents) ;
+  ensemble (décision en attente, activité des agents) ;
 - **Agents** : ATLAS (directeur d'usine), MERCURY (achats, web Exa), TITAN (opérations machines), SENTINEL
   (risques), ORACLE (amélioration continue), MEDIC (maintenance : ordre des dépannages et consignes vers l'appli technicien, agent `of-maintenance` d'Antoine) ; à venir : VIGIL, PULSE, LOGOS, NEXUS, FORGE.
   Noms d'affichage : les identifiants OpenClaw (`of-chief`…) ne changent pas ;
 - **Alarms** : liste ISA-18.2, acquittement ;
-- **Compte** (menu en bas à gauche) : paramètres, documentation, API & MCP.
+- **Settings** (menu *Account* en bas à gauche) : préférences, état du jumeau, API & MCP, connexion d'un agent et **About & Legal** (présentation, guide, limites, crédits).
 
 Le site vitrine (port 3002) est en FR / EN / 中文 (icône planète), avec une page **`/docs`** et des compteurs lus en direct sur le jumeau.
 
