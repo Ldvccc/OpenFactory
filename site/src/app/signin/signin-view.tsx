@@ -43,7 +43,9 @@ export function SignInView({ appUrl }: { appUrl: string }) {
           ))}
         </ul>
         <p className="font-mono text-[0.68rem] text-muted">
-          {live?.live
+          {live === null
+            ? t({ fr: "Connexion au jumeau…", en: "Connecting to the twin…", zh: "正在连接孪生…" })
+            : live.live
             ? t({ fr: `Jumeau en direct · minute ${live.t ?? "–"}`, en: `Twin live · minute ${live.t ?? "–"}`, zh: `孪生实时运行 · 第 ${live.t ?? "–"} 分钟` })
             : t({ fr: "Jumeau non joignable depuis ce site pour l'instant.", en: "The twin is not reachable from this site right now.", zh: "目前无法从本站连接孪生。" })}
         </p>
