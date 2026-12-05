@@ -9,18 +9,25 @@ const subscribe = (cb: () => void) => {
 };
 const isDark = () => document.documentElement.classList.contains("dark");
 
-export default function ThemeToggle() {
-  const dark = useSyncExternalStore(subscribe, isDark, () => false);
-  const toggle = () => {
-    const next = !isDark();
-    document.documentElement.classList.toggle("dark", next);
+/** Switches between light and dark (also used by the search box). */
+export function toggleTheme() {
+  const next = !isDark();
+  document.documentElement.classList.toggle("dark", next);
+  try {
     localStorage.setItem("of.theme", next ? "dark" : "light");
-    window.dispatchEvent(new Event("of-theme"));
-  };
+  } catch {}
+  window.dispatchEvent(new Event("of-theme"));
+}
+
+/** Current theme, kept in sync with every toggle. */
+export const useDarkTheme = () => useSyncExternalStore(subscribe, isDark, () => false);
+
+export default function ThemeToggle() {
+  const dark = useDarkTheme();
   return (
     <button
       type="button"
-      onClick={toggle}
+      onClick={toggleTheme}
       aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
       title={dark ? "Light theme" : "Dark theme"}
       className="grid size-8 place-items-center border border-line bg-paper text-muted hover:text-ink"

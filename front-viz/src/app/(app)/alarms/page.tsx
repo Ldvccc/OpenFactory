@@ -5,6 +5,7 @@
 // to normal stays listed until it has been acknowledged.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { PixelIcon } from "@/components/shell/Pixel";
 import { Button, Card, Chip, EmptyState, PageHeader } from "@/components/ui";
 import { humanPost } from "@/lib/humanApi";
 import { ALARM_STATE_LABEL, minutes, SEVERITY_LABEL } from "@/lib/labels";
@@ -135,8 +136,14 @@ export default function AlarmsPage() {
         <Chip tone={counts?.critical_active ? "bad" : "neutral"}>{counts?.critical_active ?? 0} critical active</Chip>
         <Chip tone={counts?.active ? "warn" : "ok"}>{counts?.active ?? 0} active</Chip>
         <Chip tone={unacked ? "bad" : "neutral"}>{unacked} unacknowledged</Chip>
-        <Button onClick={toggleSound} title="Beep when a new critical alarm arrives">
-          {sound ? "🔔 Sound on" : "🔕 Sound off"}
+        <span className="mx-1 hidden h-6 w-px bg-line sm:block" aria-hidden />
+        <Button
+          onClick={toggleSound}
+          pressed={sound}
+          title={sound ? "Sound on: a beep announces each new critical alarm. Click to mute." : "Sound off: click to beep on each new critical alarm."}
+        >
+          <PixelIcon name={sound ? "bell" : "bellOff"} size={13} />
+          <span className="w-16.5 text-left">{sound ? "Sound on" : "Sound off"}</span>
         </Button>
         <Button tone="ink" disabled={!unacked || busy != null} onClick={() => ack(null)}>
           Acknowledge all
