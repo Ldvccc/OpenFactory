@@ -16,6 +16,7 @@
 
 import http from 'node:http';
 import { readFile, appendFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import crypto from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
@@ -29,12 +30,34 @@ function expandHome(p) {
   return p;
 }
 
+// Charge mobile-app/.env (à côté de ce fichier) sans dépendance npm : KEY=VALUE,
+// lignes vides et # ignorées, guillemets optionnels. N'écrase jamais une variable
+// déjà présente dans l'environnement (l'env réel reste prioritaire). Le jeton humain
+// du jumeau vit ici, jamais en dur ni affiché. Voir .env.example.
+function loadDotEnv() {
+  let txt;
+  try { txt = readFileSync(new URL('./.env', import.meta.url), 'utf8'); } catch { return; }
+  for (const line of txt.split('\n')) {
+    const m = line.match(/^\s*([A-Za-z_][\w.]*)\s*=\s*(.*?)\s*$/);
+    if (!m) continue;
+    let val = m[2];
+    if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+      val = val.slice(1, -1);
+    }
+    if (!(m[1] in process.env)) process.env[m[1]] = val;
+  }
+}
+loadDotEnv();
+
 const CONFIG = {
   OPS_URL: (process.env.OPS_URL || 'http://127.0.0.1:8001').replace(/\/+$/, ''),
   BADGE_ID: process.env.BADGE_ID || 'B-MAINT-1',
   PORT: parseInt(process.env.PORT || '3000', 10),
   HOST: process.env.HOST || '0.0.0.0',
   JOURNAL_FILE: expandHome(process.env.JOURNAL_FILE || path.join(process.cwd(), 'journal.jsonl')),
+  // Jumeau : réparation déclenchée par la validation humaine FAIT (jeton humain, jamais exposé au client).
+  TWIN_URL: (process.env.TWIN_URL || 'http://127.0.0.1:8080').replace(/\/+$/, ''),
+  TWIN_HUMAN_TOKEN: process.env.TWIN_HUMAN_TOKEN || '',
 };
 
 // Statuts côté UI → routes ops (POST /tasks/{id}/<route>).
@@ -165,11 +188,40 @@ function numId(id) {
   return Number.isNaN(n) ? 0 : n;
 }
 
+// Répare une panne sur le jumeau. FAIT est une validation humaine : c'est la webapp
+// (qui détient le PIN) qui porte le jeton humain, jamais le téléphone. Best-effort :
+// l'échec (jeton absent, panne déjà réparée, jumeau injoignable) ne doit pas annuler
+// le FAIT déjà enregistré dans ops. Retourne un petit statut pour le journal/les logs.
+async function twinRepair(faultId) {
+  if (!faultId) return { attempted: false, reason: 'no_fault_id' };
+  if (!CONFIG.TWIN_HUMAN_TOKEN) return { attempted: false, reason: 'no_token' };
+  try {
+    const r = await fetch(`${CONFIG.TWIN_URL}/api/v1/faults/${encodeURIComponent(faultId)}/repair`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${CONFIG.TWIN_HUMAN_TOKEN}` },
+      body: '{}',
+    });
+    return { attempted: true, ok: r.ok, status: r.status, fault_id: faultId };
+  } catch (e) {
+    return { attempted: true, ok: false, error: String((e && e.message) || e), fault_id: faultId };
+  }
+}
+
 // Change le statut d'une tâche via ops, puis trace l'action dans le journal local.
 async function postStatus({ taskId, statut, by, note, details }) {
   const route = STATUT_ROUTE[statut];
   if (!route) throw new Error('invalid_statut');
   const task = await opsPost(`/tasks/${taskId}/${route}`, { by, note, details });
+  // FAIT = la panne est réparée : déclenche la réparation sur le jumeau avec le fault_id
+  // porté par la tâche (rempli par of-chief). Hors FAIT ou sans fault_id : on ne fait rien.
+  let repair = null;
+  if (statut === 'fait') {
+    const faultId = task && task.details && task.details.fault_id;
+    repair = await twinRepair(faultId);
+    if (repair.attempted) {
+      console.log(`[twin] repair ${faultId}: ${repair.ok ? 'ok' : 'échec'}${repair.status ? ' (HTTP ' + repair.status + ')' : ''}${repair.error ? ' ' + repair.error : ''}`);
+    }
+  }
   const entry = {
     consigne_id: taskId,
     statut,
@@ -179,7 +231,7 @@ async function postStatus({ taskId, statut, by, note, details }) {
     technicien: by || CONFIG.BADGE_ID,
   };
   await appendFile(CONFIG.JOURNAL_FILE, JSON.stringify(entry) + '\n', 'utf8');
-  return { entry, task };
+  return { entry, task, repair };
 }
 
 // Choix du technicien : prendre une tâche en priorité = ack avec une raison (réveille of-chief).
