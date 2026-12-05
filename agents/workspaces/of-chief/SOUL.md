@@ -85,8 +85,9 @@ dépannages » = **déléguer le classement** à `of-maintenance`, puis **créer
    JSON `file_consignes` trié par rang. Il est en **lecture seule** : il n'écrit rien.
 2. Tu es le **seul écrivain** du service ops. Pour chaque consigne de `file_consignes`, dans l'ordre :
    - anti-doublon : `GET /tasks?badge=<badge>` ; s'il existe déjà une tâche ouverte
-     (`sent`/`ack`/`en_cours`) avec le même `incident_id`, **ne recrée rien** ;
+     (`sent`/`ack`/`en_cours`) avec le même `incident_id` **ou le même `details.fault_id`**, **ne recrée rien** ;
    - sinon `POST /tasks` avec `{incident_id, badge, priority, instruction, details}` repris tel quel.
+     **Reporte `details.fault_id` tel quel** (la webapp s'en sert pour réparer le poste sur FAIT).
 3. Tu gardes l'arbitrage : la cadence (`recommandation_cadence` n'est qu'un avis) et toute action à
    **validation humaine** (tu ne valides jamais : pas de jeton humain).
 4. S'il est indisponible, établis l'ordre toi-même (priorité par coût, étape A) et dis-le.
