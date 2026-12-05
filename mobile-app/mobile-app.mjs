@@ -390,32 +390,86 @@ const PAGE_HTML = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="color-scheme" content="dark">
-<title>Badge technicien</title>
+<meta name="color-scheme" content="light dark">
+<title>OpenFactory · Technicien</title>
+<!-- Thème appliqué avant le 1er paint (pas de flash), comme la web app front-viz. -->
+<script>try{if(localStorage.getItem("ofTheme")==="dark")document.documentElement.classList.add("dark");}catch(e){}</script>
 <style>
-  /* Palette alignée sur le site OpenFactory (globals.css, thème sombre) : bleu de marque,
-     fonds encre, lignes fines. Variables conservées pour le reste de la feuille. */
-  :root { --bg:#101114; --card:#15161a; --line:#26282e; --txt:#f2f2f4; --muted:#858a96;
-          --vert:#16a34a; --orange:#d97706; --rouge:#e8463a; --accent:#5b6cff;
-          --mono:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  /* ====================================================================
+     Style repris 1:1 de la web app front-viz (src/app/globals.css) :
+     thème CLAIR par défaut, bascule sombre via la classe .dark sur <html>
+     (comme front-viz). Esthétique industrielle : angles vifs (aucun arrondi),
+     bordures fines 1px, libellés « eyebrow » mono/majuscules, bleu de marque.
+     Les valeurs de couleur sont copiées telles quelles depuis globals.css.
+     ==================================================================== */
+  :root {
+    /* --- thème clair (défaut, @theme de globals.css) --- */
+    --canvas:#f6f7fb; --paper:#ffffff; --ink:#0c0c10; --ink-soft:#3a3d46; --muted:#6b7080;
+    --line:#e6e6ea; --acid:#1c1de6; --acid-deep:#1414b8; --on-acid:#ffffff; --ember:#e8590c;
+    /* palette de statut / criticité (lib/status.ts + andon) */
+    --ok:#16a34a; --warn:#ea8c00; --fault:#dc2626; --stopped:#94a3b8;
+    /* badges pastel + anneau (ui.tsx Chip : *-50 / *-700/800 / *-200) */
+    --ok-bg:#ecfdf5; --ok-fg:#065f46; --ok-ring:#a7f3d0;
+    --warn-bg:#fffbeb; --warn-fg:#92400e; --warn-ring:#fde68a;
+    --fault-bg:#fef2f2; --fault-fg:#b91c1c; --fault-ring:#fecaca;
+    --acid-bg:rgba(28,29,230,.10); --acid-ring:rgba(28,29,230,.30);
+    --field:#ffffff; --grid-line:rgb(28 29 230 / 0.06);
+    --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+    --sans:"Geist",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  }
+  html.dark {
+    /* --- thème sombre (bloc :root.dark de globals.css, valeurs copiées) --- */
+    --canvas:#0b0c0e; --paper:#111215; --ink:#eceae4; --ink-soft:#b7bac1; --muted:#7c8089;
+    --line:#23252b; --acid:#6d78ff; --acid-deep:#8d96ff; --on-acid:#ffffff; --ember:#ff6b3d;
+    --ok:#3fcf7a; --warn:#f0b44a; --fault:#ff6b5f; --stopped:#5d616a;
+    --ok-bg:#0f1f16; --ok-fg:#84e5a8; --ok-ring:#1c3d29;
+    --warn-bg:#231b0c; --warn-fg:#f5c46b; --warn-ring:#463312;
+    --fault-bg:#261111; --fault-fg:#ff9a92; --fault-ring:#4a1c1c;
+    --acid-bg:rgba(109,120,255,.14); --acid-ring:rgba(109,120,255,.35);
+    --field:#0b0c0e; --grid-line:rgb(255 255 255 / 0.045);
+  }
+
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { margin:0; background:var(--bg); color:var(--txt);
-    font-family:"Geist","Geist Sans",ui-sans-serif,system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; font-size:17px; }
-  body { padding:6px 10px 14px; max-width:620px; margin:0 auto; }
-  .topbar { display:flex; align-items:center; justify-content:space-between; margin:0 4px 6px; }
-  /* Libellé « eyebrow » du site : mono, majuscules espacées. */
-  .topbar h1 { font-size:.72rem; margin:0; font-weight:600; font-family:var(--mono);
-    text-transform:uppercase; letter-spacing:.16em; color:var(--muted); }
-  #pageInd { font-size:.9rem; font-weight:800; color:var(--muted); }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; }
+  html,body { margin:0; background:var(--canvas); color:var(--ink);
+    font-family:var(--sans); font-size:17px; -webkit-font-smoothing:antialiased; }
+  body { padding:0 10px 14px; max-width:620px; margin:0 auto; }
   .muted { color:var(--muted); font-size:.85rem; }
   .hidden { display:none !important; }
 
+  /* Libellé « eyebrow » du site : mono, 11px, MAJUSCULES espacées, muted. */
+  .eyebrow { font-family:var(--mono); font-size:11px; letter-spacing:.12em;
+    text-transform:uppercase; color:var(--muted); }
+
+  /* En-tête : marque OpenFactory (logo pixel + nom + badge beta), comme la
+     barre latérale de front-viz, et la ligne « Technicien · … ». */
+  .topbar { display:flex; align-items:center; justify-content:space-between; gap:10px;
+    height:56px; margin:0 -10px; padding:0 10px; border-bottom:1px solid var(--line);
+    background:var(--canvas); position:sticky; top:0; z-index:20; }
+  .brand { display:flex; align-items:center; gap:9px; min-width:0; }
+  .brand .logo { display:block; flex:none; }
+  .brand .name { font-size:16px; font-weight:600; letter-spacing:-.01em; color:var(--ink); }
+  .brand .beta { border:1px solid var(--line); color:var(--muted); font-family:var(--mono);
+    font-size:9px; text-transform:uppercase; letter-spacing:.14em; padding:2px 5px; }
+  .tb-right { display:flex; align-items:center; gap:10px; flex:none; }
+  #pageInd { font-family:var(--mono); font-size:12px; color:var(--muted); }
+  .theme-btn { display:grid; place-items:center; width:34px; height:34px; border:1px solid var(--line);
+    background:var(--paper); color:var(--muted); font-size:15px; cursor:pointer; }
+  .theme-btn:active { color:var(--ink); }
+  .theme-btn::before { content:"\\2600"; }          /* soleil (thème clair affiché) */
+  html.dark .theme-btn::before { content:"\\263E"; } /* lune (thème sombre affiché) */
+  .subbar { display:flex; align-items:center; gap:7px; padding:9px 2px 10px; }
+  .subbar .bid { font-family:var(--mono); font-size:12px; color:var(--ink); }
+  .subbar .sep { color:var(--line); }
+
+  /* Cartes : fond paper, bordure 1px, angles vifs, aucune ombre (ui.tsx Card). */
+  .card { background:var(--paper); border:1px solid var(--line); padding:14px; margin-bottom:12px; }
+
   /* Bandeaux */
-  .banner { border-radius:12px; padding:11px; font-weight:800; font-size:1.05rem; text-align:center;
-    margin-bottom:8px; cursor:pointer; }
-  #soundBanner { background:#123; border:2px solid var(--accent); color:#cfe3ff; }
-  #newBanner { background:#3a1414; border:2px solid var(--rouge); color:#ffd3cd; animation:pulse 1s ease-in-out infinite; }
+  .banner { padding:11px; font-weight:600; font-size:1.02rem; text-align:center;
+    margin-bottom:10px; cursor:pointer; border:1px solid var(--line); }
+  #soundBanner { background:var(--acid-bg); border-color:var(--acid-ring); color:var(--acid); }
+  #newBanner { background:var(--fault-bg); border-color:var(--fault); color:var(--fault-fg);
+    animation:pulse 1s ease-in-out infinite; }
   @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.55;} }
 
   /* Carrousel (part 2) : une carte par écran, snap, petit débord de la suivante */
@@ -424,128 +478,167 @@ const PAGE_HTML = `<!doctype html>
     -webkit-overflow-scrolling:touch; scrollbar-width:none; }
   .carousel::-webkit-scrollbar { display:none; }
   .slide { flex:0 0 86%; scroll-snap-align:center; }
-  .dots { display:flex; justify-content:center; gap:7px; margin:0 0 10px; min-height:9px; }
-  .dot-nav { width:8px; height:8px; border-radius:50%; background:#3a414d; border:none; padding:0; cursor:pointer; }
-  .dot-nav.on { background:var(--accent); width:20px; border-radius:5px; }
+  /* Puces de pagination = petits carrés (esthétique pixel de front-viz). */
+  .dots { display:flex; justify-content:center; gap:6px; margin:0 0 12px; min-height:8px; }
+  .dot-nav { width:7px; height:7px; background:var(--line); border:none; padding:0; cursor:pointer; }
+  .dot-nav.on { background:var(--acid); width:18px; }
 
-  /* Carte consigne : fond neutre + liseré vertical coloré selon criticité */
-  .crit { position:relative; background:var(--card); border:1px solid var(--line); border-radius:14px;
+  /* Carte consigne : fond paper + liseré vertical coloré selon criticité */
+  .crit { position:relative; background:var(--paper); border:1px solid var(--line);
     padding:12px 14px 10px 18px; overflow:hidden; }
-  .crit::before { content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--muted); }
-  .crit.bloquante_immediate::before { background:var(--rouge); }
-  .crit.court_terme::before { background:var(--orange); }
-  .crit.non_bloquante::before { background:var(--vert); }
-  /* ligne 1 : puce + machine (gros) + id (petit) */
+  .crit::before { content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--stopped); }
+  .crit.bloquante_immediate::before { background:var(--fault); }
+  .crit.court_terme::before { background:var(--warn); }
+  .crit.non_bloquante::before { background:var(--ok); }
+  /* ligne 1 : puce (carré) + machine (gros) + id (petit mono) */
   .crit .r1 { display:flex; align-items:center; gap:9px; }
-  .cdot { width:12px; height:12px; border-radius:50%; background:var(--muted); flex:none; }
-  .cdot.bloquante_immediate { background:var(--rouge); }
-  .cdot.court_terme { background:var(--orange); }
-  .cdot.non_bloquante { background:var(--vert); }
-  .crit .machine { font-size:19px; font-weight:800; line-height:1.15; overflow:hidden;
-    text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; }
-  .crit .ref { font-size:11px; color:var(--muted); flex:none; }
+  .cdot { width:11px; height:11px; background:var(--stopped); flex:none; }
+  .cdot.bloquante_immediate { background:var(--fault); }
+  .cdot.court_terme { background:var(--warn); }
+  .cdot.non_bloquante { background:var(--ok); }
+  .crit .machine { font-size:19px; font-weight:600; letter-spacing:-.01em; line-height:1.15;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; }
+  .crit .ref { font-family:var(--mono); font-size:11px; color:var(--muted); flex:none; }
   /* ligne 2 : problème, 2 lignes max */
-  .crit .prob { font-size:15px; line-height:1.3; margin:7px 0 8px; }
+  .crit .prob { font-size:15px; line-height:1.35; color:var(--ink); margin:8px 0 9px; }
   /* ligne 3 : deux pastilles côte à côte, pas de retour à la ligne interne */
   .crit .pastilles { display:flex; gap:8px; }
-  .past { display:inline-flex; align-items:center; white-space:nowrap; font-size:14px; font-weight:800;
-    padding:5px 11px; border-radius:999px; background:#20262f; color:#dbe4ef; }
-  .crit .cause { font-size:13.5px; line-height:1.3; margin:9px 0 2px; }
-  .crit .cause b { color:var(--muted); font-weight:700; }
-  .crit .act { font-size:13.5px; line-height:1.3; margin:5px 0 0; }
-  .crit .act b { color:var(--muted); font-weight:700; }
+  .past { display:inline-flex; align-items:center; white-space:nowrap; font-family:var(--mono);
+    font-size:12.5px; font-weight:500; padding:4px 10px; background:var(--paper);
+    color:var(--ink-soft); border:1px solid var(--line); }
+  .crit .cause { font-size:13.5px; line-height:1.35; color:var(--ink-soft); margin:10px 0 2px; }
+  .crit .cause b { color:var(--muted); font-weight:600; }
+  .crit .act { font-size:13.5px; line-height:1.35; color:var(--ink-soft); margin:5px 0 0; }
+  .crit .act b { color:var(--muted); font-weight:600; }
   /* « Pourquoi ce rang ? » repliable, fermé par défaut */
-  .crit .why { margin:8px 0 0; }
-  .crit .why summary { font-size:12px; color:var(--muted); cursor:pointer; list-style:none; padding:2px 0; }
+  .crit .why { margin:9px 0 0; }
+  .crit .why summary { font-family:var(--mono); font-size:11px; letter-spacing:.04em;
+    color:var(--muted); cursor:pointer; list-style:none; padding:2px 0; }
   .crit .why summary::-webkit-details-marker { display:none; }
   .crit .why summary::before { content:"▸ "; }
   .crit .why[open] summary::before { content:"▾ "; }
-  .crit .why .wtxt { font-size:12.5px; line-height:1.3; color:#c7d0dc; margin-top:4px; }
-  .crit .why .wtxt .lab { display:block; color:var(--muted); font-size:11px; text-transform:uppercase;
-    letter-spacing:.4px; margin-top:6px; }
+  .crit .why .wtxt { font-size:12.5px; line-height:1.4; color:var(--ink-soft); margin-top:4px; }
+  .crit .why .wtxt .lab { display:block; font-family:var(--mono); color:var(--muted); font-size:10px;
+    text-transform:uppercase; letter-spacing:.12em; margin-top:7px; }
   /* bas de carte : statut + réécouter, discret, sur une ligne */
-  .crit .foot { display:flex; align-items:center; gap:8px; margin-top:9px; }
-  .crit .foot .replay { margin-left:auto; border:1px solid var(--line); background:#1b2230; color:var(--txt);
-    border-radius:999px; padding:5px 11px; font-weight:700; font-size:12px; cursor:pointer; white-space:nowrap; }
+  .crit .foot { display:flex; align-items:center; gap:8px; margin-top:10px; }
+  .crit .foot .replay { margin-left:auto; border:1px solid var(--line); background:var(--paper);
+    color:var(--ink); padding:5px 11px; font-weight:500; font-size:12px; cursor:pointer; white-space:nowrap; }
+  .crit .foot .replay:active { border-color:var(--ink); }
   /* troncature : … par défaut, texte entier au toucher */
   .clamp { display:-webkit-box; -webkit-box-orient:vertical; overflow:hidden; cursor:pointer; }
   .clamp.l1 { -webkit-line-clamp:1; }
   .clamp.l2 { -webkit-line-clamp:2; }
   .clamp.open { -webkit-line-clamp:unset; display:block; overflow:visible; }
 
-  .pill { font-size:11px; font-weight:800; letter-spacing:.4px; padding:2px 9px; border-radius:999px;
-    text-transform:uppercase; background:#2a2f37; color:var(--muted); }
-  .pill.bloquante_immediate { background:#3a1414; color:#ff7b70; }
-  .pill.court_terme { background:#2f2206; color:#ffb24d; }
-  .pill.non_bloquante { background:#0e2a1c; color:#5fe0a0; }
-  .pill.atraiter { background:#2a2f37; color:#c7d0dc; }
-  .pill.j-fait { background:#0e2a1c; color:#7ee2a8; }
-  .pill.j-en_cours { background:#2f2206; color:#ffce80; }
-  .pill.j-pas_fait { background:#3a1414; color:#ff9a8f; }
+  /* Badges : ton pastel + anneau 1px, mono, MAJUSCULES (ui.tsx Chip). */
+  .pill { display:inline-flex; align-items:center; font-family:var(--mono); font-size:11px;
+    font-weight:500; letter-spacing:.04em; padding:2px 8px; text-transform:uppercase;
+    background:var(--paper); color:var(--ink-soft); box-shadow:inset 0 0 0 1px var(--line); }
+  .pill.bloquante_immediate,
+  .pill.j-pas_fait { background:var(--fault-bg); color:var(--fault-fg); box-shadow:inset 0 0 0 1px var(--fault-ring); }
+  .pill.court_terme,
+  .pill.j-en_cours { background:var(--warn-bg); color:var(--warn-fg); box-shadow:inset 0 0 0 1px var(--warn-ring); }
+  .pill.non_bloquante,
+  .pill.j-fait { background:var(--ok-bg); color:var(--ok-fg); box-shadow:inset 0 0 0 1px var(--ok-ring); }
+  .pill.atraiter { background:var(--acid-bg); color:var(--acid); box-shadow:inset 0 0 0 1px var(--acid-ring); }
 
-  /* 3 gros boutons sur une rangée */
+  /* 3 gros boutons (FAIT / EN COURS / PAS FAIT) : pleins, angles vifs, assez
+     grands pour le pouce. Mêmes codes couleur que la palette de statut. */
   .btns { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
-  button.big { border:none; border-radius:14px; color:#fff; font-size:1.05rem; font-weight:800;
-    padding:15px 4px; width:100%; cursor:pointer; line-height:1.1; }
-  button.big .ic { display:block; font-size:1.4rem; margin-bottom:3px; }
-  button.big:active { filter:brightness(1.25); transform:scale(.98); }
+  button.big { border:1px solid transparent; color:var(--on-acid); font-size:.98rem; font-weight:600;
+    letter-spacing:.01em; padding:16px 4px; width:100%; cursor:pointer; line-height:1.1;
+    transition:filter .12s, transform .06s; }
+  button.big .ic { display:block; font-size:1.35rem; margin-bottom:4px; }
+  button.big:active { filter:brightness(1.08); transform:scale(.98); }
   button.big[disabled] { opacity:.34; filter:grayscale(.6); cursor:not-allowed; }
   button.big[disabled]:active { transform:none; }
-  .b-fait { background:var(--vert); } .b-encours { background:var(--orange); } .b-pasfait { background:var(--rouge); }
-  .faitnote { font-size:12px; color:var(--muted); margin-top:6px; text-align:center; min-height:14px; }
+  .b-fait { background:var(--ok); } .b-encours { background:var(--warn); } .b-pasfait { background:var(--fault); }
+  .faitnote { font-family:var(--mono); font-size:11px; color:var(--muted); margin-top:7px;
+    text-align:center; min-height:14px; }
 
   /* Panneaux cause / choix */
-  .panel { margin-top:10px; padding:12px; border:1px solid var(--line); border-radius:12px; background:#10151d; }
-  .panel .q { font-size:13px; color:var(--muted); }
-  .cause-main { font-size:17px; font-weight:800; line-height:1.25; margin:3px 0; }
-  .cause-sub { font-size:12.5px; color:var(--muted); line-height:1.3; margin-bottom:4px; }
+  .panel { margin-top:10px; padding:12px; border:1px solid var(--line); background:var(--canvas); }
+  .panel .q { font-family:var(--mono); font-size:11px; text-transform:uppercase; letter-spacing:.1em;
+    color:var(--muted); }
+  .cause-main { font-size:17px; font-weight:600; line-height:1.25; color:var(--ink); margin:4px 0; }
+  .cause-sub { font-size:12.5px; color:var(--muted); line-height:1.35; margin-bottom:4px; }
   .cause-btns { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
-  .cbtn { border:1px solid var(--line); background:#1b2230; color:var(--txt); border-radius:12px;
-    padding:13px 4px; font-size:1.02rem; font-weight:800; cursor:pointer; }
-  .cbtn.ok { background:var(--vert); border-color:var(--vert); color:#fff; }
+  .cbtn { border:1px solid var(--line); background:var(--paper); color:var(--ink);
+    padding:13px 4px; font-size:1rem; font-weight:600; cursor:pointer; }
+  .cbtn.ok { background:var(--acid); border-color:var(--acid); color:var(--on-acid); }
   .cbtn:active { transform:scale(.98); }
   .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
-  .chip { border:1px solid var(--line); background:#1b2230; color:var(--txt); border-radius:999px;
-    padding:9px 14px; font-size:.95rem; font-weight:700; cursor:pointer; }
-  .chip.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .chip { border:1px solid var(--line); background:var(--paper); color:var(--ink);
+    padding:9px 14px; font-size:.95rem; font-weight:500; cursor:pointer; }
+  .chip.on { background:var(--acid); border-color:var(--acid); color:var(--on-acid); }
   #choixInput, #causeInput { margin-top:10px; }
 
-  textarea, input[type=text], input[type=tel] { width:100%; background:#0b0f14; color:var(--txt);
-    border:1px solid var(--line); border-radius:10px; padding:11px; font-size:1.02rem; }
+  textarea, input[type=text], input[type=tel] { width:100%; background:var(--field); color:var(--ink);
+    border:1px solid var(--line); padding:11px; font-size:1.02rem; font-family:inherit; }
+  textarea:focus, input[type=text]:focus, input[type=tel]:focus { outline:none; border-color:var(--ink); }
   textarea { min-height:46px; resize:vertical; margin-top:10px; }
-  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#21262d;
-    border:1px solid var(--line); color:var(--txt); padding:14px 20px; border-radius:12px; font-weight:700;
-    opacity:0; transition:opacity .25s; pointer-events:none; z-index:50; max-width:90%; text-align:center; }
-  .toast.show { opacity:1; } .toast.ok { border-color:var(--vert); } .toast.err { border-color:var(--rouge); }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--paper);
+    border:1px solid var(--line); color:var(--ink); padding:14px 20px; font-weight:600;
+    opacity:0; transition:opacity .25s; pointer-events:none; z-index:50; max-width:90%; text-align:center;
+    box-shadow:0 8px 24px rgb(0 0 0 / .18); }
+  .toast.show { opacity:1; } .toast.ok { border-color:var(--ok); } .toast.err { border-color:var(--fault); }
 
   /* Replis bas de page */
-  details.foldout { border:1px solid var(--line); border-radius:12px; background:var(--card); margin-bottom:10px; }
-  details.foldout > summary { list-style:none; cursor:pointer; padding:12px 14px; font-weight:700; font-size:.95rem; }
+  details.foldout { border:1px solid var(--line); background:var(--paper); margin-bottom:10px; }
+  details.foldout > summary { list-style:none; cursor:pointer; padding:12px 14px; font-weight:500; font-size:.95rem; color:var(--ink); }
   details.foldout > summary::-webkit-details-marker { display:none; }
   details.foldout > summary::before { content:"▸ "; color:var(--muted); }
   details.foldout[open] > summary::before { content:"▾ "; }
   .foldbody { padding:0 14px 12px; }
   .journal { padding:0; margin:0; }
-  .journal li { list-style:none; padding:7px 0; border-bottom:1px solid var(--line); font-size:.88rem; }
-  .j-fait { color:#7ee2a8; } .j-en_cours { color:#ffce80; } .j-pas_fait { color:#ff9a8f; }
-  .j-emise { color:#9ec5ff; } .j-choix { color:#c6a8ff; }
-  a.csv { display:inline-block; margin-top:10px; color:var(--accent); font-weight:700; text-decoration:none; }
+  .journal li { list-style:none; padding:7px 0; border-bottom:1px solid var(--line); font-size:.88rem; color:var(--ink-soft); }
+  .journal li:last-child { border-bottom:none; }
+  .j-fait { color:var(--ok); font-weight:600; } .j-en_cours { color:var(--warn); font-weight:600; }
+  .j-pas_fait { color:var(--fault); font-weight:600; }
+  .j-emise { color:var(--acid); font-weight:600; } .j-choix { color:var(--acid-deep); font-weight:600; }
+  a.csv { display:inline-block; margin-top:10px; color:var(--acid); font-weight:600; text-decoration:none; }
   .soundtest { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px; font-size:12px; color:var(--muted); }
-  .soundtest button { border:1px solid var(--line); background:#1b2230; color:var(--txt);
-    border-radius:8px; padding:7px 11px; font-size:12px; font-weight:700; cursor:pointer; }
-  #soundToggle { border:1px solid var(--line); background:#1b2230; color:var(--txt);
-    border-radius:999px; padding:9px 16px; font-weight:800; font-size:.95rem; cursor:pointer; }
+  .soundtest button { border:1px solid var(--line); background:var(--paper); color:var(--ink);
+    padding:7px 11px; font-size:12px; font-weight:500; cursor:pointer; }
+  #soundToggle { border:1px solid var(--line); background:var(--paper); color:var(--ink);
+    padding:9px 16px; font-weight:600; font-size:.95rem; cursor:pointer; }
   #soundToggle.off { opacity:.55; }
   .setrow { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
 
   .pin-wrap { display:flex; gap:8px; margin-top:10px; }
-  .pin-wrap button { background:var(--accent); color:#fff; border:none; border-radius:10px; padding:0 18px; font-weight:700; font-size:1.05rem; }
+  .pin-wrap button { background:var(--acid); color:var(--on-acid); border:none; padding:0 18px; font-weight:600; font-size:1.05rem; cursor:pointer; }
 </style>
 </head>
 <body>
-<div class="topbar">
-  <h1>🏭 Badge technicien</h1>
-  <span id="pageInd"></span>
+<header class="topbar">
+  <div class="brand">
+    <!-- Logo pixel OpenFactory (MARK de src/components/shell/Pixel.tsx), en bleu de marque. -->
+    <svg class="logo" width="27" height="18" viewBox="0 0 12 8" shape-rendering="crispEdges" aria-hidden="true">
+      <g fill="var(--acid)">
+        <rect x="6" y="0" width="6" height="1"></rect>
+        <rect x="5" y="1" width="7" height="1"></rect>
+        <rect x="0" y="2" width="1" height="1"></rect><rect x="3" y="2" width="3" height="1"></rect>
+        <rect x="3" y="3" width="3" height="1"></rect>
+        <rect x="1" y="4" width="1" height="1"></rect><rect x="3" y="4" width="3" height="1"></rect>
+        <rect x="3" y="5" width="3" height="1"></rect>
+        <rect x="5" y="6" width="7" height="1"></rect>
+        <rect x="6" y="7" width="6" height="1"></rect>
+      </g>
+    </svg>
+    <span class="name">OpenFactory</span>
+    <span class="beta">beta</span>
+  </div>
+  <div class="tb-right">
+    <span id="pageInd"></span>
+    <button class="theme-btn" type="button" aria-label="Basculer le thème clair/sombre"
+      onclick="var d=document.documentElement.classList.toggle('dark');try{localStorage.setItem('ofTheme',d?'dark':'light')}catch(e){}"></button>
+  </div>
+</header>
+<div class="subbar">
+  <span class="eyebrow">Technicien</span>
+  <span class="sep">·</span>
+  <span class="bid">${CONFIG.BADGE_ID}</span>
 </div>
 
 <div id="pinCard" class="card hidden">
@@ -554,7 +647,7 @@ const PAGE_HTML = `<!doctype html>
     <input id="pinInput" type="tel" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="off">
     <button id="pinBtn">OK</button>
   </div>
-  <div id="pinErr" class="muted" style="color:#ff9a8f;margin-top:8px;"></div>
+  <div id="pinErr" class="muted" style="color:var(--fault);margin-top:8px;"></div>
 </div>
 
 <div id="app" class="hidden">
