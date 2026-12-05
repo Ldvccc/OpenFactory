@@ -1,6 +1,6 @@
 ---
 name: priorisation-maintenance
-description: "Priorise les dépannages de la ligne automobile OpenFactory : classe les alarmes par urgence et impact, choisit maintenant ou plus tard, affecte un technicien, propose la cause probable et émet la file de consignes aux badges via le service ops."
+description: "Priorise les dépannages de la ligne automobile OpenFactory : classe les alarmes par urgence et impact, choisit maintenant ou plus tard, affecte un technicien, propose la cause probable et rend la file de consignes à of-chief (lecture seule, aucune écriture dans le service ops)."
 metadata: {
   "openclaw": {
     "requires": { "bins": ["curl"] },
@@ -12,9 +12,10 @@ metadata: {
 # Skill priorisation-maintenance
 
 Tu es l'agent `of-maintenance`. L'agent `of-machines` dit **ce qui ne va pas** ; toi tu décides
-**dans quel ordre on répare, qui y va et quand**, et tu **émets la file de consignes** aux badges.
-C'est `of-chief` qui te lance et qui tranche la cadence et la validation humaine. Le technicien
-valide l'intervention sur son téléphone (webapp `mobile-app/`).
+**dans quel ordre on répare, qui y va et quand**, et tu **rends la file de consignes** à `of-chief`.
+Tu es en **lecture seule** : tu n'émets jamais de consigne aux badges toi-même (pas de `POST /tasks`).
+C'est `of-chief` qui te lance, qui crée les tâches (seul écrivain) et qui tranche la cadence et la
+validation humaine. Le technicien valide l'intervention sur son téléphone (webapp `mobile-app/`).
 
 Le jumeau numérique est la **seule source de vérité** : tu lis l'état via les outils MCP `twin__*`,
 jamais les fichiers `data/` (ce sont des fixtures statiques).
