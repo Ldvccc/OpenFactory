@@ -45,14 +45,17 @@ TWIN_API = f"{TWIN_URL}/api/v1"
 TWIN_AGENT_KEY = os.getenv("TWIN_AGENT_KEY", "")
 # Browsers may call this service only from these origins (agents and the mobile app call it server-side,
 # without an Origin header). Any localhost port is allowed; add others comma-separated.
-ALLOWED_ORIGINS = [o.strip() for o in os.getenv("OPS_ALLOWED_ORIGINS", "").split(",") if o.strip()]
+ALLOWED_ORIGINS = [
+    o.strip() for o in os.getenv("OPS_ALLOWED_ORIGINS", "").split(",") if o.strip()
+]
 LOCAL_ORIGIN = r"https?://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?"
 HOOK_URL = os.getenv("OPENCLAW_HOOK_URL", "")
 HOOK_TOKEN = os.getenv("OPENCLAW_HOOK_TOKEN", "")
 HOOK_AGENT = os.getenv("OPENCLAW_AGENT_ID", "of-chief")
-# Temporary shim: wake the chief when a human approves in the twin (the twin should do it natively).
-BRIDGE_APPROVALS = os.getenv("BRIDGE_APPROVALS", "1") == "1"
-# Mirror task events into the twin journal so they show on the twin screen.
+# Wake the chief when a human approves (action_approved). Off by default: the twin already wakes
+# ATLAS itself on every notify event (TWIN_WAKE_*), turning this on would wake it twice.
+BRIDGE_APPROVALS = os.getenv("BRIDGE_APPROVALS", "0") == "1"
+# Mirror task events into the twin's agent trace so they show on the twin screen (needs TWIN_AGENT_KEY).
 MIRROR_TO_TWIN = os.getenv("MIRROR_TO_TWIN", "1") == "1"
 
 BADGES: list[dict] = json.loads((HERE / "badges.json").read_text())
@@ -240,7 +243,9 @@ async def twin_events(client: httpx.AsyncClient, since: int) -> dict:
     """GET /api/v1/events from `since`, following pages. Raises if the twin answers with an error."""
     out: list[dict] = []
     while True:
-        r = await client.get(f"{TWIN_API}/events", params={"since": since, "limit": 500})
+        r = await client.get(
+            f"{TWIN_API}/events", params={"since": since, "limit": 500}
+        )
         r.raise_for_status()
         page = r.json()
         out += page["events"]
@@ -304,8 +309,10 @@ async def same_site_writes(request: Request, call_next):
     """CORS does not stop a 'simple' cross-site POST (e.g. /reset?all=true from any web page the operator
     opens). Writes are accepted without an Origin (agents, curl, the mobile app server) or from an allowed one."""
     origin = request.headers.get("origin")
-    if request.method == "POST" and origin and not (
-        origin in ALLOWED_ORIGINS or re.fullmatch(LOCAL_ORIGIN, origin)
+    if (
+        request.method == "POST"
+        and origin
+        and not (origin in ALLOWED_ORIGINS or re.fullmatch(LOCAL_ORIGIN, origin))
     ):
         return JSONResponse({"detail": "Origin not allowed."}, status_code=403)
     return await call_next(request)
@@ -512,54 +519,27 @@ def read_memory(limit: int = 10, kind: str | None = None):
     return list(reversed(found))
 
 
-def rubric_events(events: list[dict], state: dict) -> list[dict]:
-    """Translate the twin's journal into the events the rubric scores.
-
-    incident          = a fault or a scenario injected in the twin (id: fault_id or scenario id)
-    agent_log         = an agent trace or diagnosis line
-    decision_proposed = an action the chief proposed (option chosen + rationale)
-    simulation        = the options the twin compared when that action was proposed
-    """
-    actions = {a["id"]: a for a in state.get("actions", [])}
-    compared = (state.get("agent") or {}).get("options") or []
-    latest = max(actions, default=None)  # the twin keeps only the comparison of the latest proposal
-    out: list[dict] = []
-    incident = None
-    for ev in events:
-        t, seq = ev["type"], ev["seq"]
-        if t in ("fault_injected", "scenario_injected"):
-            incident = ev.get("fault_id") or ev.get("scenario")
-            out.append({"id": seq, "type": "incident", "incident": incident})
-        elif t in ("agent_trace", "agent_diagnosis"):
-            out.append({"id": seq, "type": "agent_log", "agent": "of-chief", "text": ev.get("text", "")})
-        elif t in ("approval_requested", "action_recorded") and ev.get("action_id") in actions:
-            rec = actions[ev["action_id"]]
-            if rec["id"] == latest:
-                for i, o in enumerate(compared):
-                    out.append({
-                        "id": seq - 1 + i / 100, "type": "simulation", "incident": incident, "action": o.get("id"),
-                        "cost_added": o.get("total_cost_eur") or 0, "cars_ok_gained": o.get("delta_veh") or 0,
-                    })
-            out.append({"id": seq, "type": "decision_proposed", "chosen": rec["option_id"],
-                        "rationale": rec.get("rationale") or ""})
-    return out
-
-
 @app.get("/eval")
 async def evaluate(incident_id: str | None = None, save: bool = False):
     """Score how the agents handled one incident (agents/ops/rubric.py). Default: the latest incident."""
     try:
         async with httpx.AsyncClient(timeout=10) as client:
             page = await twin_events(client, 0)
-            state_r = await client.get(f"{TWIN_API}/state", params={"view": "full"})
-            state_r.raise_for_status()
     except Exception as e:
         raise HTTPException(502, f"jumeau injoignable : {e}") from e
-    events = rubric_events(page["events"], state_r.json()["state"])
-    if not incident_id:
-        incident_id = next((e["incident"] for e in reversed(events) if e["type"] == "incident"), None)
+    events = page["events"]  # twin v1 journal, scored natively by rubric.py
+    if not incident_id:  # default: the latest alarm of this run
+        incident_id = next(
+            (e["alarm_id"] for e in reversed(events) if e["type"] == "alarm_raised"),
+            None,
+        )
         if not incident_id:
-            return {"incident_id": None, "score": 0, "checks": {}, "violations": ["Aucun incident dans ce run du jumeau."]}
+            return {
+                "incident_id": None,
+                "score": 0,
+                "checks": {},
+                "violations": ["Aucun incident dans ce run du jumeau."],
+            }
     tasks = rows("SELECT incident_id FROM tasks")
     prices = rows(
         "SELECT value FROM market_prices WHERE value IS NOT NULL AND source_url != ''"
