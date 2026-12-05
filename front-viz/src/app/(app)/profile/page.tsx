@@ -6,7 +6,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Card, Chip, PageHeader } from "@/components/ui";
-import { API, PROFILE_KEY, readProfile, type Profile } from "@/lib/twinClient";
+import { API, PROFILE_KEY, readProfile, signOut, type Profile } from "@/lib/twinClient";
 
 type AuditEvent = { seq: number; min: number; type: string; text: string; actor?: string };
 
@@ -104,6 +104,13 @@ export default function ProfilePage() {
             </ul>
           )}
         </Card>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border border-line bg-paper px-5 py-4 lg:col-span-2">
+          <p className="text-[13px] text-ink-soft">Sign out clears your name, email, token and chat history from this browser.</p>
+          <button type="button" onClick={signOut} className="border border-red-600 px-4 py-2 text-[13px] font-medium text-red-600 hover:bg-red-600 hover:text-white">
+            Sign out
+          </button>
+        </div>
       </div>
     </div>
   );

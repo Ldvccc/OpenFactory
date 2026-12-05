@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useTwinData } from "@/lib/TwinProvider";
-import { readProfile } from "@/lib/twinClient";
+import { readProfile, signOut } from "@/lib/twinClient";
 import { BOTTOM_NAV, isActive, TOP_NAV, type NavItem } from "./nav";
 import { LogoMark, PixelIcon } from "./Pixel";
 
@@ -98,6 +98,16 @@ export default function Sidebar() {
           {!collapsed && "Collapse sidebar"}
         </button>
         <nav aria-label="Workspace">{BOTTOM_NAV.map((n) => item(n, true))}</nav>
+        <button
+          type="button"
+          onClick={signOut}
+          className={`group flex w-full items-center gap-3 py-2 text-[13px] text-muted hover:text-red-600 ${collapsed ? "justify-center" : "px-2.5"}`}
+          title={collapsed ? "Sign out" : undefined}
+          aria-label="Sign out"
+        >
+          <PixelIcon name="exit" size={13} className="text-muted group-hover:text-red-600" />
+          {!collapsed && "Sign out"}
+        </button>
       </div>
     </aside>
   );
