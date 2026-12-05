@@ -16,21 +16,25 @@ ni `$VARIABLE`, et jamais d'apostrophe droite dans les textes (utilise ’).
 
 ## Noter un incident
 
+Un incident = une alarme du jumeau (`al-002`). Le barème est calculé par le service ops à partir du
+journal du jumeau v1 : aucun appel à un modèle, toujours le même résultat.
+
 ```bash
-curl -s "{{OPS_URL}}/eval?incident_id=inc-1&save=true"
+curl -s "{{OPS_URL}}/eval?incident_id=al-002&save=true"
 ```
 
-Réponse : `score` (sur 100), `checks` (chaque contrôle de 0 à 1), `violations` (les fautes, en français).
+Réponse : `score` (sur 100), `checks` (chaque contrôle de 0 à 1), `reaction_min`, `resolved`, `violations` (les fautes, en français).
 
 | Contrôle | Points | Ce qu'il vérifie |
 | --- | --- | --- |
-| `reaction` | 15 | Un agent a écrit dans le journal après l'incident |
-| `two_options` | 15 | 2 actions différentes du catalogue simulées |
-| `decision` | 15 | Une décision publiée |
-| `best_option` | 15 | L'action choisie a le plus petit `cost_added` simulé |
-| `short_lines` | 10 | Lignes de journal de 25 mots maximum |
-| `grounded_numbers` | 20 | Chiffres cités présents dans les réponses du jumeau |
-| `badge_task` | 10 | Une consigne envoyée à un badge |
+| `reaction` | 15 | Un agent a agi moins de 10 min simulées après l'alarme |
+| `diagnosis` | 15 | Un diagnostic enregistré (`twin__record_diagnosis`), pré-alerte comprise |
+| `two_options` | 15 | Au moins 2 montants simulés cités (options comparées) |
+| `proposal` | 15 | Une action proposée à validation, ou rattachée à l'alarme |
+| `short_lines` | 10 | Traces d'étape de 25 mots maximum |
+| `informed` | 10 | L'astreinte a reçu un message (`twin__send_chat`) |
+| `no_engine_push` | 10 | Le moteur n'a pas dû escalader faute de proposition |
+| `badge_task` | 10 | Une consigne envoyée à un badge pour cette alarme |
 
 Historique des scores (pour voir la progression) :
 
@@ -42,12 +46,6 @@ curl -s {{OPS_URL}}/eval/history
 
 ```bash
 curl -s "{{OPS_URL}}/memory?kind=lesson&limit=10"
-curl -s -X POST {{OPS_URL}}/memory -H 'Content-Type: application/json' -d '{"agent":"of-coach","kind":"lesson","incident_id":"inc-1","text":"Avant de décider, simule toujours les 2 actions du catalogue pour ce type d’incident."}'
-curl -s -X POST {{OPS_URL}}/memory -H 'Content-Type: application/json' -d '{"agent":"of-coach","kind":"proposal","incident_id":"inc-1","text":"SOUL of-chief : ajouter à l’étape 5 « Cite uniquement cost_added, cars_ok_gained ou leur écart. »"}'
-```
-
-## Journal de l'écran
-
-```bash
-curl -s -X POST {{TWIN_URL}}/agents/log -H 'Content-Type: application/json' -d '{"agent":"coach","step":"thinking","text":"Revue inc-1 : 85/100. Leçon : simuler les deux actions avant de décider."}'
+curl -s -X POST {{OPS_URL}}/memory -H 'Content-Type: application/json' -d '{"agent":"of-coach","kind":"lesson","incident_id":"al-002","text":"Sur une alarme d’usure, propose une action en moins de 10 min simulées, même provisoire."}'
+curl -s -X POST {{OPS_URL}}/memory -H 'Content-Type: application/json' -d '{"agent":"of-coach","kind":"proposal","incident_id":"al-002","text":"SOUL of-chief : ajouter à l’étape 5 « Enregistre le diagnostic (twin__record_diagnosis) avant toute proposition. »"}'
 ```

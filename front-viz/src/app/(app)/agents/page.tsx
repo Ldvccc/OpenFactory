@@ -66,7 +66,7 @@ export default function AgentsPage() {
         <Link href="/chat" className="bg-acid px-3.5 py-2 text-[13px] font-medium text-on-acid hover:bg-acid/85">Talk to an agent →</Link>
       </PageHeader>
 
-      <div className="grid grid-cols-1 gap-4 px-8 sm:grid-cols-2 2xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 px-8 sm:grid-cols-3">
         {AGENTS.map((a) => {
           const active = TWIN_AGENTS.has(a.id ?? "") && live && lastChief;
           return (

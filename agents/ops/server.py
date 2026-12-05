@@ -37,14 +37,18 @@ from rubric import score_incident
 HERE = Path(__file__).parent
 PORT = int(os.getenv("OPS_PORT", "8001"))
 DB_PATH = Path(os.getenv("OPS_DB", HERE / ".data" / "ops.sqlite3"))
-TWIN_URL = os.getenv("TWIN_URL", "http://127.0.0.1:8000").rstrip("/")
+TWIN_URL = os.getenv("TWIN_URL", "http://127.0.0.1:8080").rstrip(
+    "/"
+)  # twin v1 (docker compose)
 HOOK_URL = os.getenv("OPENCLAW_HOOK_URL", "")
 HOOK_TOKEN = os.getenv("OPENCLAW_HOOK_TOKEN", "")
 HOOK_AGENT = os.getenv("OPENCLAW_AGENT_ID", "of-chief")
-# Temporary shim: wake the chief when a human approves in the twin (the twin should do it natively).
-BRIDGE_APPROVALS = os.getenv("BRIDGE_APPROVALS", "1") == "1"
-# Mirror task events into the twin journal so they show on the twin screen.
-MIRROR_TO_TWIN = os.getenv("MIRROR_TO_TWIN", "1") == "1"
+# Legacy shim for the old starter twin (/state, /events, decision_approved). Twin v1 wakes ATLAS
+# itself on action_approved (TWIN_WAKE_*), so it is off by default.
+BRIDGE_APPROVALS = os.getenv("BRIDGE_APPROVALS", "0") == "1"
+# Legacy: copy task events into the old starter journal (POST /agents/log, absent from twin v1).
+# The web app reads ops events directly (GET /events), so it is off by default.
+MIRROR_TO_TWIN = os.getenv("MIRROR_TO_TWIN", "0") == "1"
 
 BADGES: list[dict] = json.loads((HERE / "badges.json").read_text())
 MEMORY_KINDS = Literal["incident_summary", "lesson", "market_note", "proposal"]
@@ -481,9 +485,9 @@ async def evaluate(incident_id: str, save: bool = False):
     """Score how the agents handled one incident (agents/ops/rubric.py)."""
     try:
         async with httpx.AsyncClient(timeout=5) as client:
-            events = (
-                await client.get(f"{TWIN_URL}/events", params={"since": 0})
-            ).json()
+            r = await client.get(f"{TWIN_URL}/api/v1/events", params={"limit": 100000})
+            r.raise_for_status()
+            events = r.json()["events"]
     except Exception as e:
         raise HTTPException(502, f"jumeau injoignable : {e}") from e
     tasks = rows("SELECT incident_id FROM tasks")
