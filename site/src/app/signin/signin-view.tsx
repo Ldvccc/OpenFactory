@@ -1,11 +1,22 @@
 "use client";
 
 import { AgentMark } from "@/components/agent-mark";
+import { ArrowUpRight } from "@/components/icons";
 import { useT } from "@/lib/i18n";
-import { SignInForm } from "./signin-form";
+import { useLive } from "@/lib/live";
 
-export function SignInView() {
+// Entry to the web app. The app has no accounts (removed for the hackathon): this page explains what the
+// visitor will find and opens it. Agent names and colours match front-viz/src/lib/agentRoster.ts.
+const CREW = [
+  { code: "ATLAS", color: "#1c1de6", en: "Plant manager: weighs the options, proposes, a human approves.", fr: "Directeur d'usine : pèse les options, propose, un humain valide.", zh: "厂长：权衡方案并提出建议，由人批准。" },
+  { code: "MERCURY", color: "#0f9d8a", en: "Procurement: suppliers and prices from the web (Exa), always sourced.", fr: "Achats : fournisseurs et prix trouvés sur le web (Exa), toujours sourcés.", zh: "采购：通过网络（Exa）查找供应商与价格，均注明来源。" },
+  { code: "TITAN", color: "#e8590c", en: "Operations: reads the 6 stations live and rates how serious a fault is.", fr: "Opérations : lit les 6 postes en direct et qualifie la gravité d'une panne.", zh: "运营：实时读取 6 个工位并评估故障严重度。" },
+];
+const BACKGROUND = ["MEDIC", "SENTINEL", "ORACLE"];
+
+export function SignInView({ appUrl }: { appUrl: string }) {
   const t = useT();
+  const live = useLive();
   const pillars = [
     { n: "01", title: t({ fr: "Un jumeau pour comprendre", en: "A twin to understand", zh: "用孪生来理解" }), body: t({ fr: "Votre ligne, minute par minute, interrogeable.", en: "Your line, minute by minute, queryable.", zh: "逐分钟、可查询的产线。" }) },
     { n: "02", title: t({ fr: "Des agents pour simuler", en: "Agents to simulate", zh: "用智能体来模拟" }), body: t({ fr: "Chaque option chiffrée avant d'agir.", en: "Every option priced before acting.", zh: "行动前为每个方案定价。" }) },
@@ -31,19 +42,40 @@ export function SignInView() {
             </li>
           ))}
         </ul>
-        <div className="flex items-center gap-3">
-          <AgentMark size={26} />
-          <p className="font-mono text-[0.68rem] text-muted">
-            {t({ fr: "5 agents OpenClaw vous attendent dans l'espace démo.", en: "5 OpenClaw agents are waiting in the demo workspace.", zh: "5 个 OpenClaw 智能体在演示空间等您。" })}
-          </p>
-        </div>
+        <p className="font-mono text-[0.68rem] text-muted">
+          {live?.live
+            ? t({ fr: `Jumeau en direct · minute ${live.t ?? "–"}`, en: `Twin live · minute ${live.t ?? "–"}`, zh: `孪生实时运行 · 第 ${live.t ?? "–"} 分钟` })
+            : t({ fr: "Jumeau non joignable depuis ce site pour l'instant.", en: "The twin is not reachable from this site right now.", zh: "目前无法从本站连接孪生。" })}
+        </p>
       </div>
 
-      <div className="mx-auto flex w-full max-w-[440px] flex-col justify-center">
+      <div className="mx-auto flex w-full max-w-[460px] flex-col justify-center">
         <p className="eyebrow">{t({ fr: "Espace OpenFactory", en: "OpenFactory workspace", zh: "OpenFactory 工作区" })}</p>
-        <h2 className="display mt-4 text-[clamp(2.2rem,3.4vw,3rem)]">{t({ fr: "Ravi de vous revoir.", en: "Welcome back.", zh: "欢迎回来。" })}</h2>
-        <p className="mb-10 mt-3 text-muted">{t({ fr: "Connectez-vous à l'espace démo.", en: "Sign in to the demo workspace.", zh: "登录演示工作区。" })}</p>
-        <SignInForm />
+        <h2 className="display mt-4 text-[clamp(2.2rem,3.4vw,3rem)]">{t({ fr: "Votre équipe d'agents.", en: "Your agent crew.", zh: "您的智能体团队。" })}</h2>
+        <p className="mt-3 text-muted">
+          {t({ fr: "Trois agents à qui parler, trois autres qui travaillent en arrière-plan.", en: "Three agents to talk to, three more working in the background.", zh: "三个可对话的智能体，另有三个在后台工作。" })}
+        </p>
+        <ul className="mt-8 border-l border-t border-line">
+          {CREW.map((a) => (
+            <li key={a.code} className="flex items-start gap-4 border-b border-r border-line px-5 py-4">
+              <AgentMark color={a.color} size={26} />
+              <span>
+                <span className="block font-mono text-[0.8rem] tracking-wider">{a.code}</span>
+                <span className="mt-0.5 block text-[0.88rem] text-ink-soft">{t(a)}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 font-mono text-[0.68rem] text-muted">
+          {t({ fr: "En arrière-plan, appelés par ATLAS : ", en: "In the background, called by ATLAS: ", zh: "后台由 ATLAS 调用：" })}
+          {BACKGROUND.join(" · ")}
+        </p>
+        <a href={`${appUrl}/chat`} className="mt-8 flex items-center justify-center gap-1.5 bg-acid px-5 py-3.5 font-medium text-white transition-opacity hover:opacity-90">
+          {t({ fr: "Ouvrir l'application", en: "Open the app", zh: "打开应用" })} <ArrowUpRight className="size-3.5" />
+        </a>
+        <p className="mt-3 text-[0.8rem] text-muted">
+          {t({ fr: "Démo locale : aucun compte, vos actions sont signées avec le nom de votre profil.", en: "Local demo: no account, your actions are signed with your profile name.", zh: "本地演示：无需账户，您的操作以个人资料中的姓名署名。" })}
+        </p>
       </div>
     </section>
   );

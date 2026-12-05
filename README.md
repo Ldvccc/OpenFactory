@@ -32,7 +32,7 @@ Détails : [`docs/architecture.md`](docs/architecture.md). Contrats : [`shared/`
 | [`shared/`](shared) | Contrats : API, schéma de l'état, guide d'intégration des agents, exemples réels | Ludo |
 | [`openclaw/`](openclaw) | Skill `factory-twin` : procédure de base d'un agent branché sur le jumeau | Ludo |
 | [`agents/`](agents) | Équipe d'agents OpenClaw (marché, machine, CEO, critique, coach), service ops, banc d'essai | Sacha, Antoine |
-| [`site/`](site) | Site vitrine : accueil, contact sales, connexion | Sacha |
+| [`site/`](site) | Site vitrine : accueil en direct, docs, équipe d'agents, contact | Sacha |
 | [`hardware/`](hardware) | Badges opérateurs, voyant andon | Ludo |
 | [`data/`](data) | Plan de la ligne et stocks d'origine (référence de conception) | Antoine |
 | [`docs/`](docs) | Vision, architecture, rôles et conventions, design | Équipe |
@@ -45,7 +45,7 @@ agents/scripts/install.sh --apply                   # agents OpenClaw (une fois 
 openclaw gateway                                    # gateway OpenClaw : garde les agents chauds (réponses en ~1 min)
 python agents/ops/server.py                         # service ops :8001 (dépendances : fastapi, uvicorn, httpx ; uv run le fait seul)
 cd front-viz && npm ci && npm run dev               # web app : http://localhost:3000
-cd site && npm ci && npm run dev -- --port 3002     # site vitrine : http://localhost:3002
+cd site && npm ci && npm run dev                    # site vitrine : http://localhost:3002
 # ou tout en Docker (jumeau + web app) : docker compose --profile front up -d --build
 ```
 
@@ -69,9 +69,12 @@ Settings, Profile.
   **History** (un an de production simulé : bilan mensuel, fiabilité MTBF/MTTR, incidents passés avec la décision
   prise et les mesures autour ; mémoire des agents, outils MCP `archive_*`) et **Instrumentation** (chaque machine,
   capteurs, pannes) ;
-- **Agents** : ATLAS (directeur d'usine), MERCURY (achats, Exa), TITAN (opérations machines), ORACLE (amélioration
-  continue), MEDIC (maintenance, agent d'Antoine) et SENTINEL (risques, à la demande, hors démo standard) ; un clic
-  ouvre la fiche (rôle, outils, limites, état réel dans OpenClaw, test en direct). Identifiants OpenClaw inchangés ;
+- **Agents** : l'équipe avec qui l'on parle, ATLAS (directeur d'usine), MERCURY (achats, Exa) et TITAN (opérations
+  machines) ; un clic ouvre la fiche (rôle, outils, limites, état réel dans OpenClaw, test en direct). ORACLE
+  (revue des incidents, leçons), MEDIC (ordre des dépannages, agent d'Antoine) et SENTINEL (contestation des actions
+  à risque) tournent **en arrière-plan** : ATLAS les appelle lui-même (`sessions_send`, voir
+  `agents/workspaces/of-chief/SOUL.md`) ; leur état et leur test sont sur **API & Connections**. Identifiants
+  OpenClaw inchangés ;
 - **Docs** (liens vers GitHub), **API & Connections** (vérifications réelles), **Settings** (préférences,
   notifications, accès et sécurité, versions), **Profile** (le nom signe vos actions dans le journal d'audit ;
   pas de mot de passe : la connexion a été retirée).
@@ -79,7 +82,8 @@ Settings, Profile.
 Quand le jumeau ne répond plus, l'app garde les dernières valeurs reçues en les signalant comme telles ; elle
 n'invente jamais de données.
 
-Le site vitrine (port 3002) est en FR / EN / 中文 (icône planète), avec une page **`/docs`** et des compteurs lus en direct sur le jumeau.
+Le site vitrine (port 3002) est en anglais par défaut (FR / 中文 via l'icône planète), avec des compteurs lus en direct
+sur le jumeau, une page **`/docs`** et une page **Open the app** qui présente l'équipe d'agents et ouvre la web app.
 
 Le serveur Next.js relaie l'API (`/api/v1`) vers le jumeau : le navigateur ne parle qu'au port 3000.
 Jetons (une fois) : voir `backend/README.md` (`init-token`, `init-agent-key`). Agents : `agents/README.md`.

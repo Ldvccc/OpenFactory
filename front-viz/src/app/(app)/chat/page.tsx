@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Markdown from "@/components/Markdown";
 import { AgentAvatar, PixelIcon } from "@/components/shell/Pixel";
 import { Chip } from "@/components/ui";
-import { AGENTS, type AgentAction, type AgentDef } from "@/lib/agentRoster";
+import { AGENTS, CREW, type AgentAction, type AgentDef } from "@/lib/agentRoster";
 import { useTwinData } from "@/lib/TwinProvider";
 import { formatEuro } from "@/lib/status";
 
@@ -49,8 +49,8 @@ function dayGroup(t: number): string {
 
 export default function ChatPage() {
   const { raw } = useTwinData();
-  const [agentCode, setAgentCode] = useState(AGENTS[0].code);
-  const agent = AGENTS.find((a) => a.code === agentCode) ?? AGENTS[0];
+  const [agentCode, setAgentCode] = useState(CREW[0].code);
+  const agent = CREW.find((a) => a.code === agentCode) ?? CREW[0];
   const [web, setWeb] = useState(agent.webDefault);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [convId, setConvId] = useState<string | null>(null);
@@ -67,7 +67,7 @@ export default function ChatPage() {
   useEffect(() => {
     const saved = loadConversations();
     const wanted = new URLSearchParams(window.location.search).get("agent");
-    const pick = AGENTS.find((a) => a.code === wanted?.toUpperCase());
+    const pick = CREW.find((a) => a.code === wanted?.toUpperCase());
     setTimeout(() => {
       setConversations(saved);
       if (pick) {
@@ -105,7 +105,7 @@ export default function ChatPage() {
   };
   const openConversation = (c: Conversation) => {
     if (busy) return;
-    const a = AGENTS.find((x) => x.code === c.agent) ?? AGENTS[0];
+    const a = CREW.find((x) => x.code === c.agent) ?? CREW[0]; // background agents are no longer chatted with
     setAgentCode(a.code);
     setWeb(a.webDefault);
     setConvId(c.id);
@@ -353,14 +353,14 @@ export default function ChatPage() {
       <aside className="flex flex-col gap-5 border-l border-line bg-paper p-4">
         <div>
           <p className="eyebrow mb-2 !text-[10px]">Agents</p>
-          <div className="grid grid-cols-3 gap-1.5 xl:grid-cols-2">
-            {AGENTS.map((a) => (
+          <div className="grid grid-cols-3 gap-1.5">
+            {CREW.map((a) => (
               <button
                 key={a.code}
                 type="button"
                 onClick={() => switchAgent(a)}
                 className={`flex items-center gap-2 border px-2 py-1.5 text-left text-[12.5px] ${a.code === agent.code ? "border-ink/40 bg-white" : "border-line hover:bg-white/60"}`}
-                title={`${a.code} · ${a.title}${a.inDemo ? "" : " (on demand)"}`}
+                title={`${a.code} · ${a.title}`}
               >
                 <span className="size-2 shrink-0" style={{ background: a.accent }} />
                 <span className="truncate font-medium">{a.code}</span>

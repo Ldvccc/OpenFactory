@@ -122,6 +122,7 @@ def run_loop(store: Store, speed: float | None, until: int, waker: Waker | None 
         store.save(eng)
     steps = wakes = 0
     minute = None
+    last_tick = 0.0
     while not (stop and stop.is_set()):
         with store.locked():
             eng = store.load(auto_pause=auto_pause)
@@ -130,14 +131,18 @@ def run_loop(store: Store, speed: float | None, until: int, waker: Waker | None 
             minute = eng.minute
             if minute >= until and stop is None:
                 break
-            if minute < until and not eng.state["paused"]:
+            interval = 60.0 / max(1.0, float(eng.state.get("speed") or 60))
+            # Mode serveur : on se réveille au plus toutes les secondes (pause et vitesse prises en compte
+            # vite), mais on n'avance d'une minute que lorsque l'intervalle de la vitesse est écoulé.
+            due = stop is None or time.monotonic() - last_tick >= interval - 1e-3
+            if minute < until and not eng.state["paused"] and due:
                 eng.tick(1)
+                last_tick = time.monotonic()
                 minute = eng.minute
                 changed = True
-            if changed or not store.state_path.exists():
+            if changed or store.export_stale or not store.state_path.exists():
                 store.save(eng)
             events = [e for e in eng.state["events"] if e["seq"] > first]
-            interval = 60.0 / max(1.0, float(eng.state.get("speed") or 60))
         if emit:
             for e in events:
                 emit(e)
@@ -147,7 +152,7 @@ def run_loop(store: Store, speed: float | None, until: int, waker: Waker | None 
         if max_steps and steps >= max_steps:
             break
         if stop:
-            stop.wait(min(interval, 1.0))
+            stop.wait(min(max(interval - (time.monotonic() - last_tick), 0.02), 1.0))
         else:
             time.sleep(interval)
     return {"stopped_at_min": minute, "steps": steps, "agent_wakeups": wakes}

@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
 
 // Three languages, picked with the planet switcher and kept in localStorage. No routing change:
-// the server renders French, the client switches right after hydration.
+// the server renders English (like the web app), the client switches right after hydration.
 export const LANGS = [
   { id: "fr", label: "Français", short: "FR" },
   { id: "en", label: "English", short: "EN" },
@@ -16,7 +16,7 @@ const EVENT = "of-lang";
 
 function read(): Lang {
   const v = typeof window === "undefined" ? null : localStorage.getItem(KEY);
-  return v === "en" || v === "zh" ? v : "fr";
+  return v === "fr" || v === "zh" ? v : "en";
 }
 function subscribe(cb: () => void) {
   window.addEventListener(EVENT, cb);
@@ -27,10 +27,10 @@ function subscribe(cb: () => void) {
   };
 }
 
-const LangContext = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({ lang: "fr", setLang: () => {} });
+const LangContext = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({ lang: "en", setLang: () => {} });
 
 export function LangProvider({ children }: { children: ReactNode }) {
-  const lang = useSyncExternalStore(subscribe, read, () => "fr" as Lang);
+  const lang = useSyncExternalStore(subscribe, read, () => "en" as Lang);
   const setLang = useCallback((l: Lang) => {
     localStorage.setItem(KEY, l);
     window.dispatchEvent(new Event(EVENT));

@@ -1,9 +1,13 @@
 // Human actions relay (approve, acknowledge, faults, clock…): forwards to the twin with the human token.
 // The token comes from TWIN_HUMAN_TOKEN (front-viz/.env.local, server side) or, if it is not set, from the
 // operator who typed it once in the browser (X-Human-Token header).
+import { rejectCrossSite } from "@/lib/sameOrigin";
+
 const TWIN_API_URL = (process.env.TWIN_API_URL ?? "http://127.0.0.1:8080").replace(/\/$/, "");
 
 export async function POST(req: Request, ctx: { params: Promise<{ path: string[] }> }) {
+  const refused = rejectCrossSite(req);
+  if (refused) return refused;
   const token = process.env.TWIN_HUMAN_TOKEN || req.headers.get("x-human-token") || "";
   if (!token) return Response.json({ ok: false, error: "human token required", needToken: true }, { status: 401 });
   const { path } = await ctx.params;

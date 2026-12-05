@@ -80,7 +80,7 @@ cd front-viz && npm ci && npm run dev        # web app: http://localhost:3000`}<
               <li><b className="font-medium text-ink">Chat</b>: talk to one agent. Each has its own suggested questions and one-click actions; MERCURY searches the web. Conversations are kept in your browser and searchable.</li>
               <li><b className="font-medium text-ink">Console</b>: the twin itself. Clock, scenarios, the pending decision to approve or reject, and the agents&apos; activity.</li>
               <li><b className="font-medium text-ink">Supervision</b>: the line in 3D, performance, alarms (ISA-18.2), one year of history and the full instrumentation of every machine.</li>
-              <li><b className="font-medium text-ink">Agents</b>: the crew, their status in OpenClaw and a live test for each.</li>
+              <li><b className="font-medium text-ink">Agents</b>: the crew you talk to (ATLAS, MERCURY, TITAN), their status in OpenClaw and a live test for each. ORACLE, MEDIC and SENTINEL run in the background: ATLAS calls them.</li>
             </ul>
             <p>Your name on the <Link href="/profile" className="text-acid hover:underline">Profile</Link> page signs your approvals in the twin&apos;s audit log.</p>
           </Section>
@@ -92,7 +92,7 @@ cd front-viz && npm ci && npm run dev        # web app: http://localhost:3000`}<
                   {AGENTS.map((a) => (
                     <tr key={a.id} className="border-b border-line/70 last:border-0">
                       <td className="whitespace-nowrap px-4 py-2.5"><span className="mr-2 inline-block size-2" style={{ background: a.accent }} /><b className="font-medium text-ink">{a.code}</b></td>
-                      <td className="px-4 py-2.5">{a.title}{a.inDemo ? "" : " (on demand)"}</td>
+                      <td className="px-4 py-2.5">{a.title}{a.tier === "background" ? " · background, called by ATLAS" : ""}</td>
                       <td className="px-4 py-2.5 font-mono text-[12px] text-muted">{a.id}</td>
                     </tr>
                   ))}

@@ -9,7 +9,7 @@ import { Card, Chip, EmptyState, PageHeader } from "@/components/ui";
 import { useTwinData } from "@/lib/TwinProvider";
 import { useOps as useOpsFeed } from "@/lib/useOps";
 import { INCIDENT_LABEL, INCIDENT_STATUS_LABEL } from "@/lib/status";
-import { AGENTS, COMING_AGENTS, type AgentDef } from "@/lib/agentRoster";
+import { BACKGROUND_AGENTS, COMING_AGENTS, CREW, type AgentDef } from "@/lib/agentRoster";
 import { useStatus } from "@/lib/useStatus";
 
 // The OpenClaw crew (agents/, installed by agents/scripts/install.sh) with its display names. Statuses are
@@ -49,8 +49,9 @@ function useOps() {
   return { tasks, badges };
 }
 
-const TASK_TONE: Record<string, "warn" | "acid" | "ok" | "neutral"> = { sent: "warn", acked: "acid", done: "ok" };
-const TASK_LABEL: Record<string, string> = { sent: "sent", acked: "received", done: "done" };
+// Task statuses of the ops service (agents/ops/server.py).
+const TASK_TONE: Record<string, "warn" | "acid" | "ok" | "bad" | "neutral"> = { sent: "warn", ack: "acid", en_cours: "acid", done: "ok", refused: "bad" };
+const TASK_LABEL: Record<string, string> = { sent: "sent", ack: "received", en_cours: "in progress", done: "done", refused: "not done" };
 
 export default function AgentsPage() {
   const { state, events } = useTwinData();
@@ -60,7 +61,7 @@ export default function AgentsPage() {
   const [open, setOpen] = useState<AgentDef | null>(null);
   const live = state?.source === "live";
   const alerts = [...(state?.incidents ?? [])].reverse();
-  const installed = status?.agents.filter((a) => a.installed).length;
+  const installed = status?.agents.filter((a) => a.installed && CREW.some((c) => c.id === a.id)).length;
   const byId = new Map((status?.agents ?? []).map((a) => [a.id, a]));
 
   return (
@@ -68,7 +69,7 @@ export default function AgentsPage() {
       <PageHeader eyebrow="OpenClaw crew · Claude" title="Agents">
         {status && (
           <>
-            <Chip tone={installed === AGENTS.length ? "ok" : "warn"}>{installed}/{AGENTS.length} installed</Chip>
+            <Chip tone={installed === CREW.length ? "ok" : "warn"}>{installed}/{CREW.length} installed</Chip>
             <Chip tone={status.openclaw.gateway ? "ok" : "warn"} title="Without the gateway, agents run in embedded mode (slower)">
               gateway {status.openclaw.gateway ? "running" : "not running"}
             </Chip>
@@ -77,30 +78,34 @@ export default function AgentsPage() {
         <Link href="/chat" className="bg-acid px-3.5 py-2 text-[13px] font-medium text-on-acid hover:bg-acid/85">Open chat →</Link>
       </PageHeader>
 
-      <div className="grid grid-cols-2 gap-3 px-8 md:grid-cols-3 2xl:grid-cols-6">
-        {AGENTS.map((a) => {
+      <div className="grid grid-cols-1 gap-3 px-8 md:grid-cols-3">
+        {CREW.map((a) => {
           const st = agentState(byId.get(a.id));
           return (
             <button
               key={a.code}
               type="button"
               onClick={() => setOpen(a)}
-              className="group flex flex-col items-start border border-line bg-white p-4 text-left transition-colors hover:border-ink/40"
+              className="group flex items-start gap-4 border border-line bg-white p-4 text-left transition-colors hover:border-ink/40"
               style={{ borderTop: `3px solid ${a.accent}` }}
             >
-              <AgentAvatar seed={a.id} size={40} color={a.accent} />
-              <p className="mt-3 text-[16px] font-semibold tracking-tight">{a.code}</p>
-              <p className="text-[12.5px] text-ink-soft">{a.title}</p>
-              <span className="mt-3 flex flex-wrap gap-1">
-                <Chip tone={st.tone}>{st.label}</Chip>
-                {!a.inDemo && <Chip>on demand</Chip>}
+              <AgentAvatar seed={a.id} size={44} color={a.accent} />
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center justify-between gap-2">
+                  <span className="text-[16px] font-semibold tracking-tight">{a.code}</span>
+                  <Chip tone={st.tone}>{st.label}</Chip>
+                </span>
+                <span className="block text-[12.5px] text-ink-soft">{a.title}</span>
+                <span className="mt-2 block text-[12.5px] leading-snug text-muted">{a.role}</span>
               </span>
             </button>
           );
         })}
       </div>
       <p className="mt-2 px-8 text-[12px] text-muted">
-        Planned, not built yet: {COMING_AGENTS.map((a) => `${a.code} (${a.title})`).join(" · ")}.
+        In the background, called by ATLAS: {BACKGROUND_AGENTS.map((a) => `${a.code} (${a.title.toLowerCase()})`).join(" · ")}. Their status is on{" "}
+        <Link href="/connections" className="underline underline-offset-2 hover:text-ink">API &amp; Connections</Link>. Planned:{" "}
+        {COMING_AGENTS.map((a) => a.code).join(", ")}.
       </p>
 
       <div className="mt-4 grid grid-cols-1 gap-4 px-8 xl:grid-cols-2">

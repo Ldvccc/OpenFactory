@@ -31,6 +31,9 @@ services:
       args:
         TWIN_API_URL: http://twin:8000
     image: openfactory-front
+    environment:
+      TWIN_API_URL: http://twin:8000   # routes serveur (relai humain, statut) : lu à l'exécution
+      TWIN_HUMAN_TOKEN: "${TWIN_HUMAN_TOKEN:-}"
     ports:
       - "127.0.0.1:${FRONT_PORT:-3000}:3000"
     depends_on:

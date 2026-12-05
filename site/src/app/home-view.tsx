@@ -3,15 +3,16 @@
 import Link from "next/link";
 import { ArrowUpRight } from "@/components/icons";
 import { IsoFactory } from "@/components/iso-factory";
-import { useT } from "@/lib/i18n";
+import { useLang, useT } from "@/lib/i18n";
 import { useLive } from "@/lib/live";
 
 // One screen, no scroll: one sentence, the live isometric factory, four live counters.
 export function HomeView() {
   const t = useT();
+  const { lang } = useLang();
   const live = useLive();
   const on = !!live?.live;
-  const n = (v: number | null | undefined, d = 0) => (v == null ? "–" : v.toLocaleString("fr-FR", { maximumFractionDigits: d }));
+  const n = (v: number | null | undefined, d = 0) => (v == null ? "–" : v.toLocaleString(lang === "fr" ? "fr-FR" : lang === "zh" ? "zh-CN" : "en-US", { maximumFractionDigits: d }));
 
   const counters = [
     { label: t({ fr: "TRS", en: "OEE", zh: "设备综合效率" }), value: n(live?.oee, 1), unit: "%" },

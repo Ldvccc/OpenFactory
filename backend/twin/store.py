@@ -18,6 +18,7 @@ from .errors import TwinError
 
 LOCK_TIMEOUT_S = 15
 LOCK_STALE_S = 30
+EXPORT_MIN_S = float(os.environ.get("TWIN_EXPORT_MIN_S", "2"))
 
 
 class Store:
@@ -29,6 +30,8 @@ class Store:
             self.export_path = Path(export_path) if export_path else None
         self.state_path = self.home / "state.json"
         self.lock_path = self.home / "state.lock"
+        self._export_at = -EXPORT_MIN_S  # le premier save écrit toujours l'export
+        self._export_pending = False
 
     @contextmanager
     def locked(self):
@@ -64,18 +67,39 @@ class Store:
                 return Engine(json.load(f), cfg, auto_pause=auto_pause)
         return Engine(cfg=cfg, auto_pause=auto_pause)
 
-    def save(self, engine: Engine) -> None:
+    def load_unlocked(self, auto_pause: bool = False) -> Engine | None:
+        """Lecture sans verrou : state.json est remplacé atomiquement, on lit donc toujours un état complet.
+        None si le fichier n'existe pas encore ou est momentanément illisible (l'appelant prend alors le verrou)."""
+        try:
+            with open(self.state_path, encoding="utf-8") as f:
+                return Engine(json.load(f), None, auto_pause=auto_pause)
+        except (OSError, ValueError):
+            return None
+
+    @property
+    def export_stale(self) -> bool:
+        """Un export a été reporté et l'intervalle minimal est écoulé : le prochain save doit l'écrire."""
+        return self._export_pending and time.monotonic() - self._export_at >= EXPORT_MIN_S
+
+    def save(self, engine: Engine, force_export: bool = False) -> None:
         try:
             self._record_run(engine)  # met à jour le curseur d'export avant d'écrire l'état
         except OSError as e:
             print(json.dumps({"type": "journal_error", "error": str(e)}, ensure_ascii=False), file=sys.stderr)
         atomic_write(self.state_path, json.dumps(engine.state, ensure_ascii=False))
-        if self.export_path:
-            try:
-                atomic_write(self.export_path,
-                             json.dumps(export_mod.build(engine), ensure_ascii=False, indent=2) + "\n")
-            except (OSError, TwinError) as e:  # l'export est un sous-produit : il ne bloque jamais la simulation
-                print(json.dumps({"type": "export_error", "error": str(e)}, ensure_ascii=False), file=sys.stderr)
+        if not self.export_path:
+            return
+        # L'export complet (tout l'historique, indenté) coûte cher et se fait sous le verrou : au plus une
+        # écriture toutes les EXPORT_MIN_S secondes. Un export reporté est rattrapé par l'horloge (export_stale).
+        if not force_export and time.monotonic() - self._export_at < EXPORT_MIN_S:
+            self._export_pending = True
+            return
+        try:
+            atomic_write(self.export_path,
+                         json.dumps(export_mod.build(engine), ensure_ascii=False, indent=2) + "\n")
+        except (OSError, TwinError) as e:  # l'export est un sous-produit : il ne bloque jamais la simulation
+            print(json.dumps({"type": "export_error", "error": str(e)}, ensure_ascii=False), file=sys.stderr)
+        self._export_at, self._export_pending = time.monotonic(), False
 
 
 def atomic_write(path: Path, text: str) -> None:

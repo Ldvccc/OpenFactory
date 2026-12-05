@@ -43,7 +43,7 @@ export default function AgentCard({ agent, status, onClose, onTested }: { agent:
             <p className="text-[13.5px] text-ink-soft">{agent.title}</p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               <Chip tone={st.tone}>{st.label}</Chip>
-              {!agent.inDemo && <Chip>on demand</Chip>}
+              {agent.tier === "background" && <Chip>background</Chip>}
             </div>
           </div>
           <button type="button" onClick={onClose} className="px-2 text-[20px] leading-none text-muted hover:text-ink" aria-label="Close">×</button>
@@ -51,6 +51,7 @@ export default function AgentCard({ agent, status, onClose, onTested }: { agent:
 
         <div className="flex flex-col gap-5 px-6 py-5 text-[13.5px]">
           <p className="text-[15px] leading-relaxed text-ink">{agent.role}</p>
+          {agent.trigger && <p className="mt-2 border-l-2 border-line pl-3 text-[12.5px] leading-relaxed text-ink-soft">{agent.trigger}</p>}
 
           <Section title="Responsibilities">
             <ul className="flex flex-col gap-1.5">
@@ -96,7 +97,9 @@ export default function AgentCard({ agent, status, onClose, onTested }: { agent:
         </div>
 
         <div className="mt-auto flex gap-2 border-t border-line px-6 py-4">
-          <Link href={`/chat?agent=${agent.code}`} className="bg-acid px-4 py-2 text-[13px] font-medium text-on-acid hover:bg-acid/85">Open chat</Link>
+          {agent.tier === "crew" && (
+            <Link href={`/chat?agent=${agent.code}`} className="bg-acid px-4 py-2 text-[13px] font-medium text-on-acid hover:bg-acid/85">Open chat</Link>
+          )}
           <button type="button" onClick={test} disabled={testing || !status?.installed} className="border border-line px-4 py-2 text-[13px] hover:border-ink/40 disabled:opacity-50" title="Runs one real turn: model, OpenClaw and the twin">
             {testing ? "Testing… (up to a few minutes)" : "Run a live test"}
           </button>

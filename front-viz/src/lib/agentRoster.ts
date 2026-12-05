@@ -29,7 +29,13 @@ export type AgentDef = {
   prompts: string[]; // suggested questions in the chat
   actions: AgentAction[]; // one-click tasks in the chat
   webDefault: boolean; // Exa web search on by default in its chat
-  inDemo: boolean; // part of the standard demo workflow
+  /**
+   * crew: shown in the app (chat, Agents page). background: installed in OpenClaw and called by ATLAS
+   * behind the scenes (see agents/workspaces/of-chief/SOUL.md); visible only on API & Connections.
+   */
+  tier: "crew" | "background";
+  /** For background agents: when ATLAS calls it and what it brings back. */
+  trigger?: string;
   owner: string;
   /** Prefix that puts the agent in its read-only chat mode (see its SOUL.md). */
   chatPrefix?: string;
@@ -37,6 +43,7 @@ export type AgentDef = {
 
 const READ_TOOLS = ["get_state", "get_variables", "get_history", "get_forecast", "get_events"];
 
+/** All six agents installed in OpenClaw (status checks, API & Connections). The app shows CREW. */
 export const AGENTS: AgentDef[] = [
   {
     code: "ATLAS",
@@ -47,7 +54,7 @@ export const AGENTS: AgentDef[] = [
     responsibilities: [
       "Prioritises incidents by cost to the line",
       "Asks the engine to simulate the options before deciding",
-      "Delegates to TITAN, MEDIC, MERCURY, ORACLE and SENTINEL",
+      "Delegates to TITAN and MERCURY, and calls MEDIC, SENTINEL and ORACLE in the background",
       "Writes the shift summary and the decision log",
     ],
     skills: ["factory-twin", "twin-api", "factory-ops"],
@@ -66,7 +73,7 @@ export const AGENTS: AgentDef[] = [
       { label: "Review a decision", prompt: "Review the pending decision in the twin. Simulate the options again if needed and recommend one, with vehicles lost, cost and risk." },
     ],
     webDefault: false,
-    inDemo: true,
+    tier: "crew",
     owner: "Sacha",
     chatPrefix: "COPILOTE. ",
   },
@@ -98,7 +105,7 @@ export const AGENTS: AgentDef[] = [
       { label: "Supply risk check", prompt: "Check current supply risks (shortages, strikes, logistics) for: {input}. Summarise and cite the sources.", input: "part, material or region", web: true },
     ],
     webDefault: true,
-    inDemo: true,
+    tier: "crew",
     owner: "Sacha",
   },
   {
@@ -129,7 +136,7 @@ export const AGENTS: AgentDef[] = [
       { label: "Inspect a station", prompt: "Inspect the {input} station in the twin: every machine, abnormal variables, trends over the last 60 minutes and the forecast.", input: "station: stamp, weld, paint, trim, marry or qc" },
     ],
     webDefault: false,
-    inDemo: true,
+    tier: "crew",
     owner: "Antoine",
   },
   {
@@ -160,7 +167,8 @@ export const AGENTS: AgentDef[] = [
       { label: "Progress report", prompt: "Read the score history (GET /eval/history) and summarise the trend: what improved, what did not." },
     ],
     webDefault: false,
-    inDemo: true,
+    tier: "background",
+    trigger: "After an alarm is resolved, ATLAS asks it to review the incident: it scores the handling and writes lessons ATLAS rereads at the next alert.",
     owner: "Sacha",
   },
   {
@@ -191,7 +199,8 @@ export const AGENTS: AgentDef[] = [
       { label: "Similar past repairs", prompt: "Look up similar past incidents (archive_similar) for: {input}. Give the count, average duration and cost, and what worked.", input: "station and machine, e.g. weld cooling" },
     ],
     webDefault: false,
-    inDemo: true,
+    tier: "background",
+    trigger: "When faults are open or a technician reports back, ATLAS asks it to rank the repairs: it returns the work-order queue ATLAS sends to the badges.",
     owner: "Antoine",
   },
   {
@@ -208,7 +217,7 @@ export const AGENTS: AgentDef[] = [
     skills: ["factory-twin", "twin-api"],
     twinTools: [...READ_TOOLS, "simulate"],
     services: [],
-    boundaries: ["Advises only: cannot block or approve", "Called on demand, outside the standard demo flow"],
+    boundaries: ["Advises only: cannot block or approve", "Called by ATLAS, never by the user directly"],
     prompts: [
       "Challenge the pending decision: what could go wrong?",
       "Re-simulate the recommended option over a longer horizon. Does it still hold?",
@@ -218,7 +227,8 @@ export const AGENTS: AgentDef[] = [
       { label: "Challenge the decision", prompt: "Challenge the pending decision in the twin: re-simulate it over a longer horizon and give the strongest objection with figures." },
     ],
     webDefault: false,
-    inDemo: false,
+    tier: "background",
+    trigger: "When an action needing approval carries a medium or high risk, ATLAS asks it to challenge it: it re-simulates over another horizon and gives the strongest objection.",
     owner: "Sacha",
   },
 ];
@@ -231,6 +241,11 @@ export const COMING_AGENTS = [
   { code: "NEXUS", title: "Data Analyst" },
   { code: "FORGE", title: "Production Planner" },
 ];
+
+/** The three agents the user talks to: ATLAS, MERCURY, TITAN. */
+export const CREW = AGENTS.filter((a) => a.tier === "crew");
+/** Installed in OpenClaw and called by ATLAS behind the scenes: ORACLE, MEDIC, SENTINEL. */
+export const BACKGROUND_AGENTS = AGENTS.filter((a) => a.tier === "background");
 
 export const agentByCode = (code: string) => AGENTS.find((a) => a.code === code);
 export const agentById = (id: string | null | undefined) => AGENTS.find((a) => a.id === id);

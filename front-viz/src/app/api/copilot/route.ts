@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { runAgent } from "@/lib/openclaw";
+import { rejectCrossSite } from "@/lib/sameOrigin";
 
 // Copilot bridge (no longer called by the web app pages; kept for agents and scripts): forwards a question to a local OpenClaw agent through the
 // `openclaw agent` CLI. No API key lives here: OpenClaw owns its credentials, and the web app's own secrets
@@ -11,6 +12,8 @@ const MAX_QUESTION = 2000;
 type Body = { question?: string; agent?: string; session?: string; mode?: "copilot" | "raw" };
 
 export async function POST(req: Request) {
+  const refused = rejectCrossSite(req);
+  if (refused) return refused;
   if (process.env.OPENCLAW_COPILOT !== "1") {
     return Response.json({ ok: false, error: "Copilot disabled: add OPENCLAW_COPILOT=1 to front-viz/.env.local." }, { status: 503 });
   }

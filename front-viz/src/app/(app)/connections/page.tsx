@@ -103,13 +103,14 @@ export default function ConnectionsPage() {
                 </tr>
               </thead>
               <tbody>
-                {AGENTS.map((a) => {
+                {[...AGENTS].sort((x, y) => (x.tier === y.tier ? 0 : x.tier === "crew" ? -1 : 1)).map((a) => {
                   const st = s?.agents.find((x) => x.id === a.id);
                   const last = results[a.id] ?? st?.lastTest ?? null;
                   return (
                     <tr key={a.id} className="border-b border-line/70 align-top">
                       <td className="px-4 py-2.5">
                         <span className="flex items-center gap-2"><AgentAvatar seed={a.id} size={22} color={a.accent} /><b className="font-medium">{a.code}</b></span>
+                        {a.tier === "background" && <span className="mt-0.5 block font-mono text-[10.5px] text-muted">background · via ATLAS</span>}
                       </td>
                       <td className="whitespace-nowrap px-4 py-2.5 font-mono text-[12px]">{a.id}</td>
                       <td className="px-4 py-2.5">{st ? <Chip tone={st.installed ? "ok" : "bad"}>{st.installed ? "yes" : "no"}</Chip> : "…"}</td>

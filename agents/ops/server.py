@@ -17,6 +17,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
 import sqlite3
 import sys
 import uuid
@@ -27,8 +28,9 @@ from typing import Any, Literal
 
 import httpx
 import uvicorn
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -37,7 +39,14 @@ from rubric import score_incident
 HERE = Path(__file__).parent
 PORT = int(os.getenv("OPS_PORT", "8001"))
 DB_PATH = Path(os.getenv("OPS_DB", HERE / ".data" / "ops.sqlite3"))
-TWIN_URL = os.getenv("TWIN_URL", "http://127.0.0.1:8000").rstrip("/")
+TWIN_URL = os.getenv("TWIN_URL", "http://127.0.0.1:8080").rstrip("/")
+TWIN_API = f"{TWIN_URL}/api/v1"
+# Agent key of the twin (optional): only used to mirror task events into the twin's agent trace.
+TWIN_AGENT_KEY = os.getenv("TWIN_AGENT_KEY", "")
+# Browsers may call this service only from these origins (agents and the mobile app call it server-side,
+# without an Origin header). Any localhost port is allowed; add others comma-separated.
+ALLOWED_ORIGINS = [o.strip() for o in os.getenv("OPS_ALLOWED_ORIGINS", "").split(",") if o.strip()]
+LOCAL_ORIGIN = r"https?://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?"
 HOOK_URL = os.getenv("OPENCLAW_HOOK_URL", "")
 HOOK_TOKEN = os.getenv("OPENCLAW_HOOK_TOKEN", "")
 HOOK_AGENT = os.getenv("OPENCLAW_AGENT_ID", "of-chief")
@@ -213,50 +222,61 @@ async def wake_chief(message: str, key: str) -> None:
 
 
 async def mirror(agent: str, text: str) -> None:
-    """Copy a line into the twin journal (best effort)."""
-    if not MIRROR_TO_TWIN:
+    """Copy a line into the twin's agent trace (best effort, needs the agent key)."""
+    if not MIRROR_TO_TWIN or not TWIN_AGENT_KEY:
         return
     try:
         async with httpx.AsyncClient(timeout=3) as client:
             await client.post(
-                f"{TWIN_URL}/agents/log",
-                json={"agent": agent, "step": "thinking", "text": text},
+                f"{TWIN_API}/agent/trace",
+                json={"step": "notify", "text": f"[{agent}] {text}"[:1000]},
+                headers={"Authorization": f"Bearer {TWIN_AGENT_KEY}"},
             )
     except Exception:  # noqa: BLE001, S110 - journal mirroring is best effort
         pass
 
 
+async def twin_events(client: httpx.AsyncClient, since: int) -> dict:
+    """GET /api/v1/events from `since`, following pages. Raises if the twin answers with an error."""
+    out: list[dict] = []
+    while True:
+        r = await client.get(f"{TWIN_API}/events", params={"since": since, "limit": 500})
+        r.raise_for_status()
+        page = r.json()
+        out += page["events"]
+        if not page.get("truncated") or not page["events"]:
+            return {**page, "events": out}
+        since = page["events"][-1]["seq"]
+
+
 async def approval_bridge() -> None:
-    """Poll twin events; forward each new decision_approved to the chief agent."""
-    last_id, last_t, first_poll = 0, -1, True
-    run = uuid.uuid4().hex[
-        :6
-    ]  # renewed on twin reset: dec-1 comes back, the webhook key must not
+    """Poll the twin journal; forward each new human approval (action_approved) to the chief agent."""
+    last_seq, run_id, first_poll = 0, None, True
     async with httpx.AsyncClient(timeout=5) as client:
         while True:
             await asyncio.sleep(1)
             try:
-                t = (await client.get(f"{TWIN_URL}/state")).json()["t"]
-                if t < last_t:  # twin was reset: event ids restart at 1
-                    last_id, run = 0, uuid.uuid4().hex[:6]
-                last_t = t
-                events = (
-                    await client.get(f"{TWIN_URL}/events", params={"since": last_id})
-                ).json()
+                page = await twin_events(client, last_seq)
             except Exception:  # noqa: BLE001, S112 - twin not started yet
                 continue
+            if page.get("run_id") != run_id or page["last_seq"] < last_seq:
+                # New run (twin reset): sequence numbers restart, act-001 comes back.
+                if run_id is not None:
+                    last_seq = 0
+                    page = await twin_events(client, 0)
+                run_id = page.get("run_id")
             if first_poll:  # skip history that existed before this service started
                 first_poll = False
-                last_id = max([last_id] + [ev["id"] for ev in events])
+                last_seq = page["last_seq"]
                 continue
-            for ev in events:
-                last_id = max(last_id, ev["id"])
-                if ev["type"] == "decision_approved":
-                    dec = ev.get("decision", "?")
+            for ev in page["events"]:
+                last_seq = max(last_seq, ev["seq"])
+                if ev["type"] == "action_approved":
+                    act = ev.get("action_id", "?")
                     await wake_chief(
-                        f"DECISION APPROUVEE. Décision {dec} approuvée par {ev.get('by', 'humain')}. "
-                        f"Relis /state, puis envoie la consigne d'exécution au badge du bon métier.",
-                        key=f"approved-{run}-{dec}",
+                        f"DECISION APPROUVEE. Action {act} approuvée par {ev.get('actor') or 'l’astreinte'}. "
+                        f"Relis get_state, puis envoie la consigne d'exécution au badge du bon métier.",
+                        key=f"approved-{run_id}-{act}",
                     )
 
 
@@ -271,8 +291,24 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="OpenFactory agents ops service", lifespan=lifespan)
 app.add_middleware(
-    CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"]
+    CORSMiddleware,
+    allow_origins=ALLOWED_ORIGINS,
+    allow_origin_regex=LOCAL_ORIGIN,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
+
+
+@app.middleware("http")
+async def same_site_writes(request: Request, call_next):
+    """CORS does not stop a 'simple' cross-site POST (e.g. /reset?all=true from any web page the operator
+    opens). Writes are accepted without an Origin (agents, curl, the mobile app server) or from an allowed one."""
+    origin = request.headers.get("origin")
+    if request.method == "POST" and origin and not (
+        origin in ALLOWED_ORIGINS or re.fullmatch(LOCAL_ORIGIN, origin)
+    ):
+        return JSONResponse({"detail": "Origin not allowed."}, status_code=403)
+    return await call_next(request)
 
 
 # ------------------------------------------------------------------ routes
@@ -476,16 +512,54 @@ def read_memory(limit: int = 10, kind: str | None = None):
     return list(reversed(found))
 
 
+def rubric_events(events: list[dict], state: dict) -> list[dict]:
+    """Translate the twin's journal into the events the rubric scores.
+
+    incident          = a fault or a scenario injected in the twin (id: fault_id or scenario id)
+    agent_log         = an agent trace or diagnosis line
+    decision_proposed = an action the chief proposed (option chosen + rationale)
+    simulation        = the options the twin compared when that action was proposed
+    """
+    actions = {a["id"]: a for a in state.get("actions", [])}
+    compared = (state.get("agent") or {}).get("options") or []
+    latest = max(actions, default=None)  # the twin keeps only the comparison of the latest proposal
+    out: list[dict] = []
+    incident = None
+    for ev in events:
+        t, seq = ev["type"], ev["seq"]
+        if t in ("fault_injected", "scenario_injected"):
+            incident = ev.get("fault_id") or ev.get("scenario")
+            out.append({"id": seq, "type": "incident", "incident": incident})
+        elif t in ("agent_trace", "agent_diagnosis"):
+            out.append({"id": seq, "type": "agent_log", "agent": "of-chief", "text": ev.get("text", "")})
+        elif t in ("approval_requested", "action_recorded") and ev.get("action_id") in actions:
+            rec = actions[ev["action_id"]]
+            if rec["id"] == latest:
+                for i, o in enumerate(compared):
+                    out.append({
+                        "id": seq - 1 + i / 100, "type": "simulation", "incident": incident, "action": o.get("id"),
+                        "cost_added": o.get("total_cost_eur") or 0, "cars_ok_gained": o.get("delta_veh") or 0,
+                    })
+            out.append({"id": seq, "type": "decision_proposed", "chosen": rec["option_id"],
+                        "rationale": rec.get("rationale") or ""})
+    return out
+
+
 @app.get("/eval")
-async def evaluate(incident_id: str, save: bool = False):
-    """Score how the agents handled one incident (agents/ops/rubric.py)."""
+async def evaluate(incident_id: str | None = None, save: bool = False):
+    """Score how the agents handled one incident (agents/ops/rubric.py). Default: the latest incident."""
     try:
-        async with httpx.AsyncClient(timeout=5) as client:
-            events = (
-                await client.get(f"{TWIN_URL}/events", params={"since": 0})
-            ).json()
+        async with httpx.AsyncClient(timeout=10) as client:
+            page = await twin_events(client, 0)
+            state_r = await client.get(f"{TWIN_API}/state", params={"view": "full"})
+            state_r.raise_for_status()
     except Exception as e:
         raise HTTPException(502, f"jumeau injoignable : {e}") from e
+    events = rubric_events(page["events"], state_r.json()["state"])
+    if not incident_id:
+        incident_id = next((e["incident"] for e in reversed(events) if e["type"] == "incident"), None)
+        if not incident_id:
+            return {"incident_id": None, "score": 0, "checks": {}, "violations": ["Aucun incident dans ce run du jumeau."]}
     tasks = rows("SELECT incident_id FROM tasks")
     prices = rows(
         "SELECT value FROM market_prices WHERE value IS NOT NULL AND source_url != ''"

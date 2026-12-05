@@ -15,7 +15,10 @@ RUN npx next build
 
 FROM node:24-slim AS runtime
 WORKDIR /app
-ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
+# Les routes serveur (/api/human, /api/status, /api/chat) lisent TWIN_API_URL à chaque requête : il faut
+# aussi la définir à l'exécution, pas seulement au build (sinon elles visent 127.0.0.1 dans le conteneur).
+ARG TWIN_API_URL=http://twin:8000
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 TWIN_API_URL=$TWIN_API_URL
 COPY --from=build --chown=node:node /app ./
 USER node
 EXPOSE 3000

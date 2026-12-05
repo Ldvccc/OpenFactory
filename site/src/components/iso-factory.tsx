@@ -123,7 +123,7 @@ export function IsoFactory({ live }: { live: Live | null }) {
         <rect x={agent[0] - 5} y={agent[1] - 5} width={10} height={10} fill="var(--iso-stroke)" />
         <rect x={agent[0] - 10} y={agent[1] - 10} width={20} height={20} fill="none" stroke="var(--iso-stroke)" strokeOpacity={0.5} strokeWidth={0.7} />
         <text x={agent[0] + 18} y={agent[1] - 2} className="fill-ink font-mono" fontSize={10.5} letterSpacing="0.06em">
-          OF-CHIEF · MCP
+          ATLAS · MCP
         </text>
         <text x={agent[0] + 18} y={agent[1] + 12} className="fill-muted font-mono" fontSize={9.5}>
           {live?.live ? t({ fr: "lit le jumeau en direct", en: "reading the live twin", zh: "实时读取孪生" }) : t({ fr: "en attente du jumeau", en: "waiting for the twin", zh: "等待孪生" })}
