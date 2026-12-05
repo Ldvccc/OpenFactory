@@ -143,6 +143,7 @@ de `|`, `>`, `&&` ni `$VARIABLE` ; apostrophe typographique.
       "instruction": "Ferrage, debit eau 4,8 L/min et pince 71 degres en hausse. Controle le circuit de refroidissement. Critique dans 19 minutes.",
       "details": {
         "rang": 1, "criticite": "court_terme", "score": 27, "poste": "weld",
+        "fault_id": "pan-001",
         "machine": "Ferrage (circuit eau)", "probleme": "Debit eau 4,8 L/min, pince 71 degres",
         "variables": ["weld.water_flow", "weld.tip_temp"],
         "cause_probable": "Circuit de refroidissement bouche (pompe, filtre, conduite)",
@@ -168,6 +169,10 @@ Règles de correspondance :
   `poste`, `machine`, `probleme` (≤ 12 mots), `variables`, `cause_probable` (sans `?`),
   `cout_par_seconde_eur` (coût d'arrêt/min ÷ 60), `cout_debut_dans_min` (= `T_dispo`), `echeance`,
   `pourquoi`.
+- `fault_id` : identifiant de la panne du jumeau, lu dans `twin__get_state`
+  (`stations[<poste>].fault_id`). Recopie-le **tel quel** si la station a une panne active ; **omets-le**
+  sinon (alarme sans panne machine). Il permet à la webapp de déclencher la réparation du poste quand le
+  technicien valide FAIT.
 - `incident_id` : identifiant **stable** de l'anomalie (ex. `weld-cooling`) ; c'est la clé anti-doublon
   de `of-chief` (il ne recrée pas de tâche pour un `incident_id` déjà ouvert).
 - `a_planifier` : même format, urgence 0, avec la fenêtre proposée dans `details.echeance`.
