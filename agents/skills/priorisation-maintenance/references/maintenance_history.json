@@ -1,0 +1,1562 @@
+{
+  "_comment": "Résumé de l'historique simulé OpenFactory (1 an, pas 15 min). Agrégats seulement. Pas de dates de pannes futures. Les alarmes de procédé ne sont comptées que poste en marche. Historique SIMULÉ : ne pas annoncer de précision prédictive.",
+  "periode": [
+    "2025-12-04 00:00",
+    "2026-12-03 23:45"
+  ],
+  "pas_minutes": 15,
+  "regles_episode": {
+    "fusion_si_ecart_inferieur_a_h_de_marche": 2.0,
+    "duree_min_episode_significatif_min": 30
+  },
+  "ligne": {
+    "reparations_non_planifiees": 12,
+    "reparations_pendant_heures_de_production": 8,
+    "heures_de_production_perdues": 32.0,
+    "cadence_moyenne_vph_en_marche": 58.3,
+    "heures_ligne_arretee_pendant_reparations": 48.0,
+    "remarque": "Dans l'historique, une réparation de poste arrête toute la ligne (pas de vrais tampons modélisés)."
+  },
+  "postes": {
+    "stamp": {
+      "reparations": 2,
+      "mttr_heures": 4.0,
+      "heures_reparation_total": 8.0,
+      "heures_maintenance_planifiee": 60.0,
+      "heures_famine": 0.0,
+      "heures_saturation": 35.5,
+      "variables_les_plus_alarmantes": [
+        "stamp.coil_stock",
+        "stamp.coil_diameter",
+        "stamp.die_wear",
+        "stamp.strokes",
+        "stamp.vibration"
+      ]
+    },
+    "weld": {
+      "reparations": 2,
+      "mttr_heures": 4.0,
+      "heures_reparation_total": 8.0,
+      "heures_maintenance_planifiee": 60.0,
+      "heures_famine": 12.0,
+      "heures_saturation": 29.2,
+      "variables_les_plus_alarmantes": [
+        "weld.force",
+        "weld.bad_spots",
+        "weld.current",
+        "weld.motor_current",
+        "weld.tip_temp"
+      ]
+    },
+    "paint": {
+      "reparations": 2,
+      "mttr_heures": 4.0,
+      "heures_reparation_total": 8.0,
+      "heures_maintenance_planifiee": 58.0,
+      "heures_famine": 18.2,
+      "heures_saturation": 23.5,
+      "variables_les_plus_alarmantes": [
+        "paint.defect_rate",
+        "paint.ecoat_oven_temp",
+        "paint.humidity",
+        "paint.booth_temp",
+        "paint.downdraft"
+      ]
+    },
+    "trim": {
+      "reparations": 2,
+      "mttr_heures": 4.0,
+      "heures_reparation_total": 8.0,
+      "heures_maintenance_planifiee": 60.0,
+      "heures_famine": 24.0,
+      "heures_saturation": 17.8,
+      "variables_les_plus_alarmantes": [
+        "trim.pick_errors",
+        "trim.seat_stock",
+        "trim.delivery_delay"
+      ]
+    },
+    "marry": {
+      "reparations": 2,
+      "mttr_heures": 4.0,
+      "heures_reparation_total": 8.0,
+      "heures_maintenance_planifiee": 60.0,
+      "heures_famine": 29.8,
+      "heures_saturation": 12.0,
+      "variables_les_plus_alarmantes": [
+        "marry.cycle_time",
+        "marry.lift_oil_temp",
+        "marry.lift_pump_eff",
+        "marry.lift_cooling_eff",
+        "marry.lift_flow"
+      ]
+    },
+    "qc": {
+      "reparations": 2,
+      "mttr_heures": 4.0,
+      "heures_reparation_total": 8.0,
+      "heures_maintenance_planifiee": 60.0,
+      "heures_famine": 35.5,
+      "heures_saturation": 0.0,
+      "variables_les_plus_alarmantes": [
+        "qc.roller_fail",
+        "qc.leak_fail",
+        "qc.first_pass",
+        "qc.rework_queue",
+        "qc.geometry_dev"
+      ]
+    }
+  },
+  "pannes_passees": [
+    {
+      "poste": "stamp",
+      "debut_reparation": "2026-01-21 06:00",
+      "duree_h": 4.0,
+      "signes_avant_coureurs": [
+        {
+          "variable": "stamp.vibration",
+          "premiere_alerte_jours_avant": 6.7,
+          "critique_jours_avant": 1.0
+        }
+      ]
+    },
+    {
+      "poste": "stamp",
+      "debut_reparation": "2026-07-20 06:00",
+      "duree_h": 4.0,
+      "signes_avant_coureurs": [
+        {
+          "variable": "stamp.vibration",
+          "premiere_alerte_jours_avant": 9.4,
+          "critique_jours_avant": null
+        },
+        {
+          "variable": "stamp.die_wear",
+          "premiere_alerte_jours_avant": 3.5,
+          "critique_jours_avant": null
+        }
+      ]
+    },
+    {
+      "poste": "weld",
+      "debut_reparation": "2026-02-15 06:00",
+      "duree_h": 4.0,
+      "signes_avant_coureurs": [
+        {
+          "variable": "weld.pump_pressure",
+          "premiere_alerte_jours_avant": 4.4,
+          "critique_jours_avant": 3.4
+        },
+        {
+          "variable": "weld.bad_spots",
+          "premiere_alerte_jours_avant": 3.5,
+          "critique_jours_avant": 2.0
+        },
+        {
+          "variable": "weld.force",
+          "premiere_alerte_jours_avant": 2.7,
+          "critique_jours_avant": null
+        },
+        {
+          "variable": "weld.water_flow",
+          "premiere_alerte_jours_avant": 2.7,
+          "critique_jours_avant": null
+        },
+        {
+          "variable": "weld.water_out_temp",
+          "premiere_alerte_jours_avant": 2.0,
+          "critique_jours_avant": null
+        },
+        {
+          "variable": "weld.tip_temp",
+          "premiere_alerte_jours_avant": 1.9,
+          "critique_jours_avant": null
+        },
+        {
+          "variable": "weld.current",
+          "premiere_alerte_jours_avant": 1.9,
+          "critique_jours_avant": null
+        }
+      ]
+    },
+    {
+      "poste": "weld",
+      "debut_reparation": "2026-09-09 06:00",
+      "duree_h": 4.0,
+      "signes_avant_coureurs": [
+        {
+          "variable": "weld.bad_spots",
+          "premiere_alerte_jours_avant": 2.0,
+          "critique_jours_avant": 1.7
+        },
+        {
+          "variable": "weld.force",
+          "premiere_alerte_jours_avant": 2.0,
+          "critique_jours_avant": null
+        },
+        {
+          "variable": "weld.tip_points",
+          "premiere_alerte_jours_avant": 2.0,
+          "critique_jours_avant": null
+        },
+        {
+          "variable": "weld.water_flow",
+          "premiere_alerte_jours_avant": 2.0,
+          "critique_jours_avant": 0.4
+        },
+        {
+          "variable": "weld.pump_pressure",
+          "premiere_alerte_jours_avant": 2.0,
+          "critique_jours_avant": 2.0
+        },
+        {
+          "variable": "weld.water_out_temp",
+          "premiere_alerte_jours_avant": 1.9,
+          "critique_jours_avant": null
+        },
+        {
+          "variable": "weld.current",
+          "premiere_alerte_jours_avant": 1.8,
+          "critique_jours_avant": null
+        },
+        {
+          "variable": "weld.tip_temp",
+          "premiere_alerte_jours_avant": 1.7,
+          "critique_jours_avant": null
+        },
+        {
+          "variable": "weld.motor_current",
+          "premiere_alerte_jours_avant": 0.6,
+          "critique_jours_avant": null
+        }
+      ]
+    },
+    {
+      "poste": "paint",
+      "debut_reparation": "2026-03-24 06:00",
+      "duree_h": 4.0,
+      "signes_avant_coureurs": [
+        {
+          "variable": "paint.filter_dp",
+          "premiere_alerte_jours_avant": 7.5,
+          "critique_jours_avant": 1.0
+        },
+        {
+          "variable": "paint.humidity",
+          "premiere_alerte_jours_avant": 6.0,
+          "critique_jours_avant": null
+        },
+        {
+          "variable": "paint.downdraft",
+          "premiere_alerte_jours_avant": 5.4,
+          "critique_jours_avant": null
+        }
+      ]
+    },
+    {
+      "poste": "paint",
+      "debut_reparation": "2026-10-17 06:00",
+      "duree_h": 4.0,
+      "signes_avant_coureurs": [
+        {
+          "variable": "paint.ecoat_oven_temp",
+          "premiere_alerte_jours_avant": 2.7,
+          "critique_jours_avant": null
+        },
+        {
+          "variable": "paint.humidity",
+          "premiere_alerte_jours_avant": 2.0,
+          "critique_jours_avant": null
+        },
+        {
+          "variable": "paint.booth_temp",
+          "premiere_alerte_jours_avant": 1.8,
+          "critique_jours_avant": 0.5
+        }
+      ]
+    },
+    {
+      "poste": "trim",
+      "debut_reparation": "2026-04-17 06:00",
+      "duree_h": 4.0,
+      "signes_avant_coureurs": [
+        {
+          "variable": "trim.delivery_delay",
+          "premiere_alerte_jours_avant": 1.9,
+          "critique_jours_avant": null
+        }
+      ]
+    },
+    {
+      "poste": "trim",
+      "debut_reparation": "2026-08-02 06:00",
+      "duree_h": 4.0,
+      "signes_avant_coureurs": []
+    },
+    {
+      "poste": "marry",
+      "debut_reparation": "2026-05-26 06:00",
+      "duree_h": 4.0,
+      "signes_avant_coureurs": [
+        {
+          "variable": "marry.cycle_time",
+          "premiere_alerte_jours_avant": 6.7,
+          "critique_jours_avant": 1.0
+        },
+        {
+          "variable": "marry.lift_flow",
+          "premiere_alerte_jours_avant": 6.6,
+          "critique_jours_avant": 1.0
+        },
+        {
+          "variable": "marry.lift_pump_eff",
+          "premiere_alerte_jours_avant": 5.8,
+          "critique_jours_avant": 1.0
+        },
+        {
+          "variable": "marry.lift_vibration",
+          "premiere_alerte_jours_avant": 5.8,
+          "critique_jours_avant": 1.0
+        },
+        {
+          "variable": "marry.hydraulic",
+          "premiere_alerte_jours_avant": 5.5,
+          "critique_jours_avant": 0.9
+        },
+        {
+          "variable": "marry.lift_cooling_eff",
+          "premiere_alerte_jours_avant": 4.9,
+          "critique_jours_avant": 0.4
+        },
+        {
+          "variable": "marry.lift_pump_power",
+          "premiere_alerte_jours_avant": 4.6,
+          "critique_jours_avant": 1.0
+        },
+        {
+          "variable": "marry.lift_oil_temp",
+          "premiere_alerte_jours_avant": 3.9,
+          "critique_jours_avant": null
+        }
+      ]
+    },
+    {
+      "poste": "marry",
+      "debut_reparation": "2026-10-04 06:00",
+      "duree_h": 4.0,
+      "signes_avant_coureurs": [
+        {
+          "variable": "marry.lift_flow",
+          "premiere_alerte_jours_avant": 3.5,
+          "critique_jours_avant": 1.5
+        },
+        {
+          "variable": "marry.cycle_time",
+          "premiere_alerte_jours_avant": 3.4,
+          "critique_jours_avant": 1.4
+        },
+        {
+          "variable": "marry.lift_pump_eff",
+          "premiere_alerte_jours_avant": 3.0,
+          "critique_jours_avant": null
+        },
+        {
+          "variable": "marry.torque_dev",
+          "premiere_alerte_jours_avant": 3.0,
+          "critique_jours_avant": null
+        },
+        {
+          "variable": "marry.lift_vibration",
+          "premiere_alerte_jours_avant": 2.8,
+          "critique_jours_avant": null
+        },
+        {
+          "variable": "marry.lift_oil_temp",
+          "premiere_alerte_jours_avant": 2.7,
+          "critique_jours_avant": null
+        },
+        {
+          "variable": "marry.lift_cooling_eff",
+          "premiere_alerte_jours_avant": 2.6,
+          "critique_jours_avant": null
+        },
+        {
+          "variable": "marry.lift_pump_power",
+          "premiere_alerte_jours_avant": 2.4,
+          "critique_jours_avant": null
+        }
+      ]
+    },
+    {
+      "poste": "qc",
+      "debut_reparation": "2026-06-19 06:00",
+      "duree_h": 4.0,
+      "signes_avant_coureurs": [
+        {
+          "variable": "qc.geometry_dev",
+          "premiere_alerte_jours_avant": 3.4,
+          "critique_jours_avant": 0.6
+        },
+        {
+          "variable": "qc.rework_queue",
+          "premiere_alerte_jours_avant": 2.7,
+          "critique_jours_avant": null
+        }
+      ]
+    },
+    {
+      "poste": "qc",
+      "debut_reparation": "2026-11-13 06:00",
+      "duree_h": 4.0,
+      "signes_avant_coureurs": [
+        {
+          "variable": "qc.rework_queue",
+          "premiere_alerte_jours_avant": 1.9,
+          "critique_jours_avant": null
+        }
+      ]
+    }
+  ],
+  "variables": {
+    "stamp.coil_stock": {
+      "label": "Stock de bobines d'acier",
+      "unit": "h",
+      "station": "stamp",
+      "machine": "coil",
+      "nominal": 8,
+      "direction": "below",
+      "warn": 3,
+      "crit": 1,
+      "episodes_significatifs": 544,
+      "depassements_brefs_bruit": 0,
+      "episodes_devenus_critiques": 0,
+      "chronique": true,
+      "mediane_heures_marche_alerte_vers_critique": null,
+      "derniers_episodes": [
+        {
+          "debut": "2026-12-03 06:45",
+          "fin": "2026-12-03 08:15",
+          "critique": false
+        },
+        {
+          "debut": "2026-12-03 14:00",
+          "fin": "2026-12-03 15:30",
+          "critique": false
+        },
+        {
+          "debut": "2026-12-03 21:00",
+          "fin": "2026-12-03 21:45",
+          "critique": false
+        }
+      ]
+    },
+    "qc.roller_fail": {
+      "label": "Échecs au banc à rouleaux",
+      "unit": "%",
+      "station": "qc",
+      "machine": "rollers",
+      "nominal": 0.5,
+      "direction": "above",
+      "warn": 1.5,
+      "crit": 3,
+      "episodes_significatifs": 509,
+      "depassements_brefs_bruit": 8,
+      "episodes_devenus_critiques": 193,
+      "chronique": true,
+      "mediane_heures_marche_alerte_vers_critique": 0.5,
+      "derniers_episodes": [
+        {
+          "debut": "2026-12-02 17:00",
+          "fin": "2026-12-02 19:45",
+          "critique": true
+        },
+        {
+          "debut": "2026-12-03 06:15",
+          "fin": "2026-12-03 07:00",
+          "critique": true
+        },
+        {
+          "debut": "2026-12-03 14:45",
+          "fin": "2026-12-03 16:00",
+          "critique": true
+        }
+      ]
+    },
+    "stamp.coil_diameter": {
+      "label": "Diamètre de la bobine en cours",
+      "unit": "mm",
+      "station": "stamp",
+      "machine": "coil",
+      "nominal": 1700,
+      "direction": "below",
+      "warn": 750,
+      "crit": 650,
+      "episodes_significatifs": 379,
+      "depassements_brefs_bruit": 86,
+      "episodes_devenus_critiques": 0,
+      "chronique": true,
+      "mediane_heures_marche_alerte_vers_critique": null,
+      "derniers_episodes": [
+        {
+          "debut": "2026-12-02 14:30",
+          "fin": "2026-12-02 14:45",
+          "critique": false
+        },
+        {
+          "debut": "2026-12-03 07:15",
+          "fin": "2026-12-03 07:30",
+          "critique": false
+        },
+        {
+          "debut": "2026-12-03 15:45",
+          "fin": "2026-12-03 16:00",
+          "critique": false
+        }
+      ]
+    },
+    "qc.leak_fail": {
+      "label": "Échecs au test d'étanchéité",
+      "unit": "%",
+      "station": "qc",
+      "machine": "leak",
+      "nominal": 0.8,
+      "direction": "above",
+      "warn": 2,
+      "crit": 4,
+      "episodes_significatifs": 375,
+      "depassements_brefs_bruit": 82,
+      "episodes_devenus_critiques": 133,
+      "chronique": true,
+      "mediane_heures_marche_alerte_vers_critique": 0.2,
+      "derniers_episodes": [
+        {
+          "debut": "2026-12-02 18:15",
+          "fin": "2026-12-02 19:00",
+          "critique": true
+        },
+        {
+          "debut": "2026-12-03 13:00",
+          "fin": "2026-12-03 13:15",
+          "critique": false
+        },
+        {
+          "debut": "2026-12-03 17:15",
+          "fin": "2026-12-03 17:45",
+          "critique": false
+        }
+      ]
+    },
+    "paint.defect_rate": {
+      "label": "Taux de défauts",
+      "unit": "%",
+      "station": "paint",
+      "machine": "booth",
+      "nominal": 2,
+      "direction": "above",
+      "warn": 5,
+      "crit": 8,
+      "episodes_significatifs": 352,
+      "depassements_brefs_bruit": 100,
+      "episodes_devenus_critiques": 93,
+      "chronique": true,
+      "mediane_heures_marche_alerte_vers_critique": 0.5,
+      "derniers_episodes": [
+        {
+          "debut": "2026-12-02 11:45",
+          "fin": "2026-12-02 13:45",
+          "critique": false
+        },
+        {
+          "debut": "2026-12-03 12:15",
+          "fin": "2026-12-03 14:30",
+          "critique": true
+        },
+        {
+          "debut": "2026-12-03 19:15",
+          "fin": "2026-12-03 19:30",
+          "critique": false
+        }
+      ]
+    },
+    "qc.first_pass": {
+      "label": "Taux de conformité au premier passage",
+      "unit": "%",
+      "station": "qc",
+      "machine": "rework",
+      "nominal": 96,
+      "direction": "below",
+      "warn": 92,
+      "crit": 88,
+      "episodes_significatifs": 342,
+      "depassements_brefs_bruit": 104,
+      "episodes_devenus_critiques": 110,
+      "chronique": true,
+      "mediane_heures_marche_alerte_vers_critique": 0.5,
+      "derniers_episodes": [
+        {
+          "debut": "2026-12-01 16:15",
+          "fin": "2026-12-01 17:45",
+          "critique": false
+        },
+        {
+          "debut": "2026-12-01 21:00",
+          "fin": "2026-12-01 21:30",
+          "critique": false
+        },
+        {
+          "debut": "2026-12-02 18:45",
+          "fin": "2026-12-02 19:00",
+          "critique": false
+        }
+      ]
+    },
+    "trim.pick_errors": {
+      "label": "Erreurs de prélèvement (pick-to-light)",
+      "unit": "/h",
+      "station": "trim",
+      "machine": "assembly",
+      "nominal": 1,
+      "direction": "above",
+      "warn": 4,
+      "crit": 8,
+      "episodes_significatifs": 75,
+      "depassements_brefs_bruit": 53,
+      "episodes_devenus_critiques": 1,
+      "chronique": true,
+      "mediane_heures_marche_alerte_vers_critique": 2.0,
+      "derniers_episodes": [
+        {
+          "debut": "2026-11-23 14:45",
+          "fin": "2026-11-23 15:45",
+          "critique": false
+        },
+        {
+          "debut": "2026-11-26 17:45",
+          "fin": "2026-11-26 18:15",
+          "critique": false
+        },
+        {
+          "debut": "2026-12-01 07:30",
+          "fin": "2026-12-01 07:45",
+          "critique": false
+        }
+      ]
+    },
+    "trim.seat_stock": {
+      "label": "Stock de sièges en bord de ligne",
+      "unit": "min",
+      "station": "trim",
+      "machine": "seats",
+      "nominal": 45,
+      "direction": "below",
+      "warn": 15,
+      "crit": 5,
+      "episodes_significatifs": 72,
+      "depassements_brefs_bruit": 27,
+      "episodes_devenus_critiques": 0,
+      "chronique": true,
+      "mediane_heures_marche_alerte_vers_critique": null,
+      "derniers_episodes": [
+        {
+          "debut": "2026-11-26 06:30",
+          "fin": "2026-11-26 16:30",
+          "critique": false
+        },
+        {
+          "debut": "2026-11-26 19:00",
+          "fin": "2026-11-27 21:30",
+          "critique": false
+        },
+        {
+          "debut": "2026-12-02 18:30",
+          "fin": "2026-12-03 21:45",
+          "critique": false
+        }
+      ]
+    },
+    "stamp.die_wear": {
+      "label": "Usure de l'outil",
+      "unit": "%",
+      "station": "stamp",
+      "machine": "die",
+      "nominal": 30,
+      "direction": "above",
+      "warn": 75,
+      "crit": 90,
+      "episodes_significatifs": 15,
+      "depassements_brefs_bruit": 0,
+      "episodes_devenus_critiques": 15,
+      "chronique": false,
+      "mediane_heures_marche_alerte_vers_critique": 43.5,
+      "derniers_episodes": [
+        {
+          "debut": "2026-09-25 06:30",
+          "fin": "2026-09-30 09:15",
+          "critique": true
+        },
+        {
+          "debut": "2026-10-20 10:45",
+          "fin": "2026-10-23 13:00",
+          "critique": true
+        },
+        {
+          "debut": "2026-11-11 18:30",
+          "fin": "2026-11-17 14:15",
+          "critique": true
+        }
+      ]
+    },
+    "paint.ecoat_oven_temp": {
+      "label": "Température du four de cataphorèse",
+      "unit": "°C",
+      "station": "paint",
+      "machine": "ecoat",
+      "nominal": 175,
+      "direction": "deviation_abs",
+      "warn": 5,
+      "crit": 10,
+      "episodes_significatifs": 12,
+      "depassements_brefs_bruit": 25,
+      "episodes_devenus_critiques": 0,
+      "chronique": false,
+      "mediane_heures_marche_alerte_vers_critique": null,
+      "derniers_episodes": [
+        {
+          "debut": "2026-10-08 06:30",
+          "fin": "2026-10-08 06:45",
+          "critique": false
+        },
+        {
+          "debut": "2026-10-14 13:45",
+          "fin": "2026-10-14 15:45",
+          "critique": false
+        },
+        {
+          "debut": "2026-11-02 08:15",
+          "fin": "2026-11-02 08:45",
+          "critique": false
+        }
+      ]
+    },
+    "qc.rework_queue": {
+      "label": "File de retouches",
+      "unit": "véh",
+      "station": "qc",
+      "machine": "rework",
+      "nominal": 4,
+      "direction": "above",
+      "warn": 10,
+      "crit": 20,
+      "episodes_significatifs": 11,
+      "depassements_brefs_bruit": 0,
+      "episodes_devenus_critiques": 3,
+      "chronique": false,
+      "mediane_heures_marche_alerte_vers_critique": 13.8,
+      "derniers_episodes": [
+        {
+          "debut": "2026-11-11 09:00",
+          "fin": "2026-11-11 15:45",
+          "critique": false
+        },
+        {
+          "debut": "2026-11-12 10:15",
+          "fin": "2026-11-12 12:00",
+          "critique": false
+        },
+        {
+          "debut": "2026-11-12 21:30",
+          "fin": "2026-11-12 21:45",
+          "critique": false
+        }
+      ]
+    },
+    "marry.cycle_time": {
+      "label": "Temps de cycle",
+      "unit": "s",
+      "station": "marry",
+      "machine": "screwdrivers",
+      "nominal": 60,
+      "direction": "above",
+      "warn": 66,
+      "crit": 75,
+      "episodes_significatifs": 9,
+      "depassements_brefs_bruit": 0,
+      "episodes_devenus_critiques": 5,
+      "chronique": false,
+      "mediane_heures_marche_alerte_vers_critique": 30.5,
+      "derniers_episodes": [
+        {
+          "debut": "2026-09-30 21:30",
+          "fin": "2026-10-02 21:45",
+          "critique": true
+        },
+        {
+          "debut": "2026-10-15 06:00",
+          "fin": "2026-10-16 21:45",
+          "critique": true
+        },
+        {
+          "debut": "2026-11-11 18:15",
+          "fin": "2026-11-12 21:45",
+          "critique": false
+        }
+      ]
+    },
+    "stamp.strokes": {
+      "label": "Cadence de frappe",
+      "unit": "coups/min",
+      "station": "stamp",
+      "machine": "press",
+      "nominal": 12,
+      "direction": "below",
+      "warn": 10,
+      "crit": 7,
+      "episodes_significatifs": 8,
+      "depassements_brefs_bruit": 0,
+      "episodes_devenus_critiques": 0,
+      "chronique": false,
+      "mediane_heures_marche_alerte_vers_critique": null,
+      "derniers_episodes": [
+        {
+          "debut": "2026-10-02 06:00",
+          "fin": "2026-10-02 21:45",
+          "critique": false
+        },
+        {
+          "debut": "2026-10-16 06:00",
+          "fin": "2026-10-16 21:45",
+          "critique": false
+        },
+        {
+          "debut": "2026-11-12 17:15",
+          "fin": "2026-11-12 21:45",
+          "critique": false
+        }
+      ]
+    },
+    "weld.force": {
+      "label": "Effort aux électrodes",
+      "unit": "kN",
+      "station": "weld",
+      "machine": "gun",
+      "nominal": 3.7,
+      "direction": "deviation_pct",
+      "warn": 8,
+      "crit": 15,
+      "episodes_significatifs": 5,
+      "depassements_brefs_bruit": 0,
+      "episodes_devenus_critiques": 0,
+      "chronique": false,
+      "mediane_heures_marche_alerte_vers_critique": null,
+      "derniers_episodes": [
+        {
+          "debut": "2026-09-07 07:00",
+          "fin": "2026-09-07 09:15",
+          "critique": false
+        },
+        {
+          "debut": "2026-09-07 12:30",
+          "fin": "2026-09-07 15:45",
+          "critique": false
+        },
+        {
+          "debut": "2026-09-07 20:00",
+          "fin": "2026-09-08 21:45",
+          "critique": false
+        }
+      ]
+    },
+    "paint.humidity": {
+      "label": "Humidité cabine",
+      "unit": "%",
+      "station": "paint",
+      "machine": "booth",
+      "nominal": 65,
+      "direction": "above",
+      "warn": 72,
+      "crit": 78,
+      "episodes_significatifs": 5,
+      "depassements_brefs_bruit": 0,
+      "episodes_devenus_critiques": 0,
+      "chronique": false,
+      "mediane_heures_marche_alerte_vers_critique": null,
+      "derniers_episodes": [
+        {
+          "debut": "2026-10-15 07:00",
+          "fin": "2026-10-15 08:30",
+          "critique": false
+        },
+        {
+          "debut": "2026-10-15 13:45",
+          "fin": "2026-10-15 17:15",
+          "critique": false
+        },
+        {
+          "debut": "2026-10-15 20:45",
+          "fin": "2026-10-16 21:45",
+          "critique": false
+        }
+      ]
+    },
+    "marry.lift_oil_temp": {
+      "label": "Température d'huile hydraulique",
+      "unit": "°C",
+      "station": "marry",
+      "machine": "lift",
+      "nominal": 36.3,
+      "direction": "above",
+      "warn": 42,
+      "crit": 50,
+      "episodes_significatifs": 5,
+      "depassements_brefs_bruit": 1,
+      "episodes_devenus_critiques": 0,
+      "chronique": false,
+      "mediane_heures_marche_alerte_vers_critique": null,
+      "derniers_episodes": [
+        {
+          "debut": "2026-05-22 08:00",
+          "fin": "2026-05-25 21:45",
+          "critique": false
+        },
+        {
+          "debut": "2026-10-01 13:30",
+          "fin": "2026-10-01 21:45",
+          "critique": false
+        },
+        {
+          "debut": "2026-10-02 08:00",
+          "fin": "2026-10-02 21:45",
+          "critique": false
+        }
+      ]
+    },
+    "weld.bad_spots": {
+      "label": "Taux de points non conformes",
+      "unit": "%",
+      "station": "weld",
+      "machine": "gun",
+      "nominal": 0.5,
+      "direction": "above",
+      "warn": 2,
+      "crit": 4,
+      "episodes_significatifs": 4,
+      "depassements_brefs_bruit": 3,
+      "episodes_devenus_critiques": 2,
+      "chronique": false,
+      "mediane_heures_marche_alerte_vers_critique": 12.8,
+      "derniers_episodes": [
+        {
+          "debut": "2026-02-11 10:15",
+          "fin": "2026-02-11 15:15",
+          "critique": false
+        },
+        {
+          "debut": "2026-02-11 18:30",
+          "fin": "2026-02-13 21:45",
+          "critique": true
+        },
+        {
+          "debut": "2026-09-07 06:00",
+          "fin": "2026-09-08 21:45",
+          "critique": true
+        }
+      ]
+    },
+    "marry.lift_pump_eff": {
+      "label": "Rendement de la pompe",
+      "unit": "%",
+      "station": "marry",
+      "machine": "lift",
+      "nominal": 59.3,
+      "direction": "below",
+      "warn": 58.0,
+      "crit": 56.5,
+      "episodes_significatifs": 4,
+      "depassements_brefs_bruit": 0,
+      "episodes_devenus_critiques": 1,
+      "chronique": false,
+      "mediane_heures_marche_alerte_vers_critique": 42.8,
+      "derniers_episodes": [
+        {
+          "debut": "2026-05-19 20:45",
+          "fin": "2026-05-20 07:30",
+          "critique": false
+        },
+        {
+          "debut": "2026-05-20 09:45",
+          "fin": "2026-05-25 21:45",
+          "critique": true
+        },
+        {
+          "debut": "2026-10-01 06:00",
+          "fin": "2026-10-02 21:45",
+          "critique": false
+        }
+      ]
+    },
+    "marry.lift_cooling_eff": {
+      "label": "Efficacité du refroidisseur",
+      "unit": "%",
+      "station": "marry",
+      "machine": "lift",
+      "nominal": 47.6,
+      "direction": "below",
+      "warn": 35,
+      "crit": 22,
+      "episodes_significatifs": 4,
+      "depassements_brefs_bruit": 0,
+      "episodes_devenus_critiques": 1,
+      "chronique": false,
+      "mediane_heures_marche_alerte_vers_critique": 42.5,
+      "derniers_episodes": [
+        {
+          "debut": "2026-05-21 08:00",
+          "fin": "2026-05-25 21:45",
+          "critique": true
+        },
+        {
+          "debut": "2026-10-01 14:30",
+          "fin": "2026-10-01 18:45",
+          "critique": false
+        },
+        {
+          "debut": "2026-10-02 06:00",
+          "fin": "2026-10-02 21:45",
+          "critique": false
+        }
+      ]
+    },
+    "weld.current": {
+      "label": "Courant de soudage",
+      "unit": "kA",
+      "station": "weld",
+      "machine": "gun",
+      "nominal": 10.0,
+      "direction": "deviation_pct",
+      "warn": 5,
+      "crit": 10,
+      "episodes_significatifs": 3,
+      "depassements_brefs_bruit": 2,
+      "episodes_devenus_critiques": 0,
+      "chronique": false,
+      "mediane_heures_marche_alerte_vers_critique": null,
+      "derniers_episodes": [
+        {
+          "debut": "2026-02-13 08:15",
+          "fin": "2026-02-13 14:45",
+          "critique": false
+        },
+        {
+          "debut": "2026-02-13 18:30",
+          "fin": "2026-02-13 21:45",
+          "critique": false
+        },
+        {
+          "debut": "2026-09-07 11:30",
+          "fin": "2026-09-08 21:45",
+          "critique": false
+        }
+      ]
+    },
+    "marry.lift_flow": {
+      "label": "Débit de la pompe hydraulique",
+      "unit": "L/min",
+      "station": "marry",
+      "machine": "lift",
+      "nominal": 6.7,
+      "direction": "below",
+      "warn": 6.6,
+      "crit": 6.48,
+      "episodes_significatifs": 3,
+      "depassements_brefs_bruit": 0,
+      "episodes_devenus_critiques": 2,
+      "chronique": false,
+      "mediane_heures_marche_alerte_vers_critique": 41.6,
+      "derniers_episodes": [
+        {
+          "debut": "2026-05-19 09:00",
+          "fin": "2026-05-19 09:45",
+          "critique": false
+        },
+        {
+          "debut": "2026-05-19 15:15",
+          "fin": "2026-05-25 21:45",
+          "critique": true
+        },
+        {
+          "debut": "2026-09-30 18:45",
+          "fin": "2026-10-02 21:45",
+          "critique": true
+        }
+      ]
+    },
+    "marry.lift_pump_power": {
+      "label": "Puissance du moteur de pompe",
+      "unit": "W",
+      "station": "marry",
+      "machine": "lift",
+      "nominal": 2535,
+      "direction": "above",
+      "warn": 2560,
+      "crit": 2575,
+      "episodes_significatifs": 3,
+      "depassements_brefs_bruit": 0,
+      "episodes_devenus_critiques": 1,
+      "chronique": false,
+      "mediane_heures_marche_alerte_vers_critique": 20.5,
+      "derniers_episodes": [
+        {
+          "debut": "2026-05-21 12:15",
+          "fin": "2026-05-21 12:45",
+          "critique": false
+        },
+        {
+          "debut": "2026-05-21 16:45",
+          "fin": "2026-05-25 21:45",
+          "critique": true
+        },
+        {
+          "debut": "2026-10-01 20:15",
+          "fin": "2026-10-02 21:45",
+          "critique": false
+        }
+      ]
+    },
+    "marry.lift_vibration": {
+      "label": "Vibration de la pompe",
+      "unit": "mm/s",
+      "station": "marry",
+      "machine": "lift",
+      "nominal": 0.55,
+      "direction": "above",
+      "warn": 0.6,
+      "crit": 0.64,
+      "episodes_significatifs": 3,
+      "depassements_brefs_bruit": 0,
+      "episodes_devenus_critiques": 1,
+      "chronique": false,
+      "mediane_heures_marche_alerte_vers_critique": 42.5,
+      "derniers_episodes": [
+        {
+          "debut": "2026-05-19 15:30",
+          "fin": "2026-05-19 18:15",
+          "critique": false
+        },
+        {
+          "debut": "2026-05-20 10:15",
+          "fin": "2026-05-25 21:45",
+          "critique": true
+        },
+        {
+          "debut": "2026-10-01 12:00",
+          "fin": "2026-10-02 21:45",
+          "critique": false
+        }
+      ]
+    },
+    "stamp.vibration": {
+      "label": "Vibration du palier principal",
+      "unit": "mm/s",
+      "station": "stamp",
+      "machine": "press",
+      "nominal": 2.0,
+      "direction": "above",
+      "warn": 4.5,
+      "crit": 7.1,
+      "episodes_significatifs": 2,
+      "depassements_brefs_bruit": 0,
+      "episodes_devenus_critiques": 1,
+      "chronique": false,
+      "mediane_heures_marche_alerte_vers_critique": 54.5,
+      "derniers_episodes": [
+        {
+          "debut": "2026-01-14 13:45",
+          "fin": "2026-01-20 21:45",
+          "critique": true
+        },
+        {
+          "debut": "2026-07-10 20:00",
+          "fin": "2026-07-17 21:45",
+          "critique": false
+        }
+      ]
+    },
+    "weld.motor_current": {
+      "label": "Courant moteur du robot",
+      "unit": "A",
+      "station": "weld",
+      "machine": "robots",
+      "nominal": 12,
+      "direction": "above",
+      "warn": 15,
+      "crit": 18,
+      "episodes_significatifs": 2,
+      "depassements_brefs_bruit": 0,
+      "episodes_devenus_critiques": 0,
+      "chronique": false,
+      "mediane_heures_marche_alerte_vers_critique": null,
+      "derniers_episodes": [
+        {
+          "debut": "2026-09-08 14:45",
+          "fin": "2026-09-08 15:15",
+          "critique": false
+        },
+        {
+          "debut": "2026-09-08 18:15",
+          "fin": "2026-09-08 21:45",
+          "critique": false
+        }
+      ]
+    },
+    "weld.tip_temp": {
+      "label": "Température de pince",
+      "unit": "°C",
+      "station": "weld",
+      "machine": "gun",
+      "nominal": 45,
+      "direction": "above",
+      "warn": 70,
+      "crit": 85,
+      "episodes_significatifs": 2,
+      "depassements_brefs_bruit": 0,
+      "episodes_devenus_critiques": 0,
+      "chronique": false,
+      "mediane_heures_marche_alerte_vers_critique": null,
+      "derniers_episodes": [
+        {
+          "debut": "2026-02-13 09:00",
+          "fin": "2026-02-13 21:45",
+          "critique": false
+        },
+        {
+          "debut": "2026-09-07 13:00",
+          "fin": "2026-09-08 21:45",
+          "critique": false
+        }
+      ]
+    },
+    "weld.water_flow": {
+      "label": "Débit d'eau de refroidissement",
+      "unit": "L/min",
+      "station": "weld",
+      "machine": "cooling",
+      "nominal": 8.0,
+      "direction": "below",
+      "warn": 5,
+      "crit": 3,
+      "episodes_significatifs": 2,
+      "depassements_brefs_bruit": 0,
+      "episodes_devenus_critiques": 1,
+      "chronique": false,
+      "mediane_heures_marche_alerte_vers_critique": 28.2,
+      "derniers_episodes": [
+        {
+          "debut": "2026-02-12 12:30",
+          "fin": "2026-02-13 21:45",
+          "critique": false
+        },
+        {
+          "debut": "2026-09-07 06:00",
+          "fin": "2026-09-08 21:45",
+          "critique": true
+        }
+      ]
+    },
+    "weld.water_out_temp": {
+      "label": "Température d'eau en sortie",
+      "unit": "°C",
+      "station": "weld",
+      "machine": "cooling",
+      "nominal": 25,
+      "direction": "above",
+      "warn": 30,
+      "crit": 35,
+      "episodes_significatifs": 2,
+      "depassements_brefs_bruit": 0,
+      "episodes_devenus_critiques": 0,
+      "chronique": false,
+      "mediane_heures_marche_alerte_vers_critique": null,
+      "derniers_episodes": [
+        {
+          "debut": "2026-02-13 06:00",
+          "fin": "2026-02-13 21:45",
+          "critique": false
+        },
+        {
+          "debut": "2026-09-07 09:30",
+          "fin": "2026-09-08 21:45",
+          "critique": false
+        }
+      ]
+    },
+    "weld.pump_pressure": {
+      "label": "Pression de refoulement pompe",
+      "unit": "bar",
+      "station": "weld",
+      "machine": "cooling",
+      "nominal": 4.5,
+      "direction": "below",
+      "warn": 3.5,
+      "crit": 3.0,
+      "episodes_significatifs": 2,
+      "depassements_brefs_bruit": 0,
+      "episodes_devenus_critiques": 2,
+      "chronique": false,
+      "mediane_heures_marche_alerte_vers_critique": 7.9,
+      "derniers_episodes": [
+        {
+          "debut": "2026-02-10 21:15",
+          "fin": "2026-02-13 21:45",
+          "critique": true
+        },
+        {
+          "debut": "2026-09-07 06:00",
+          "fin": "2026-09-08 21:45",
+          "critique": true
+        }
+      ]
+    },
+    "weld.tip_points": {
+      "label": "Points depuis le dernier rodage d'électrode",
+      "unit": "points",
+      "station": "weld",
+      "machine": "gun",
+      "nominal": 40,
+      "direction": "above",
+      "warn": 220,
+      "crit": 260,
+      "episodes_significatifs": 1,
+      "depassements_brefs_bruit": 3,
+      "episodes_devenus_critiques": 0,
+      "chronique": false,
+      "mediane_heures_marche_alerte_vers_critique": null,
+      "derniers_episodes": [
+        {
+          "debut": "2026-09-07 06:00",
+          "fin": "2026-09-08 20:15",
+          "critique": false
+        }
+      ]
+    },
+    "paint.booth_temp": {
+      "label": "Température cabine",
+      "unit": "°C",
+      "station": "paint",
+      "machine": "booth",
+      "nominal": 23,
+      "direction": "above",
+      "warn": 26,
+      "crit": 28,
+      "episodes_significatifs": 1,
+      "depassements_brefs_bruit": 0,
+      "episodes_devenus_critiques": 1,
+      "chronique": false,
+      "mediane_heures_marche_alerte_vers_critique": 23.2,
+      "derniers_episodes": [
+        {
+          "debut": "2026-10-15 10:15",
+          "fin": "2026-10-16 21:45",
+          "critique": true
+        }
+      ]
+    },
+    "paint.downdraft": {
+      "label": "Vitesse d'air descendant",
+      "unit": "m/s",
+      "station": "paint",
+      "machine": "booth",
+      "nominal": 0.45,
+      "direction": "below",
+      "warn": 0.35,
+      "crit": 0.28,
+      "episodes_significatifs": 1,
+      "depassements_brefs_bruit": 0,
+      "episodes_devenus_critiques": 0,
+      "chronique": false,
+      "mediane_heures_marche_alerte_vers_critique": null,
+      "derniers_episodes": [
+        {
+          "debut": "2026-03-18 20:30",
+          "fin": "2026-03-23 21:45",
+          "critique": false
+        }
+      ]
+    },
+    "paint.filter_dp": {
+      "label": "Encrassement des filtres (perte de charge)",
+      "unit": "Pa",
+      "station": "paint",
+      "machine": "booth",
+      "nominal": 120,
+      "direction": "above",
+      "warn": 220,
+      "crit": 300,
+      "episodes_significatifs": 1,
+      "depassements_brefs_bruit": 0,
+      "episodes_devenus_critiques": 1,
+      "chronique": false,
+      "mediane_heures_marche_alerte_vers_critique": 66.0,
+      "derniers_episodes": [
+        {
+          "debut": "2026-03-16 17:45",
+          "fin": "2026-03-23 21:45",
+          "critique": true
+        }
+      ]
+    },
+    "paint.oven_temp": {
+      "label": "Température du four de laque et vernis",
+      "unit": "°C",
+      "station": "paint",
+      "machine": "oven",
+      "nominal": 140,
+      "direction": "deviation_abs",
+      "warn": 5,
+      "crit": 10,
+      "episodes_significatifs": 1,
+      "depassements_brefs_bruit": 5,
+      "episodes_devenus_critiques": 0,
+      "chronique": false,
+      "mediane_heures_marche_alerte_vers_critique": null,
+      "derniers_episodes": [
+        {
+          "debut": "2026-02-04 19:30",
+          "fin": "2026-02-04 20:15",
+          "critique": false
+        }
+      ]
+    },
+    "trim.delivery_delay": {
+      "label": "Retard de livraison des sièges",
+      "unit": "min",
+      "station": "trim",
+      "machine": "seats",
+      "nominal": 0,
+      "direction": "above",
+      "warn": 10,
+      "crit": 25,
+      "episodes_significatifs": 1,
+      "depassements_brefs_bruit": 0,
+      "episodes_devenus_critiques": 0,
+      "chronique": false,
+      "mediane_heures_marche_alerte_vers_critique": null,
+      "derniers_episodes": [
+        {
+          "debut": "2026-04-15 08:00",
+          "fin": "2026-04-16 21:45",
+          "critique": false
+        }
+      ]
+    },
+    "marry.hydraulic": {
+      "label": "Pression hydraulique de l'élévateur",
+      "unit": "bar",
+      "station": "marry",
+      "machine": "lift",
+      "nominal": 160,
+      "direction": "below",
+      "warn": 145,
+      "crit": 130,
+      "episodes_significatifs": 1,
+      "depassements_brefs_bruit": 0,
+      "episodes_devenus_critiques": 1,
+      "chronique": false,
+      "mediane_heures_marche_alerte_vers_critique": 36.5,
+      "derniers_episodes": [
+        {
+          "debut": "2026-05-20 17:30",
+          "fin": "2026-05-25 21:45",
+          "critique": true
+        }
+      ]
+    },
+    "marry.torque_dev": {
+      "label": "Écart de couple de serrage",
+      "unit": "%",
+      "station": "marry",
+      "machine": "screwdrivers",
+      "nominal": 1,
+      "direction": "above",
+      "warn": 5,
+      "crit": 10,
+      "episodes_significatifs": 1,
+      "depassements_brefs_bruit": 0,
+      "episodes_devenus_critiques": 0,
+      "chronique": false,
+      "mediane_heures_marche_alerte_vers_critique": null,
+      "derniers_episodes": [
+        {
+          "debut": "2026-10-01 06:00",
+          "fin": "2026-10-02 21:45",
+          "critique": false
+        }
+      ]
+    },
+    "marry.engine_stock": {
+      "label": "Stock de groupes motopropulseurs",
+      "unit": "min",
+      "station": "marry",
+      "machine": "engines",
+      "nominal": 60,
+      "direction": "below",
+      "warn": 25,
+      "crit": 10,
+      "episodes_significatifs": 1,
+      "depassements_brefs_bruit": 0,
+      "episodes_devenus_critiques": 0,
+      "chronique": false,
+      "mediane_heures_marche_alerte_vers_critique": null,
+      "derniers_episodes": [
+        {
+          "debut": "2025-12-04 06:30",
+          "fin": "2026-12-03 21:45",
+          "critique": false
+        }
+      ]
+    },
+    "qc.geometry_dev": {
+      "label": "Écart jeu et affleurement (max vs consigne)",
+      "unit": "mm",
+      "station": "qc",
+      "machine": "geometry",
+      "nominal": 0.25,
+      "direction": "above",
+      "warn": 0.5,
+      "crit": 0.8,
+      "episodes_significatifs": 1,
+      "depassements_brefs_bruit": 1,
+      "episodes_devenus_critiques": 1,
+      "chronique": false,
+      "mediane_heures_marche_alerte_vers_critique": 43.5,
+      "derniers_episodes": [
+        {
+          "debut": "2026-06-15 19:30",
+          "fin": "2026-06-18 21:45",
+          "critique": true
+        }
+      ]
+    }
+  },
+  "securite": {
+    "stamp.guard_closed": {
+      "label": "Barrières et portes fermées",
+      "evenements": 1,
+      "duree_mediane_min": 30.0
+    },
+    "weld.guard_closed": {
+      "label": "Barrières et portes fermées",
+      "evenements": 1,
+      "duree_mediane_min": 30.0
+    },
+    "paint.guard_closed": {
+      "label": "Barrières et portes fermées",
+      "evenements": 1,
+      "duree_mediane_min": 30.0
+    },
+    "qc.guard_closed": {
+      "label": "Barrières et portes fermées",
+      "evenements": 1,
+      "duree_mediane_min": 30.0
+    }
+  }
+}

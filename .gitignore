@@ -34,3 +34,13 @@ next-env.d.ts
 .DS_Store
 *.swp
 .idea/
+
+# Secrets, backups and local workflow state — never commit
+*.jsonl
+*.bak
+*.sandbox-bak
+*.bak.*
+badge_state.json
+*.token
+.token
+marketopenfactory.json
