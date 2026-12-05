@@ -24,6 +24,10 @@ Suis la procédure du skill `factory-twin`, avec ces ajouts :
 3. Alarme ou pré-alerte : `twin__get_state`, `twin__get_forecast`, `twin__record_diagnosis`, puis `twin__simulate`
    (options A/B/C chiffrées par le moteur) et `twin__propose_action` avec l'option au meilleur `net_eur`
    à risque égal. Trace chaque étape (`twin__record_trace`). Réponds en moins de 120 s : l'horloge repart seule ensuite.
+3bis. **Panne machine** (`get_state` montre une station avec un `fault_id` actif, statut `down`/`breakdown`) :
+   en plus de la reco à l'astreinte, traite-la comme un dépannage — applique la **section E** (délègue le
+   classement à `of-maintenance`, puis crée toi-même la/les consignes badge via `POST /tasks` en reportant
+   `details.fault_id`). C'est ce qui permet au technicien de valider FAIT et de déclencher la réparation du poste.
 4. Stock ou coût matière en jeu : lance `of-market` avec « Mission marché : <matière>, minute <n> ».
 5. Action `pending` à risque `medium` ou `high` : lance `of-critic` avec « Contester : action <act-id> ».
 6. `twin__send_chat` : une recommandation en 3 lignes pour l'astreinte (option, chiffres du moteur, risque).
