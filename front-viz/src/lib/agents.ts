@@ -111,13 +111,14 @@ export function opsEventToItem(e: OpsEvent, order: number): TimelineItem | null 
   const base = { key: `ops-${e.id}`, time: hhmmss(e.created_at), receivedAt, order, source: "ops" as const, deduced: false };
   const s = (k: string) => (e[k] == null ? "" : String(e[k]));
   switch (e.type) {
-    // Champs émis par agents/ops/server.py : task_sent {task, badge, priority}, task_ack {task}, task_done {task, by}.
+    // Champs émis par agents/ops/server.py : task_sent {task, badge, priority}, task_ack {task},
+    // task_done {task, by, machine?, cause_confirmee?}.
     case "task_sent":
       return { ...base, actor: "C", to: "hardware", title: "Consigne envoyée", text: `${s("task")} → badge ${s("badge")} · priorité ${s("priority") || "N/A"}`, tone: "warn" };
     case "task_ack":
       return { ...base, actor: "hardware", to: null, title: "Consigne reçue (accusé)", text: s("task"), tone: "info" };
     case "task_done":
-      return { ...base, actor: "hardware", to: "C", title: "Consigne terminée", text: `${s("task")}${s("by") ? ` · par ${s("by")}` : ""}`, tone: "ok" };
+      return { ...base, actor: "hardware", to: "C", title: "Consigne terminée", text: `${s("task")}${s("machine") ? ` · ${s("machine")}` : ""}${s("by") ? ` · par ${s("by")}` : ""}${s("cause_confirmee") ? ` · cause : ${s("cause_confirmee")}` : ""}`, tone: "ok" };
     case "market_price":
       return { ...base, actor: "A", to: null, title: "Prix marché", text: `${s("material")} ${s("value")} (${s("trend") || "tendance N/A"})`, tone: "info" };
     case "memory_written":
