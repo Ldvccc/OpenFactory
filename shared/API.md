@@ -40,7 +40,7 @@ exemple `http://localhost:5173`).
 
 | Méthode et route | Réponse |
 |---|---|
-| `GET /health` | `{"status": "up"}` |
+| `GET /health` | `{"status": "up", "api": "v1", "version"}` (version du serveur MCP du jumeau) |
 | `GET /state?view=summary\|all\|full` | `{"state": FactoryState}`. `summary` (défaut) : variables hors nominal seulement, sans historique ; `all` : toutes les variables ; `full` : tout, avec `history` |
 | `GET /variables?station=weld&machine=cooling&abnormal=1` | `{"minute", "variables": [Variable]}` |
 | `GET /history/{variable}?last=60` | `{"variable", "unit", "history": [{"min", "value"}]}` |

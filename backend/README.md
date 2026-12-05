@@ -80,6 +80,16 @@ L'humain règle la vitesse à chaud (`POST /api/v1/clock {"speed": 30}`, de 1 à
 `TWIN_AUTO_PAUSE` : `auto` (défaut : active seulement si un agent est réveillé), `on` (toujours,
 pour tester sans agent) ou `off`. Sans agent, l'usine ne s'arrête donc jamais toute seule.
 
+**Démo vivante** (mode serveur `web --live` uniquement, le CLI et les tests ne changent pas) :
+- `TWIN_AUTO_ROLLOVER_S` (défaut `30`) : à la fin du poste (minute 480), le jumeau attend ce nombre de
+  secondes réelles puis démarre un nouveau poste (usine neuve, le fil de discussion est conservé).
+  `0` = attendre un reset humain, comme avant. Une pause posée par l'humain bloque l'enchaînement.
+- `TWIN_AUTO_INCIDENTS` (défaut `0` dans le code, `1` dans `compose.yaml`) : un incident par poste, à une
+  minute tirée au hasard : usure du ferrage (`wear`), demande de cadence (`overload`) ou panne d'un poste
+  (60 min). Alarmes, réveil des agents et chaîne de maintenance tournent ainsi sans intervention.
+
+À ×60, un poste dure 8 minutes réelles : sans ces deux réglages, l'écran se figeait sur la fin de poste.
+
 Répétition reproductible (usine neuve, vitesse, panne, horloge en marche) :
 `POST /api/v1/demo {"scenario": "wear", "speed": 30}`, ou les boutons « Démo » de la console,
 ou `python -m twin demo wear --speed 30` en local.

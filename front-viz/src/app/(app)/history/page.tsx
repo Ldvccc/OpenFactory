@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { LineChart, Legend } from "@/components/charts";
 import TimeSeriesChart from "@/components/TimeSeriesChart";
 import { Card, Chip, EmptyState, PageHeader } from "@/components/ui";
+import { PixelIcon } from "@/components/shell/Pixel";
 import { twinApi } from "@/lib/twinClient";
 import { formatEuro } from "@/lib/status";
 
@@ -220,10 +221,26 @@ export default function HistoryPage() {
                   <option key={k} value={k}>{l}</option>
                 ))}
               </select>
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a cause…" className="w-36 border border-line bg-paper px-2 py-1" />
+              <label className="flex w-52 items-center gap-1.5 border border-line bg-paper px-2 py-1 focus-within:border-acid">
+                <PixelIcon name="search" size={11} className="shrink-0 text-muted" />
+                <input
+                  type="search"
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  placeholder="Search cause, station, machine…"
+                  aria-label="Search past incidents"
+                  className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
+                />
+                {q && (
+                  <button type="button" onClick={() => setQ("")} aria-label="Clear the search" className="font-mono text-[11px] text-muted hover:text-ink">
+                    ✕
+                  </button>
+                )}
+              </label>
             </div>
           }
         >
+          {incidents.length === 0 && <EmptyState>{q || station || kind ? "No incident matches these filters." : "No incident recorded."}</EmptyState>}
           <ul className="max-h-[560px] divide-y divide-line overflow-y-auto">
             {incidents.map((i) => (
               <li key={i.id}>

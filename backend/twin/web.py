@@ -104,7 +104,8 @@ class TwinAPI:
 
     # ------------------------------------------------------------ lecture
     def health(self, ctx) -> dict:
-        return {"status": "up"}
+        from .mcp import SERVER_INFO
+        return {"status": "up", "api": "v1", "version": SERVER_INFO["version"]}
 
     def state(self, ctx) -> dict:
         view = ctx["query"].get("view", "summary")

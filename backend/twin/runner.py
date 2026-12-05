@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import random
 import re
 import shlex
 import shutil
@@ -13,6 +14,7 @@ import threading
 import time
 import urllib.request
 
+from .errors import TwinError
 from .store import Store
 
 UNSAFE_CMD_CHARS = re.compile(r'[&|<>^%"`]')
@@ -98,6 +100,35 @@ def auto_pause_enabled(waker: "Waker | None") -> bool:
     return bool(waker and waker.enabled)
 
 
+AUTO_INCIDENT_KINDS = ("wear", "overload", "fault")
+
+
+def _auto_incident(eng, rng) -> None:
+    """Live demo: one incident per shift at a random minute, so alarms and agents always have work.
+
+    The plan lives in the state (`auto_incident`) and is drawn again at each new shift. The twin itself
+    plays the demo host here: a human can still inject more from the console.
+    """
+    plan = eng.state.get("auto_incident")
+    if not plan or plan.get("shift_start_seq") != eng.state.get("shift_seq", 0):
+        kind = rng.choice(AUTO_INCIDENT_KINDS)
+        plan = {"kind": kind, "at": rng.randint(20, 90) if kind == "overload" else rng.randint(30, 200),
+                "done": False, "shift_start_seq": eng.state.get("shift_seq", 0)}
+        eng.state["auto_incident"] = plan
+    if plan["done"] or eng.minute < plan["at"]:
+        return
+    plan["done"] = True
+    try:
+        if plan["kind"] == "fault":
+            from . import faults as faults_mod
+            stations = [st["id"] for st in eng.cfg["line"]["stations"]]
+            faults_mod.inject(eng, rng.choice(stations), None, 60, None)
+        else:
+            eng.inject(plan["kind"], {"x": rng.choice([8, 10, 12])} if plan["kind"] == "overload" else None)
+    except TwinError as e:  # a scenario or fault already running: skip this shift's incident
+        eng.log("demo", f"Automatic incident skipped: {e}", notify=False)
+
+
 def run_loop(store: Store, speed: float | None, until: int, waker: Waker | None = None,
              max_steps: int | None = None, stop: threading.Event | None = None, emit=None,
              auto_pause: bool | None = None) -> dict:
@@ -122,6 +153,12 @@ def run_loop(store: Store, speed: float | None, until: int, waker: Waker | None 
         store.save(eng)
     steps = wakes = 0
     minute = None
+    # Server mode only: once the shift is over, start a new one after this many real seconds, so the
+    # demo never freezes on the end-of-shift screen. 0 disables it (the shift then waits for a reset).
+    rollover_s = float(os.environ.get("TWIN_AUTO_ROLLOVER_S", "30")) if stop is not None else 0.0
+    ended_at: float | None = None
+    auto_incidents = stop is not None and os.environ.get("TWIN_AUTO_INCIDENTS", "0") == "1"
+    rng = random.Random()
     while not (stop and stop.is_set()):
         with store.locked():
             eng = store.load(auto_pause=auto_pause)
@@ -130,6 +167,16 @@ def run_loop(store: Store, speed: float | None, until: int, waker: Waker | None 
             minute = eng.minute
             if minute >= until and stop is None:
                 break
+            if minute >= until and rollover_s > 0:
+                ended_at = ended_at or time.monotonic()
+                human_hold = (eng.state.get("pause") or {}).get("by") == "human"
+                if not human_hold and time.monotonic() - ended_at >= rollover_s:
+                    eng.new_shift()
+                    minute, changed, ended_at = eng.minute, True, None
+            else:
+                ended_at = None
+            if auto_incidents and minute < until and not eng.state["paused"]:
+                _auto_incident(eng, rng)
             if minute < until and not eng.state["paused"]:
                 eng.tick(1)
                 minute = eng.minute

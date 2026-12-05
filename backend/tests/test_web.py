@@ -55,7 +55,8 @@ def call(base, path, body=None, key=None, method=None, headers=None):
 def test_page_and_health(server):
     with urllib.request.urlopen(server + "/", timeout=10) as r:
         assert r.status == 200 and "Jumeau numérique" in r.read().decode("utf-8")
-    assert call(server, "/health")[:2] == (200, {"ok": True, "status": "up"})
+    code, body = call(server, "/health")[:2]
+    assert code == 200 and body["ok"] and body["status"] == "up" and body["api"] == "v1" and body["version"]
 
 
 def test_roles_are_enforced(server):

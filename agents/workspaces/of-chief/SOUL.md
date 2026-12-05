@@ -47,7 +47,7 @@ Analyse en lecture seule, puis compte rendu. Le texte après le mot-clé est une
 2. Si la question porte sur un choix ou un « et si » : `twin__simulate` (standard ou options construites avec les
    actions de la liste fermée), autant de variantes que nécessaire. Tu peux lancer `of-market` pour un prix matière.
 3. Interdit ici : `twin__propose_action`, `twin__escalate`, `twin__clock`, les badges (`POST /tasks`). Tu ne valides jamais.
-4. Réponds en markdown, en français, sous ce plan exact :
+4. Réponds en markdown, dans la langue de la question, sous ce plan exact :
    `## Constat` (3 puces max, valeurs et repères des variables), `## Analyse` (cause probable, confiance),
    `## Simulations` (tableau option | véhicules perdus | coût € | risque, chiffres du moteur uniquement, ou « aucune »),
    `## Recommandation` (une action de la liste fermée, son gain chiffré, ce qu'il faut surveiller),

@@ -66,7 +66,7 @@ La web app (en anglais) :
   (risques), ORACLE (amélioration continue), MEDIC (maintenance : ordre des dépannages et consignes vers l'appli technicien, agent `of-maintenance` d'Antoine) ; à venir : VIGIL, PULSE, LOGOS, NEXUS, FORGE.
   Noms d'affichage : les identifiants OpenClaw (`of-chief`…) ne changent pas ;
 - **Alarms** : liste ISA-18.2, acquittement ;
-- **Settings** (menu *Account* en bas à gauche) : préférences, état du jumeau, API & MCP, connexion d'un agent et **About & Legal** (présentation, guide, limites, crédits).
+- **Settings** (en bas du menu) : préférences, connexions (jumeau, gateway, agents, service ops), sécurité et versions. Guide, limites et crédits : `docs/user-guide.md`.
 
 Le site vitrine (port 3002) est en FR / EN / 中文 (icône planète), avec une page **`/docs`** et des compteurs lus en direct sur le jumeau.
 
@@ -80,7 +80,12 @@ Jetons (une fois) : voir `backend/README.md` (`init-token`, `init-agent-key`). A
 - `shared/REFERENCES.md` : réalisme des variables (valeurs, sources industrielles, statut de chaque valeur)
 - `shared/schema/factory_state.schema.json` : contrat de l'état (v2.1) et `shared/factory_state.example.json`
 - `openclaw/SKILL.md` : procédure de l'agent
+- `docs/user-guide.md` : guide de la web app (pages, parcours, provenance des données, limites, crédits)
+- `agents/README.md` : l'équipe d'agents OpenClaw (ATLAS, MERCURY, TITAN, MEDIC, ORACLE, SENTINEL), installation et tests
+- `docs/maintenance-handoff.md` : chaîne panne → MEDIC → technicien (`mobile-app/`) → réparation
+- `backend/README.md` : moteur du jumeau, maîtrise du temps, enchaînement des postes et incidents automatiques
 - `docs/` : vision, architecture, rôles et conventions, design
+- `CHANGELOG.md` : historique des versions
 
 ## Travailler ensemble
 

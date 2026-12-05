@@ -1,22 +1,25 @@
 # agents/ : le workflow des agents OpenClaw (Sacha)
 
-Quatre agents, installés à côté des autres agents OpenClaw sans les toucher :
+Six agents, installés à côté des autres agents OpenClaw sans les toucher. Les identifiants `of-*` ne
+changent jamais (la web app et les scripts s'appuient dessus) ; les noms affichés viennent de `IDENTITY.md`.
+Tous lisent le jumeau par son serveur MCP (`twin__*`, skill `factory-twin`), sur Claude Sonnet 5.5.
 
-| Agent | Rôle | Skills | Réveillé par |
-| --- | --- | --- | --- |
-| `of-chief` | Chef d'usine, gère tout : priorise les pannes par coût, simule, décide, envoie les consignes aux badges, met à jour la mémoire | `twin-api`, `factory-ops` | Webhooks : `ALERTE JUMEAU`, `DECISION APPROUVEE`, `TACHE TERMINEE` |
-| `of-market` | Analyste marché : prix et tendance des matières premières, fournisseurs alternatifs (Exa) | `market-data` | Sous-agent de `of-chief` (rupture de stock) |
-| `of-critic` | Avocat du diable : re-simule sur un autre horizon et donne la meilleure objection avant validation humaine | `twin-api` | Sous-agent de `of-chief` (décision à risque) |
-| `of-coach` | Coach : note l'incident terminé et écrit des leçons que le chef relit au prochain incident | `run-review` | Sous-agent de `of-chief` (tâche terminée) |
+| Nom | Id | Rôle | Skills en plus | Lancé par |
+| --- | --- | --- | --- | --- |
+| ATLAS | `of-chief` | Directeur d'usine : diagnostique, simule, propose une action à valider, envoie les consignes aux badges | `factory-ops` | Réveil du jumeau (`[Jumeau numérique]`), service ops (`TACHE TERMINEE`…), Chat (`COPILOTE.`) |
+| TITAN | `of-machines` | Opérations (Antoine) : état des 6 postes, marges des tampons, criticité dynamique, lecture seule | `etat-machines` | ATLAS à chaque alarme, Chat |
+| MEDIC | `of-maintenance` | Maintenance (Antoine) : ordre des dépannages, technicien, file de consignes rendue à ATLAS | `priorisation-maintenance` | ATLAS sur panne machine, Chat |
+| MERCURY | `of-market` | Achats : prix des matières et fournisseurs via Exa (seul accès web) | `market-data` | ATLAS (stock, coût matière), Chat |
+| ORACLE | `of-coach` | Amélioration continue : note l'incident, écrit les leçons relues au suivant | `run-review` | ATLAS en arrière-plan (alarme résolue) |
+| SENTINEL | `of-critic` | Risques : re-simule une action en attente sur deux horizons, objection chiffrée | aucun | ATLAS en arrière-plan (action à risque) |
 
 ```
-Jumeau ──ALERTE──▶ of-chief ─ lit les leçons ─ simule (référence + 2 actions) ─ trie par gain
-                     │  POST /decisions ─▶ jumeau (auto si risque faible, sinon validation humaine)
-                     │     └─ décision à risque ─▶ of-critic ─▶ objection chiffrée dans le journal
-                     │  POST /tasks ─────▶ badge du bon métier
-                     └─ rupture de stock ─▶ of-market ─▶ Exa ─▶ POST /market/prices
-Badge (bouton) ──TACHE TERMINEE──▶ of-chief ─▶ POST /memory (bilan) ─▶ of-coach
-                                                   of-coach ─▶ GET /eval (barème) ─▶ POST /memory (leçons)
+Jumeau ──réveil──▶ ATLAS ─ diagnostic ─┬─▶ TITAN  (marges, criticité)      ─┐
+                                       ├─▶ MEDIC  (file de dépannages)      ─┤ faits rendus à ATLAS
+                                       └─▶ MERCURY (prix, si stock en jeu)  ─┘
+                   ATLAS ─ simulate A/B/C ─ propose_action ─▶ validation humaine (Console)
+                   ATLAS ─ POST /tasks ─▶ badge / appli technicien (mobile-app/)
+Badge FAIT ──TACHE TERMINEE──▶ ATLAS ─▶ ORACLE (score /eval, leçons en mémoire)
 ```
 
 ## La boucle d'amélioration (agents « récursifs »)
@@ -72,20 +75,26 @@ Après chaque modification d'un `SOUL.md` ou `SKILL.md` : relancer `install.sh -
 ## Lancer et tester
 
 ```bash
+docker compose up -d                                        # jumeau (8080), depuis la racine
 uv run --env-file agents/ops/.env agents/ops/server.py     # service ops, port 8001
+TWIN_URL=http://127.0.0.1:8080 OPS_URL=http://127.0.0.1:8001 agents/scripts/install.sh          # à blanc
+TWIN_URL=http://127.0.0.1:8080 OPS_URL=http://127.0.0.1:8001 agents/scripts/install.sh --apply  # installe
 openclaw logs --follow                                      # dans un autre terminal
-uv run agents/eval/run_scenarios.py --rounds 2 --approve    # rejoue les pannes et note les agents
 ```
 
-Test à la main :
+### Tester TITAN (méthode d'Antoine) et le voir dans la console OpenClaw
 
-```bash
-curl -s -X POST http://127.0.0.1:8000/incidents -H 'Content-Type: application/json' -d '{"type":"robot_failure"}'
-curl -s http://127.0.0.1:8001/tasks
-curl -s -X POST http://127.0.0.1:8001/tasks/task-2/done -H 'Content-Type: application/json' -d '{"note":"robot R2 réparé"}'
-curl -s "http://127.0.0.1:8001/eval?incident_id=inc-1"
-curl -s "http://127.0.0.1:8001/memory?kind=lesson"
-```
+1. Provoquer une panne (action humaine, jeton humain) :
+   `curl -s -X POST http://127.0.0.1:8080/api/v1/faults -H "Authorization: Bearer $TWIN_HUMAN_TOKEN" -H 'Content-Type: application/json' -d '{"station":"weld","duration_min":60}'`
+   (ou le bouton de panne de la Console de la web app).
+2. Interroger TITAN par le gateway, dans sa session principale :
+   `openclaw agent --agent of-machines "--message=Diagnostic : poste weld, panne en cours."`
+3. Ouvrir http://127.0.0.1:18789/chat/of-machines : la question, les appels d'outils `twin__*` et la
+   réponse y sont. Attendu : tableau des postes avec marges amont et aval, criticité (immédiate, court
+   terme ou non bloquante), délai du moteur (`get_forecast`), coût simulé, indices de cause.
+
+Depuis la web app : Chat, agent TITAN, action « Station diagnosis ». Ces questions passent par une
+session dédiée (`webapp-…`), visible dans la liste des sessions de la console OpenClaw.
 
 ## Pièges connus
 
@@ -93,7 +102,5 @@ curl -s "http://127.0.0.1:8001/memory?kind=lesson"
   de `&&` ni de `$VARIABLE` : OpenClaw refuse ces formes. D'où les URLs écrites en clair dans les skills.
 - **Apostrophes** : une apostrophe droite dans un texte JSON casse la commande `curl '...'`. Les skills imposent ’.
 - **Sous-agents non bloquants** : ils écrivent eux-mêmes dans le journal ; `of-chief` ne les attend pas.
-- **Plusieurs pannes bloquantes** : le jumeau ne simule qu'une action à la fois, les gains peuvent tous valoir 0.
-  Proposition à Ludo : `docs/api-agents.md` section 5.
-- **Architecture à trancher avec l'équipe** : le repo prévoit un état partagé en fichiers JSON, ces agents
-  passent par HTTP. Deux agents qui écrivent le même fichier en même temps peuvent s'écraser.
+- **Langue** : les agents répondent dans la langue de la question ; tout ce qui s'affiche (consignes de
+  badge, journal, messages à l'astreinte) est en anglais, comme la web app.

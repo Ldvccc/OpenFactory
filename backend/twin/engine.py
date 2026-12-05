@@ -510,6 +510,14 @@ class Engine:
         self.refresh()
         self.log("reset", "Plant reset to its initial state.")
 
+    def new_shift(self) -> None:
+        """Start the next shift: fresh line state, but the operator chat carries over."""
+        chat, seq = self.state.get("chat", []), self.state.get("shift_seq", 0)
+        self.state = new_state(self.cfg)
+        self.state["chat"], self.state["shift_seq"] = chat, seq + 1
+        self.refresh()
+        self.log("reset", "Shift over: a new shift starts (automatic rollover).")
+
     # ================================================================== validation humaine
     def require_human(self, token: str | None) -> None:
         check = self.authorizer or auth_mod.verify_token

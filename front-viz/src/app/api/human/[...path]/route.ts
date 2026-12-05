@@ -26,3 +26,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ path: string[]
     return Response.json({ ok: false, error: "Twin unreachable." }, { status: 502 });
   }
 }
+
+/** GET /api/human/status: whether the server holds a human token (never the token itself). */
+export async function GET(_req: Request, ctx: { params: Promise<{ path: string[] }> }) {
+  const { path } = await ctx.params;
+  if (path.join("/") !== "status") return Response.json({ ok: false, error: "Unknown route." }, { status: 404 });
+  return Response.json({ ok: true, serverToken: !!process.env.TWIN_HUMAN_TOKEN });
+}
