@@ -310,11 +310,15 @@ def list_tasks(status: str | None = None, badge: str | None = None):
     if status:
         clauses.append("status = ?")
         params.append(status)
-    if badge:  # lets the chief check for an existing open task before creating a duplicate
+    # lets the chief check for an existing open task before creating a duplicate
+    if badge:
         clauses.append("badge = ?")
         params.append(badge)
     where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
-    return [task_out(r) for r in rows(f"SELECT * FROM tasks{where} ORDER BY id", tuple(params))]
+    return [
+        task_out(r)
+        for r in rows(f"SELECT * FROM tasks{where} ORDER BY id", tuple(params))
+    ]
 
 
 @app.post("/tasks/{task_id}/ack")
@@ -325,7 +329,12 @@ async def ack_task(task_id: str, body: TaskUpdate | None = None):
         write(
             "UPDATE tasks SET status=CASE WHEN status='sent' THEN 'ack' ELSE status END, "
             "ack_by=?, details=?, updated_at=? WHERE id=?",
-            ((body.by if body else None) or task["badge"], merge_details(task, extra), now(), task["id"]),
+            (
+                (body.by if body else None) or task["badge"],
+                merge_details(task, extra),
+                now(),
+                task["id"],
+            ),
         )
         log_event("task_ack", task=task_id)
         # A reasoned ack = the technician picked this task: wake the chief to re-rank the queue.
@@ -342,14 +351,19 @@ async def ack_task(task_id: str, body: TaskUpdate | None = None):
 async def done_task(task_id: str, body: TaskUpdate | None = None):
     task = get_task(task_id)
     if task["status"] == "done":
-        return task_out(
-            task
-        )  # idempotent: a double button press must not wake the agent twice
+        # idempotent: a double button press must not wake the agent twice
+        return task_out(task)
     by = (body.by if body else None) or task["badge"]
     note = (body.note if body else None) or ""
     write(
         "UPDATE tasks SET status='done', done_by=?, note=?, details=?, updated_at=? WHERE id=?",
-        (by, note, merge_details(task, body.details if body else None), now(), task["id"]),
+        (
+            by,
+            note,
+            merge_details(task, body.details if body else None),
+            now(),
+            task["id"],
+        ),
     )
     log_event("task_done", task=task_id, by=by)
     await mirror("badge", f"{task['badge']} : tâche {task_id} terminée. {note}".strip())
@@ -381,12 +395,19 @@ async def refuse_task(task_id: str, body: TaskUpdate | None = None):
     """Technician could not do it (PAS FAIT). Wakes the chief so it escalates."""
     task = get_task(task_id)
     if task["status"] == "refused":
-        return task_out(task)  # idempotent: a double press must not wake the agent twice
+        # idempotent: a double press must not wake the agent twice
+        return task_out(task)
     by = (body.by if body else None) or task["badge"]
     note = (body.note if body else None) or ""
     write(
         "UPDATE tasks SET status='refused', done_by=?, note=?, details=?, updated_at=? WHERE id=?",
-        (by, note, merge_details(task, body.details if body else None), now(), task["id"]),
+        (
+            by,
+            note,
+            merge_details(task, body.details if body else None),
+            now(),
+            task["id"],
+        ),
     )
     log_event("task_refused", task=task_id, by=by)
     await mirror("badge", f"{task['badge']} : tâche {task_id} PAS FAIT. {note}".strip())
