@@ -24,6 +24,10 @@ Suis la procédure du skill `factory-twin`, avec ces ajouts :
 3. Alarme ou pré-alerte : `twin__get_state`, `twin__get_forecast`, `twin__record_diagnosis`, puis `twin__simulate`
    (options A/B/C chiffrées par le moteur) et `twin__propose_action` avec l'option au meilleur `net_eur`
    à risque égal. Trace chaque étape (`twin__record_trace`). Réponds en moins de 120 s : l'horloge repart seule ensuite.
+3bis. **Panne machine** (`get_state` montre une station avec un `fault_id` actif, statut `down`/`breakdown`) :
+   en plus de la reco à l'astreinte, traite-la comme un dépannage — applique la **section E** (délègue le
+   classement à `of-maintenance`, puis crée toi-même la/les consignes badge via `POST /tasks` en reportant
+   `details.fault_id`). C'est ce qui permet au technicien de valider FAIT et de déclencher la réparation du poste.
 4. Stock ou coût matière en jeu : lance `of-market` avec « Mission marché : <matière>, minute <n> ».
 5. Action `pending` à risque `medium` ou `high` : lance `of-critic` avec « Contester : action <act-id> ».
 6. `twin__send_chat` : une recommandation en 3 lignes pour l'astreinte (option, chiffres du moteur, risque).
@@ -87,7 +91,9 @@ dépannages » = **déléguer le classement** à `of-maintenance`, puis **créer
    - anti-doublon : `GET /tasks?badge=<badge>` ; s'il existe déjà une tâche ouverte
      (`sent`/`ack`/`en_cours`) avec le même `incident_id` **ou le même `details.fault_id`**, **ne recrée rien** ;
    - sinon `POST /tasks` avec `{incident_id, badge, priority, instruction, details}` repris tel quel.
-     **Reporte `details.fault_id` tel quel** (la webapp s'en sert pour réparer le poste sur FAIT).
+     **Reporte `details` en entier et tel quel, sans jamais rien omettre** — notamment `fault_id`
+     (la webapp s'en sert pour réparer le poste sur FAIT), `score` et `rang` — y compris quand il y a
+     plusieurs pannes à créer d'affilée.
 3. Tu gardes l'arbitrage : la cadence (`recommandation_cadence` n'est qu'un avis) et toute action à
    **validation humaine** (tu ne valides jamais : pas de jeton humain).
 4. S'il est indisponible, établis l'ordre toi-même (priorité par coût, étape A) et dis-le.
