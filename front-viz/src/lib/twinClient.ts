@@ -181,7 +181,8 @@ export interface LiveClock {
 export interface LiveTwinState {
   t: number; // minute simulée
   paused: boolean; // usine à l'arrêt (pause équipe ou pause manuelle) : postes affichés en gris
-  source: "live" | "demo";
+  /** live: just read from the twin; offline: the twin stopped answering, values are the last received. */
+  source: "live" | "offline";
   stations: Record<string, LiveStationState>;
   kpis: LiveKpis;
   incidents: TwinIncident[];
@@ -250,54 +251,6 @@ export function incidentStationId(inc: TwinIncident): string | null {
   return typeof s === "string" && STATION_IDS.has(s) ? s : null;
 }
 
-// ------------------------------------------------------------------ mode démo (jumeau injoignable)
-function demoState(tSeed: number): LiveTwinState {
-  // État plausible et stable pour prévisualiser l'UI sans backend (scénario phare du dossier v3).
-  const t = tSeed;
-  const stations: Record<string, LiveStationState> = {};
-  // Files d'ENTRÉE (même sémantique que le jumeau) : tampon initial du poste amont. Ferrage arrêté
-  // => les tôles s'accumulent avant lui et l'aval se vide.
-  const weldStop = t > 40 ? t - 40 : 0;
-  STATIONS.forEach((s, i) => {
-    const isWeld = s.id === "weld";
-    const status: StationStatus = isWeld && t > 10 ? (t > 40 ? "down" : "warning") : "ok";
-    const upstream = STATIONS[i - 1];
-    let queue = upstream?.bufferInitial ?? null;
-    if (queue != null && s.id === "weld") queue = Math.min(upstream.bufferMax ?? queue, queue + weldStop);
-    if (queue != null && s.id === "paint") queue = Math.max(0, queue - weldStop);
-    stations[s.id] = {
-      status,
-      rawStatus: status,
-      sourceStation: null,
-      queue,
-      bufferMax: s.bufferMax,
-      throughputVph: isWeld && t > 10 ? Math.max(0, s.capacityVph * (t > 40 ? 0 : 0.68)) : s.capacityVph,
-    };
-  });
-  return {
-    t,
-    paused: false,
-    source: "demo",
-    stations,
-    kpis: {
-      throughputPerHour: 60,
-      nominalPerHour: 60,
-      carsOk: Math.round((t / 60) * 58),
-      carsRejected: Math.round((t / 60) * 1.2),
-      delayVsPlanCars: t > 10 ? Math.round((t - 10) * 0.25) : 0,
-      defectRate: t > 10 ? 1.6 : 0.5,
-      totalCost: t > 10 ? Math.round((t - 10) * 133) : 0,
-      lossSinceOpenIncident: t > 10 ? Math.round((t - 10) * 133) : 0,
-      oeePct: t > 10 ? 78 : 85,
-    },
-    incidents: [],
-    decisions: [],
-    robots: null,
-    stock: null,
-    pendingDeliveries: [],
-    montageBlockedBy: null,
-  };
-}
 
 // ------------------------------------------------------------------ conversion de l'état v1
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -533,7 +486,8 @@ function toState(raw: Raw): LiveTwinState {
 
 let lastOptions: Raw[] = [];
 
-export async function fetchTwinState(): Promise<LiveTwinState> {
+/** Current twin state, or null when the twin does not answer (never a generated state). */
+export async function fetchTwinState(): Promise<LiveTwinState | null> {
   try {
     const res = await fetch(`${API}/state?view=all`, { cache: "no-store", signal: AbortSignal.timeout(2500) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -541,9 +495,7 @@ export async function fetchTwinState(): Promise<LiveTwinState> {
     lastOptions = body.state?.agent?.options ?? [];
     return toState(body.state);
   } catch {
-    // Jumeau indisponible : mode démo local pour continuer à travailler l'UI.
-    const seed = Math.floor(Date.now() / 1000) % 90;
-    return demoState(seed);
+    return null;
   }
 }
 
@@ -625,6 +577,18 @@ export async function fetchEvents(since: number): Promise<TwinEvent[] | null> {
 
 // ------------------------------------------------------------------ actions humaines
 const TOKEN_KEY = "openfactory.humanToken";
+export const PROFILE_KEY = "of.profile";
+export type Profile = { name: string; email: string };
+
+/** Operator profile kept in this browser (Profile page). */
+export function readProfile(): Profile {
+  try {
+    const p = JSON.parse(window.localStorage.getItem(PROFILE_KEY) ?? "{}");
+    return { name: typeof p.name === "string" ? p.name : "", email: typeof p.email === "string" ? p.email : "" };
+  } catch {
+    return { name: "", email: "" };
+  }
+}
 
 function readToken(): string {
   try {
@@ -640,10 +604,12 @@ function readToken(): string {
  * once, kept for the browser session.
  */
 export async function humanApi<T = Record<string, unknown>>(path: string, body: unknown = {}): Promise<T> {
+  // The name of the Profile page signs the action in the twin's audit log (X-Twin-Actor).
+  const actor = typeof window === "undefined" ? "" : readProfile().name;
   const send = (token: string) =>
     fetch(`/api/human${path}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", ...(token ? { "X-Human-Token": token } : {}) },
+      headers: { "Content-Type": "application/json", ...(token ? { "X-Human-Token": token } : {}), ...(actor ? { "X-Twin-Actor": encodeURIComponent(actor) } : {}) },
       body: JSON.stringify(body ?? {}),
       cache: "no-store",
       signal: AbortSignal.timeout(60000),

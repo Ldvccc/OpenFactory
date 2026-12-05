@@ -31,7 +31,7 @@ export default function FactorySynoptic({ state, selectedId, onSelect }: Props) 
         Assembly line — Open Factory
       </text>
       <text x={40} y={52} className="fill-slate-500" fontSize={12}>
-        {state?.source === "demo" ? "Demo mode (backend not detected)" : "Connected to the twin"} · t = {state?.t ?? 0} min
+        {state?.source === "live" ? "Connected to the twin" : "Twin unreachable · last values received"} · t = {state?.t ?? 0} min
       </text>
 
       {STATIONS.map((station, i) => {

@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { TwinEvent } from "@/lib/twinClient";
 import { OpsEvent } from "@/lib/opsClient";
-import { Actor, ACTORS, ILLUSTRATIVE_TIMELINE, opsEventToItem, TimelineItem, twinEventToItem } from "@/lib/agents";
+import { Actor, ACTORS, opsEventToItem, TimelineItem, twinEventToItem } from "@/lib/agents";
 import SourceBadge from "./SourceBadge";
 import { IconChevronRight } from "./icons";
 
@@ -33,12 +33,11 @@ export default function AgentJournal({ events, opsEvents, connected }: Props) {
   const stickToBottom = useRef(true);
 
   const items = useMemo<TimelineItem[]>(() => {
-    if (!connected) return ILLUSTRATIVE_TIMELINE.map((it, i) => ({ ...it, receivedAt: 0, order: i }));
     const twin = events.map((e, i) => twinEventToItem(e, i));
     const ops = opsEvents.map((e, i) => opsEventToItem(e, 100000 + i)).filter((x): x is TimelineItem => !!x);
     // Ordre de réception, puis ordre propre à chaque journal.
     return [...twin, ...ops].sort((a, b) => a.receivedAt - b.receivedAt || a.order - b.order);
-  }, [events, opsEvents, connected]);
+  }, [events, opsEvents]);
 
   const visible = filter === "all" ? items : items.filter((it) => it.actor === filter || it.to === filter);
 
@@ -71,7 +70,7 @@ export default function AgentJournal({ events, opsEvents, connected }: Props) {
         </div>
         {!connected && (
           <p className="text-[10px] text-amber-800">
-            Demo mode: illustrative sequence, no real exchange. When connected, only received events are shown.
+            Twin unreachable: only the events received before the link was lost are shown.
           </p>
         )}
       </header>

@@ -4,7 +4,8 @@
 // (human token); acknowledging never clears an alarm and never executes anything. An alarm that returned
 // to normal stays listed until it has been acknowledged.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { beep } from "@/components/shell/AlarmNotifier";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { PixelIcon } from "@/components/shell/Pixel";
 import { Button, Card, Chip, EmptyState, PageHeader } from "@/components/ui";
 import { humanPost } from "@/lib/humanApi";
@@ -39,22 +40,6 @@ const SEV_STYLE: Record<string, string> = {
 };
 const SOUND_KEY = "of.alarms.sound";
 
-function beep() {
-  try {
-    const ctx = new AudioContext();
-    const o = ctx.createOscillator();
-    const g = ctx.createGain();
-    o.type = "square";
-    o.frequency.value = 880;
-    g.gain.value = 0.04;
-    o.connect(g).connect(ctx.destination);
-    o.start();
-    o.stop(ctx.currentTime + 0.25);
-  } catch {
-    /* audio unavailable */
-  }
-}
-
 export default function AlarmsPage() {
   const { raw } = useTwinData();
   const [scope, setScope] = useState<"active" | "all">("active");
@@ -65,7 +50,6 @@ export default function AlarmsPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sound, setSound] = useState(false);
-  const heard = useRef<Set<string>>(new Set());
 
   const load = useCallback(async () => {
     try {
@@ -97,13 +81,7 @@ export default function AlarmsPage() {
       .catch(() => {});
   }, []);
 
-  // Audible annunciation of new unacknowledged critical alarms.
-  useEffect(() => {
-    if (!alarms) return;
-    const fresh = alarms.filter((a) => a.state === "active_unack" && a.severity === "critical" && !heard.current.has(a.id));
-    fresh.forEach((a) => heard.current.add(a.id));
-    if (sound && fresh.length) beep();
-  }, [alarms, sound]);
+  // New critical alarms are announced app-wide by <AlarmNotifier /> (layout), following this switch.
 
   const stations: Record<string, string> = useMemo(
     () => Object.fromEntries(((raw?.stations as any[]) ?? []).map((s) => [s.id, s.name])),

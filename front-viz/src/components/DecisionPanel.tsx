@@ -63,7 +63,7 @@ export default function DecisionPanel({ state, actions, onFocusStation }: Props)
         <p className="text-xs text-slate-500">
           {state?.source === "live"
             ? "No open incident. Options A/B/C will show up here as soon as an incident is raised."
-            : "Demo mode: no twin connected, so there is no real decision to show."}
+            : "Twin unreachable: no decision to show."}
         </p>
       ) : (
         <>

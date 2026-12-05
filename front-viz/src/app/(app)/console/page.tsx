@@ -29,10 +29,9 @@ export default function ConsolePage() {
     setFeedback(res.ok ? { ok: true, text: `${label}: done.` } : { ok: false, text: `${label}: ${res.error}` });
   };
 
-  const variables = useMemo(() => {
-    const all = Object.values(state?.variables ?? {});
-    return onlyAbnormal ? all.filter((v) => v.status !== "normal") : all;
-  }, [state?.variables, onlyAbnormal]);
+  const allVariables = useMemo(() => Object.values(state?.variables ?? {}), [state?.variables]);
+  const abnormalCount = allVariables.filter((v) => v.status !== "normal").length;
+  const variables = useMemo(() => (onlyAbnormal ? allVariables.filter((v) => v.status !== "normal") : allVariables), [allVariables, onlyAbnormal]);
 
   return (
     <div className="pb-10">
@@ -40,9 +39,18 @@ export default function ConsolePage() {
         <Chip tone={clock?.paused ? "warn" : "acid"}>
           {clock?.paused ? (clock.pauseReason === "auto" ? "clock frozen · agent analysing" : "clock paused") : "clock running"}
         </Chip>
-        <Chip>t = {state?.t ?? 0} min · ×{clock?.speed ?? 1}</Chip>
-        <Link href="/backend" className="rounded-xl border border-line bg-white px-3.5 py-2 text-sm font-medium hover:border-ink/30">
-          Advanced instrumentation →
+        <Chip>{state ? `t = ${state.t} min · ×${clock?.speed ?? 1}` : "twin unreachable"}</Chip>
+        <Link
+          href="/backend"
+          className="group flex items-center gap-3 border border-line bg-white px-3.5 py-2 hover:border-ink/40"
+          title="Every machine of the line: sensors, thresholds, trends and fault injection"
+        >
+          <span className="flex flex-col leading-tight">
+            <span className="text-[13px] font-medium">Instrumentation</span>
+            <span className="font-mono text-[10.5px] text-muted">{allVariables.length ? `${allVariables.length} sensors` : "machines · sensors"}</span>
+          </span>
+          {abnormalCount > 0 && <span className="bg-amber-500 px-1.5 font-mono text-[10px] font-semibold text-white">{abnormalCount} abnormal</span>}
+          <span className="text-muted transition-transform group-hover:translate-x-0.5">→</span>
         </Link>
       </PageHeader>
 

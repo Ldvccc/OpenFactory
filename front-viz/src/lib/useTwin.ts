@@ -26,6 +26,11 @@ export function useTwin() {
     const tick = async () => {
       const s = await fetchTwinState();
       if (!active) return;
+      if (!s) {
+        // Twin unreachable: keep the last values received, marked offline (cached), never invent new ones.
+        setState((prev) => (prev ? { ...prev, source: "offline" } : null));
+        return;
+      }
 
       // Reset du jumeau (bouton du backend) : le temps et les ids d'événements repartent de 0.
       if (s.source === "live" && s.t < lastTRef.current) {

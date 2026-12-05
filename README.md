@@ -41,32 +41,43 @@ Détails : [`docs/architecture.md`](docs/architecture.md). Contrats : [`shared/`
 
 ```bash
 docker compose up -d --build                        # jumeau (API interne 8080, Modbus 5020)
+agents/scripts/install.sh --apply                   # agents OpenClaw (une fois ; macOS, Linux, Windows Git Bash)
+openclaw gateway                                    # gateway OpenClaw : garde les agents chauds (réponses en ~1 min)
+python agents/ops/server.py                         # service ops :8001 (dépendances : fastapi, uvicorn, httpx ; uv run le fait seul)
 cd front-viz && npm ci && npm run dev               # web app : http://localhost:3000
 cd site && npm ci && npm run dev -- --port 3002     # site vitrine : http://localhost:3002
 # ou tout en Docker (jumeau + web app) : docker compose --profile front up -d --build
 ```
+
+Secrets, jamais dans git : `ANTHROPIC_API_KEY`, `EXA_API_KEY` et `TWIN_AGENT_KEY` (clé agent du jumeau) dans
+`~/.openclaw/.env` ; `TWIN_HUMAN_TOKEN`, `EXA_API_KEY` et `OPENCLAW_COPILOT=1` dans `front-viz/.env.local`.
+La page **API & Connections** de la web app vérifie chaque liaison en vrai (jumeau, MCP, OpenClaw, Claude, Exa,
+service ops) et lance un test réel par agent.
 
 Pas de connexion : l'app s'ouvre directement. Les actions humaines (validation, acquittement, pannes,
 horloge) passent par le relais `/api/human` du serveur Next : jeton humain lu dans `TWIN_HUMAN_TOKEN`
 (`front-viz/.env.local`, côté serveur) ou demandé une fois dans le navigateur. Voir `front-viz/.env.local.example`
 (`EXA_API_KEY` pour la recherche web du Chat, `OPENCLAW_COPILOT=1` pour parler aux agents).
 
-La web app (en anglais) :
-- **Chat** : on parle aux agents (ATLAS par défaut), avec recherche web Exa côté serveur ; les sources sont
-  citées sous chaque réponse, commandes `/sources`, `/web <requête>`, `/help` ;
-- **Supervision** : synoptique de ligne simplifié et vue 3D (détail de chaque machine, données en temps réel),
-  onglets **Performance** (TRS, production, fiabilité), **History** (un an de production simulé par le jumeau :
-  bilan mois par mois, fiabilité MTBF/MTTR de chaque machine, incidents passés avec la décision prise à l'époque et
-  les mesures autour ; c'est la mémoire des agents, outils MCP `archive_*`) et **Backend** (instrumentation, pannes,
-  variables par machine). L'historique se génère tout seul au premier démarrage du conteneur Docker du jumeau, ou à la main :
-  `python -m twin archive-build` (quelques minutes) ;
-- **Console** : le jumeau numérique (commandes, variables, flux d'événements) où humains et agents travaillent
-  ensemble (décision en attente, activité des agents) ;
-- **Agents** : ATLAS (directeur d'usine), MERCURY (achats, web Exa), TITAN (opérations machines), SENTINEL
-  (risques), ORACLE (amélioration continue), MEDIC (maintenance : ordre des dépannages et consignes vers l'appli technicien, agent `of-maintenance` d'Antoine) ; à venir : VIGIL, PULSE, LOGOS, NEXUS, FORGE.
-  Noms d'affichage : les identifiants OpenClaw (`of-chief`…) ne changent pas ;
-- **Alarms** : liste ISA-18.2, acquittement ;
-- **Settings** (menu *Account* en bas à gauche) : préférences, état du jumeau, API & MCP, connexion d'un agent et **About & Legal** (présentation, guide, limites, crédits).
+La web app (en anglais). Menu du haut : Chat, Console, Supervision, Agents ; en bas : Docs, API & Connections,
+Settings, Profile.
+- **Chat** : une conversation par agent, chacun avec ses questions suggérées et ses actions en un clic (MERCURY
+  cherche sur le web avec Exa, sources citées) ; conversations gardées dans le navigateur, avec recherche ;
+  commandes `/sources`, `/web <requête>`, `/help` ;
+- **Console** : le jumeau numérique (horloge, scénarios, décision en attente, activité des agents) ;
+- **Supervision** : ligne et vue 3D en temps réel, onglets **Performance**, **Alarms** (ISA-18.2, acquittement),
+  **History** (un an de production simulé : bilan mensuel, fiabilité MTBF/MTTR, incidents passés avec la décision
+  prise et les mesures autour ; mémoire des agents, outils MCP `archive_*`) et **Instrumentation** (chaque machine,
+  capteurs, pannes) ;
+- **Agents** : ATLAS (directeur d'usine), MERCURY (achats, Exa), TITAN (opérations machines), ORACLE (amélioration
+  continue), MEDIC (maintenance, agent d'Antoine) et SENTINEL (risques, à la demande, hors démo standard) ; un clic
+  ouvre la fiche (rôle, outils, limites, état réel dans OpenClaw, test en direct). Identifiants OpenClaw inchangés ;
+- **Docs** (liens vers GitHub), **API & Connections** (vérifications réelles), **Settings** (préférences,
+  notifications, accès et sécurité, versions), **Profile** (le nom signe vos actions dans le journal d'audit ;
+  pas de mot de passe : la connexion a été retirée).
+
+Quand le jumeau ne répond plus, l'app garde les dernières valeurs reçues en les signalant comme telles ; elle
+n'invente jamais de données.
 
 Le site vitrine (port 3002) est en FR / EN / 中文 (icône planète), avec une page **`/docs`** et des compteurs lus en direct sur le jumeau.
 

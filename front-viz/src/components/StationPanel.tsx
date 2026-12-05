@@ -270,7 +270,7 @@ export default function StationPanel({ stationId, state, events = [], actions = 
 
 function EquipmentLive({ stationId, state }: { stationId: string; state: LiveTwinState | null }) {
   if (state?.source !== "live") {
-    return <Empty>Demo mode: no real equipment data.</Empty>;
+    return <Empty>Twin unreachable: no live equipment data.</Empty>;
   }
   const rows: { label: string; value: string; bad?: boolean }[] = [];
   if (stationId === "weld" && state.robots) {

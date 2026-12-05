@@ -59,10 +59,10 @@ export default function KpiBar({ state }: { state: LiveTwinState | null }) {
         </div>
       </div>
       <p className="flex items-center gap-1.5 text-[10px] text-slate-500">
-        <SourceBadge source={live ? "calculated" : "demo"} />
+        <SourceBadge source={live ? "calculated" : "na"} />
         {live
           ? "KPIs computed by the twin from the running simulation — fictitious monetary values (demo config)."
-          : "Demo mode: KPIs generated locally by the front end, no twin connected — do not present them as measurements."}
+          : "Twin unreachable: last KPIs received, not live."}
       </p>
     </div>
   );

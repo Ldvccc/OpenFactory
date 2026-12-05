@@ -5,7 +5,7 @@ import { runAgent } from "@/lib/openclaw";
 // `openclaw agent` CLI. No API key lives here: OpenClaw owns its credentials, and the web app's own secrets
 // are stripped from the child process (lib/openclaw.ts). Disabled unless OPENCLAW_COPILOT=1.
 
-const AGENTS = new Set(["of-chief", "of-market", "of-critic", "of-coach", "of-machines"]);
+const AGENTS = new Set(["of-chief", "of-market", "of-critic", "of-coach", "of-machines", "of-maintenance"]);
 const MAX_QUESTION = 2000;
 
 type Body = { question?: string; agent?: string; session?: string; mode?: "copilot" | "raw" };

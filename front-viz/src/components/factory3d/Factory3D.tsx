@@ -336,7 +336,7 @@ export default function Factory3D({
         <b className="text-slate-800">Flow display</b>: the number of parts follows the <code>/state</code> queues (max{" "}
         {visibleCapacity(SPACING - 2 * HALF)} drawn, {beltSlots(SPACING - 2 * HALF)} on the belt); this is not an individual
         vehicle tracking.
-        {state?.source !== "live" && <span className="text-amber-700"> Demo mode: queues generated locally.</span>}
+        {state?.source !== "live" && <span className="text-amber-700"> Twin unreachable: last values received.</span>}
       </p>
     </div>
   );

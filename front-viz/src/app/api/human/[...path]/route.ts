@@ -9,10 +9,17 @@ export async function POST(req: Request, ctx: { params: Promise<{ path: string[]
   const { path } = await ctx.params;
   if (!path.every((p) => /^[A-Za-z0-9_.-]+$/.test(p))) return Response.json({ ok: false, error: "Invalid path." }, { status: 400 });
   const body = await req.text();
+  // Name from the Profile page: signs the action in the twin's audit log (letters, digits, spaces, . - @ only).
+  let actor = req.headers.get("x-twin-actor") ?? "";
+  try {
+    actor = decodeURIComponent(actor);
+  } catch {}
+  // Header values must stay Latin-1 on the way to the twin.
+  actor = actor.replace(/[^\p{L}\p{N} .@'-]/gu, "").replace(/[^\u0000-ÿ]/g, "").trim().slice(0, 60);
   try {
     const res = await fetch(`${TWIN_API_URL}/api/v1/${path.join("/")}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, ...(actor ? { "X-Twin-Actor": actor } : {}) },
       body: body || "{}",
       cache: "no-store",
       signal: AbortSignal.timeout(60000),

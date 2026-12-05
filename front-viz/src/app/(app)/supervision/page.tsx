@@ -153,7 +153,7 @@ export default function SupervisionPage() {
             }`}
             title={live ? "Data from the twin (live simulation)." : "No twin reachable: locally generated data."}
           >
-            {live ? "● Twin connected · simulation" : "● Demo mode · local data"}
+            {live ? "● Twin connected" : state ? "○ Twin unreachable · last values received" : "○ Twin unreachable"}
           </span>
           <span
             className={`border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide ${

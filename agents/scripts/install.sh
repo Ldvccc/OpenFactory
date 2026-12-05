@@ -9,24 +9,31 @@
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
-TWIN_URL="${TWIN_URL:-http://127.0.0.1:8000}"
+TWIN_URL="${TWIN_URL:-http://127.0.0.1:8080}"  # docker compose publishes the twin on 8080 (compose.yaml)
 OPS_URL="${OPS_URL:-http://127.0.0.1:8001}"   # agents ops service (agents/ops/server.py)
 OC="$HOME/.openclaw"
 WS_ROOT="$OC/workspaces-openfactory"   # next to workspaces-roath and workspaces-perso
 ENV_FILE="$OC/.env"
 CURLRC="$OC/secrets/exa.curlrc"
 MODEL="anthropic/claude-sonnet-5-5"
-CURL_BIN="$(command -v curl)"
 APPLY=0
 [[ "${1:-}" == "--apply" ]] && APPLY=1
+
+# Windows (Git Bash): OpenClaw is a native Windows program, so the paths it stores must be C:/... paths,
+# not /c/... ones. native() is a no-op on macOS and Linux.
+native() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s' "$1"; fi; }
+# Binaries the agents may run (only curl). On Windows, both Git's curl and the system curl.exe.
+CURL_BINS=("$(native "$(command -v curl)")")
+[[ -f /c/Windows/System32/curl.exe ]] && CURL_BINS+=("C:/Windows/System32/curl.exe")
+random_hex() { openssl rand -hex 32 2>/dev/null || python3 -c 'import secrets;print(secrets.token_hex(32))' 2>/dev/null || python -c 'import secrets;print(secrets.token_hex(32))'; }
 
 RENDER="$(mktemp -d)"
 trap 'rm -rf "$RENDER"' EXIT
 
 render() {  # replace {{PLACEHOLDERS}} in a template file, print to stdout
   sed -e "s#{{TWIN_URL}}#${TWIN_URL}#g" -e "s#{{OPS_URL}}#${OPS_URL}#g" \
-      -e "s#{{EXA_CURLRC}}#${CURLRC}#g" -e "s#{{HOME}}#${HOME}#g" \
-      -e "s#{{WS_ROOT}}#${WS_ROOT}#g" -e "s#{{REPO}}#${REPO}#g" "$1"
+      -e "s#{{EXA_CURLRC}}#$(native "$CURLRC")#g" -e "s#{{HOME}}#$(native "$HOME")#g" \
+      -e "s#{{WS_ROOT}}#$(native "$WS_ROOT")#g" -e "s#{{REPO}}#$(native "$REPO")#g" "$1"
 }
 
 AGENTS="of-chief of-market of-critic of-coach of-machines of-maintenance"
@@ -78,7 +85,7 @@ if ! grep -q '^EXA_API_KEY=.' "$ENV_FILE"; then
   echo "ERROR: add EXA_API_KEY=... to $ENV_FILE first"; exit 1
 fi
 if ! grep -q '^OF_HOOK_TOKEN=.' "$ENV_FILE"; then
-  echo "OF_HOOK_TOKEN=$(openssl rand -hex 32)" >> "$ENV_FILE"
+  echo "OF_HOOK_TOKEN=$(random_hex)" >> "$ENV_FILE"
   echo "   generated OF_HOOK_TOKEN"
 fi
 EXA_API_KEY="$(grep '^EXA_API_KEY=' "$ENV_FILE" | tail -1 | cut -d= -f2-)"
@@ -93,7 +100,7 @@ for agent in $AGENTS; do
   if openclaw agents list 2>/dev/null | grep -q "^- $agent\b"; then
     echo "   $agent exists"
   else
-    openclaw agents add "$agent" --non-interactive --workspace "$WS_ROOT/$agent" --model "$MODEL"
+    openclaw agents add "$agent" --non-interactive --workspace "$(native "$WS_ROOT/$agent")" --model "$MODEL"
   fi
 done
 
@@ -115,18 +122,28 @@ echo "   $WS_ROOT"
 
 echo "== 7. Apply config patch"
 openclaw config patch --file "$RENDER/patch.json5"
+# The twin's MCP server (Ludo's twin), when the agent key is in ~/.openclaw/.env (never the human token).
+if grep -q '^TWIN_AGENT_KEY=.' "$ENV_FILE"; then
+  sed -e "s#http://127.0.0.1:8080#${TWIN_URL}#" "$REPO/agents/openclaw/twin-mcp.patch.json5" > "$RENDER/twin-mcp.json5"
+  openclaw config patch --file "$RENDER/twin-mcp.json5"
+  echo "   twin MCP server: ${TWIN_URL}/mcp"
+else
+  echo "   no TWIN_AGENT_KEY in $ENV_FILE: the agents read the twin through curl only (see shared/AGENT_INTEGRATION.md)"
+fi
 
-echo "== 8. Exec allowlist: only $CURL_BIN"
+echo "== 8. Exec allowlist: only curl (${CURL_BINS[*]})"
 for agent in $AGENTS; do
-  openclaw approvals allowlist add --agent "$agent" "$CURL_BIN"
+  for bin in "${CURL_BINS[@]}"; do
+    openclaw approvals allowlist add --agent "$agent" "$bin"
+  done
 done
 
 echo "== 9. Local .env files for the twin and the ops service (gitignored)"
-set_env() {  # set_env FILE KEY VALUE : replace or append, keep other lines
+set_env() {  # set_env FILE KEY VALUE : replace or append, keep other lines (portable: no sed -i)
   local file="$1" key="$2" value="$3"
   touch "$file"
   if grep -q "^${key}=" "$file"; then
-    sed -i '' "s#^${key}=.*#${key}=${value}#" "$file"
+    sed "s#^${key}=.*#${key}=${value}#" "$file" > "$file.tmp" && mv "$file.tmp" "$file"
   else
     echo "${key}=${value}" >> "$file"
   fi

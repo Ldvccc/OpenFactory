@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { AGENTS } from "@/lib/agentRoster";
 import { exaConfigured, exaSearch, type Source } from "@/lib/exa";
+import { recordActivity } from "@/lib/health";
 import { runAgent } from "@/lib/openclaw";
 
 // Chat: optional web search (Exa, server side) then the chosen OpenClaw agent answers, citing the sources.
@@ -42,9 +43,9 @@ export async function POST(req: Request) {
     ? "\n\nWeb sources found by Exa (cite them as [1], [2]…; say so when they do not answer the question):\n" +
       sources.map((s) => `[${s.n}] ${s.title}${s.date ? ` (${s.date})` : ""} — ${s.url}\n    ${s.snippet}`).join("\n")
     : "";
-  // ATLAS answers in its read-only "COPILOTE." mode (see agents/workspaces/of-chief/SOUL.md).
-  const prefix = agent.id === "of-chief" ? "COPILOTE. " : "";
-  const answer = await runAgent(agent.id!, `${prefix}${question}${sourceBlock}`, session);
+  // Some agents have a read-only chat mode keyword (ATLAS: "COPILOTE.", see its SOUL.md).
+  const answer = await runAgent(agent.id, `${agent.chatPrefix ?? ""}${question}\n\n(Answer in English.)${sourceBlock}`, session);
+  recordActivity(agent.id, { ok: answer.ok, at: Date.now(), ms: answer.durationMs, detail: answer.ok ? "chat answer" : answer.error ?? "no answer", mode: answer.mode });
   return Response.json({
     ok: answer.ok,
     agent: agent.code,
@@ -52,6 +53,7 @@ export async function POST(req: Request) {
     text: answer.text || null,
     error: answer.error,
     durationMs: answer.durationMs,
+    mode: answer.mode,
     sources,
     searchError,
   });

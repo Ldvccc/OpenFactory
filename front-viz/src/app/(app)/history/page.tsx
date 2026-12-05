@@ -205,7 +205,7 @@ export default function HistoryPage() {
 
       <div className="mt-4 grid grid-cols-1 gap-4 px-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Card
-          title={incidents.length >= 120 ? "Past incidents · 120 most recent" : `Past incidents (${incidents.length})`}
+          title={`${station || kind || q ? "Matching incidents" : "Past incidents"} · ${incidents.length >= 120 ? "120 most recent" : incidents.length}${q ? ` for “${q}”` : ""}`}
           bodyClassName="p-0"
           action={
             <div className="flex flex-wrap gap-2 text-[12px]">
@@ -220,7 +220,13 @@ export default function HistoryPage() {
                   <option key={k} value={k}>{l}</option>
                 ))}
               </select>
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a cause…" className="w-36 border border-line bg-paper px-2 py-1" />
+              <span className="flex items-center border border-line bg-paper">
+                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a cause, e.g. pump" className="w-44 bg-transparent px-2 py-1 outline-none" aria-label="Search incidents by cause" />
+                {q && <button type="button" onClick={() => setQ("")} className="px-1.5 text-muted hover:text-ink" aria-label="Clear search">×</button>}
+              </span>
+              {(station || kind || q) && (
+                <button type="button" onClick={() => { setStation(""); setKind(""); setQ(""); }} className="px-1 text-muted underline-offset-2 hover:text-ink hover:underline">Reset</button>
+              )}
             </div>
           }
         >

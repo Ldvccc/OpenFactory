@@ -54,7 +54,7 @@ export default function DashboardPage() {
       <PageHeader eyebrow="Shift performance · 480 min shift" title="Performance">
         <Chip tone={live ? "acid" : "warn"}>
           <span className={`size-1.5 ${live ? "bg-acid" : "bg-amber-500"}`} />
-          {live ? "Twin live" : "Demo mode"}
+          {live ? "Twin live" : state ? "Twin unreachable · last values" : "Twin unreachable"}
         </Chip>
         {state?.scenario?.id && <Chip>scenario {state.scenario.id}{state.scenario.active ? "" : " · resolved"}</Chip>}
       </PageHeader>

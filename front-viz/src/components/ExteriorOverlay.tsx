@@ -28,10 +28,10 @@ export default function ExteriorOverlay({ state, onEnter }: { state: LiveTwinSta
   return (
     <>
       <div className="pointer-events-none absolute bottom-3 left-3 z-30 flex max-w-[calc(100%-1.5rem)] flex-wrap items-stretch gap-2">
-        <Indicator label="Production" source={live ? "calculated" : "demo"}>
+        <Indicator label="Production" source={live ? "calculated" : "na"}>
           {k ? `${Math.round(k.carsOk)} veh · ${Math.round(k.throughputPerHour)} / ${k.nominalPerHour} veh/h` : "N/A"}
         </Indicator>
-        <Indicator label="Overall status" source={live ? "simulation" : "demo"}>
+        <Indicator label="Overall status" source={live ? "simulation" : "na"}>
           <span className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full" style={{ backgroundColor: VISUAL_COLOR[worst] }} />
             {GLOBAL_LABEL[worst]}

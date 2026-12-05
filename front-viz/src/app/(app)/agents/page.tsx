@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import AgentCard, { agentState } from "@/components/AgentCard";
 import AgentJournal from "@/components/AgentJournal";
 import Link from "next/link";
 import { AgentAvatar } from "@/components/shell/Pixel";
@@ -8,10 +9,11 @@ import { Card, Chip, EmptyState, PageHeader } from "@/components/ui";
 import { useTwinData } from "@/lib/TwinProvider";
 import { useOps as useOpsFeed } from "@/lib/useOps";
 import { INCIDENT_LABEL, INCIDENT_STATUS_LABEL } from "@/lib/status";
-import { AGENTS, COMING_AGENTS } from "@/lib/agentRoster";
+import { AGENTS, COMING_AGENTS, type AgentDef } from "@/lib/agentRoster";
+import { useStatus } from "@/lib/useStatus";
 
-// The OpenClaw team (agents/, installed by agents/scripts/install.sh) shown with its display names.
-const TWIN_AGENTS = new Set(["of-chief", "of-machines"]);
+// The OpenClaw crew (agents/, installed by agents/scripts/install.sh) with its display names. Statuses are
+// real: installed in ~/.openclaw, and the last answer or live test since the web server started.
 
 const OPS_URL = (process.env.NEXT_PUBLIC_OPS_URL ?? "http://127.0.0.1:8001").replace(/\/$/, "");
 
@@ -54,58 +56,57 @@ export default function AgentsPage() {
   const { state, events } = useTwinData();
   const { tasks, badges } = useOps();
   const { opsEvents } = useOpsFeed();
+  const { status, refresh } = useStatus();
+  const [open, setOpen] = useState<AgentDef | null>(null);
   const live = state?.source === "live";
-  const lastChief = [...events].reverse().find((e) => e.type === "agent_log" && e.agent === "openclaw");
   const alerts = [...(state?.incidents ?? [])].reverse();
-  const openCount = alerts.filter((a) => a.status !== "resolved").length;
+  const installed = status?.agents.filter((a) => a.installed).length;
+  const byId = new Map((status?.agents ?? []).map((a) => [a.id, a]));
 
   return (
     <div className="pb-10">
-      <PageHeader eyebrow="OpenClaw · agent team" title="Agents">
-        <Chip tone={openCount ? "bad" : "ok"}>{openCount} open incident{openCount > 1 ? "s" : ""}</Chip>
-        <Link href="/chat" className="bg-acid px-3.5 py-2 text-[13px] font-medium text-on-acid hover:bg-acid/85">Talk to an agent →</Link>
+      <PageHeader eyebrow="OpenClaw crew · Claude" title="Agents">
+        {status && (
+          <>
+            <Chip tone={installed === AGENTS.length ? "ok" : "warn"}>{installed}/{AGENTS.length} installed</Chip>
+            <Chip tone={status.openclaw.gateway ? "ok" : "warn"} title="Without the gateway, agents run in embedded mode (slower)">
+              gateway {status.openclaw.gateway ? "running" : "not running"}
+            </Chip>
+          </>
+        )}
+        <Link href="/chat" className="bg-acid px-3.5 py-2 text-[13px] font-medium text-on-acid hover:bg-acid/85">Open chat →</Link>
       </PageHeader>
 
-      <div className="grid grid-cols-1 gap-4 px-8 sm:grid-cols-2 2xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 px-8 md:grid-cols-3 2xl:grid-cols-6">
         {AGENTS.map((a) => {
-          const active = TWIN_AGENTS.has(a.id ?? "") && live && lastChief;
+          const st = agentState(byId.get(a.id));
           return (
-            <div key={a.code} className="flex flex-col border border-line bg-white p-5">
-              <div className="flex items-center justify-between">
-                <AgentAvatar seed={a.id ?? a.code} size={44} color="var(--color-acid)" />
-                {active ? <Chip tone="acid">active · t={lastChief.t}</Chip> : <Chip>idle</Chip>}
-              </div>
-              <p className="mt-4 text-[17px] font-semibold tracking-tight">{a.code}</p>
-              <p className="text-[13px] font-medium text-ink-soft">{a.title}</p>
-              <p className="mt-2 flex-1 text-sm text-muted">{a.mission}</p>
-              <p className="mt-3 font-mono text-[10px] uppercase tracking-wider text-muted">
-                {a.id} · owner {a.owner}
-                {a.web ? " · web (Exa)" : ""}
-              </p>
-            </div>
+            <button
+              key={a.code}
+              type="button"
+              onClick={() => setOpen(a)}
+              className="group flex flex-col items-start border border-line bg-white p-4 text-left transition-colors hover:border-ink/40"
+              style={{ borderTop: `3px solid ${a.accent}` }}
+            >
+              <AgentAvatar seed={a.id} size={40} color={a.accent} />
+              <p className="mt-3 text-[16px] font-semibold tracking-tight">{a.code}</p>
+              <p className="text-[12.5px] text-ink-soft">{a.title}</p>
+              <span className="mt-3 flex flex-wrap gap-1">
+                <Chip tone={st.tone}>{st.label}</Chip>
+                {!a.inDemo && <Chip>on demand</Chip>}
+              </span>
+            </button>
           );
         })}
       </div>
-
-      <div className="mt-4 px-8">
-        <p className="eyebrow mb-2">Coming next</p>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-6">
-          {COMING_AGENTS.map((a) => (
-            <div key={a.code} className="border border-dashed border-ink/25 bg-white/50 p-4">
-              <p className="flex items-center justify-between text-[14px] font-semibold text-ink-soft">
-                {a.code} <Chip>soon</Chip>
-              </p>
-              <p className="text-[12px] font-medium text-muted">{a.title}</p>
-              <p className="mt-1 text-[12px] text-muted">{a.mission}</p>
-            </div>
-          ))}
-        </div>
-      </div>
+      <p className="mt-2 px-8 text-[12px] text-muted">
+        Planned, not built yet: {COMING_AGENTS.map((a) => `${a.code} (${a.title})`).join(" · ")}.
+      </p>
 
       <div className="mt-4 grid grid-cols-1 gap-4 px-8 xl:grid-cols-2">
         <Card title="Incidents handled by the agents" bodyClassName="p-0">
           {alerts.length === 0 ? (
-            <EmptyState>No alert since the start of the run.</EmptyState>
+            <EmptyState>{live ? "No incident since the start of the run." : "Twin unreachable: incidents unavailable."}</EmptyState>
           ) : (
             <ul className="max-h-[340px] divide-y divide-line overflow-y-auto">
               {alerts.map((a) => (
@@ -153,6 +154,7 @@ export default function AgentsPage() {
       <div className="mt-4 h-[460px] px-8">
         <AgentJournal events={events} opsEvents={opsEvents} connected={live} />
       </div>
+      {open && <AgentCard agent={open} status={byId.get(open.id)} onClose={() => setOpen(null)} onTested={refresh} />}
     </div>
   );
 }
