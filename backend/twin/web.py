@@ -499,6 +499,50 @@ class TwinAPI:
         _, rec = self.mutate(lambda e: e.reject(ctx["params"]["action_id"], ctx["token"], reason))
         return {"action": export_mod._action_view(rec)}
 
+    # ------------------------------------------------------------ historique simulé (archive.db)
+    @property
+    def archive_path(self) -> Path:
+        from . import archive as archive_mod
+        return Path(os.environ.get("TWIN_ARCHIVE") or archive_mod.default_path(self.store.home))
+
+    def archive_status(self, ctx) -> dict:
+        p = self.archive_path
+        building = p.with_name(p.name + ".building").exists() or getattr(self, "archive_building", False)
+        return {"status": "ready" if p.exists() else ("building" if building else "missing"),
+                "note": "Simulated history (digital twin), not measured data. Build: python -m twin archive-build."}
+
+    def archive_summary(self, ctx) -> dict:
+        from . import archive as archive_mod
+        return {"archive": archive_mod.summary(self.archive_path)}
+
+    def archive_machines(self, ctx) -> dict:
+        from . import archive as archive_mod
+        return {"machines": archive_mod.machines(self.archive_path)}
+
+    def archive_incidents(self, ctx) -> dict:
+        from . import archive as archive_mod
+        q = {**ctx["query"], **{k: v for k, v in ctx["body"].items() if v is not None}}
+        return {"incidents": archive_mod.incidents(self.archive_path, q.get("station"), q.get("machine"), q.get("kind"),
+                                                   q.get("since"), q.get("until"), q.get("q"), int(q.get("limit", 50)))}
+
+    def archive_incident(self, ctx) -> dict:
+        from . import archive as archive_mod
+        iid = ctx["params"].get("incident_id") or ctx["body"].get("id")
+        if not iid:
+            raise TwinError("id required.")
+        return {"incident": archive_mod.incident(self.archive_path, str(iid))}
+
+    def archive_similar(self, ctx) -> dict:
+        from . import archive as archive_mod
+        q = {**ctx["query"], **{k: v for k, v in ctx["body"].items() if v is not None}}
+        if not q.get("station"):
+            raise TwinError("station required.")
+        return {"similar": archive_mod.similar(self.archive_path, q["station"], q.get("machine"), q.get("kind"))}
+
+    def archive_maintenance(self, ctx) -> dict:
+        from . import archive as archive_mod
+        return {"maintenance": archive_mod.maintenance(self.archive_path, ctx["query"].get("station"))}
+
     # ------------------------------------------------------------ audit
     def audit(self, ctx) -> dict:
         """Journal d'audit : événements signés par une personne connectée (?actor= pour filtrer)."""
@@ -620,6 +664,13 @@ def build_routes(api: TwinAPI) -> list:
         ("POST", "/actions", "agent", api.propose),
         ("GET", "/alarms", "read", api.alarms),
         ("GET", "/audit", "read", api.audit),
+        ("GET", "/archive/status", "read", api.archive_status),
+        ("GET", "/archive/summary", "read", api.archive_summary),
+        ("GET", "/archive/machines", "read", api.archive_machines),
+        ("GET", "/archive/incidents", "read", api.archive_incidents),
+        ("GET", r"/archive/incidents/(?P<incident_id>INC-[0-9-]+)", "read", api.archive_incident),
+        ("GET", "/archive/similar", "read", api.archive_similar),
+        ("GET", "/archive/maintenance", "read", api.archive_maintenance),
         ("POST", "/alarms/ack-all", "human", api.ack_all_alarms),
         ("POST", r"/alarms/(?P<alarm_id>al-[0-9]+)/ack", "human", api.ack_alarm),
         ("POST", f"/actions/{a}/approve", "human", api.approve),
@@ -874,11 +925,32 @@ def make_handler(api: TwinAPI, routes: list | None = None):
     return Handler
 
 
+def _maybe_build_archive(api: "TwinAPI") -> None:
+    """Pas encore d'historique : on le génère en arrière-plan (quelques minutes), le service reste disponible."""
+    if os.environ.get("TWIN_ARCHIVE_AUTO", "0") != "1" or api.archive_path.exists():
+        return
+
+    def run():
+        from . import archive as archive_mod
+        from .config import load_config
+        api.archive_building = True
+        try:
+            meta = archive_mod.build(api.archive_path, load_config(), seed=int(os.environ.get("TWIN_ARCHIVE_SEED", "42")))
+            print(json.dumps({"type": "archive_built", **meta}, ensure_ascii=False), flush=True)
+        except Exception as e:  # l'historique est un plus : son échec n'arrête jamais le jumeau
+            print(json.dumps({"type": "archive_error", "error": str(e)}, ensure_ascii=False), file=sys.stderr, flush=True)
+        finally:
+            api.archive_building = False
+
+    threading.Thread(target=run, daemon=True).start()
+
+
 def serve(store: Store, host: str = "127.0.0.1", port: int = 8000, live: bool = False, speed: float = 60.0,
           until: int = 480, waker: Waker | None = None, ready=None, modbus_port: int | None = None) -> None:
     from .runner import auto_pause_enabled
     auto_pause = auto_pause_enabled(waker)
     api = TwinAPI(store, modbus_port, auto_pause, waker=waker)
+    _maybe_build_archive(api)
     server = ThreadingHTTPServer((host, port), make_handler(api))
     server.daemon_threads = True
     stop = threading.Event()

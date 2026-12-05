@@ -56,16 +56,24 @@ exemple `http://localhost:5173`).
 | `GET /alarms` | `{"alarms": [...], "counts", "minute"}` : liste des alarmes avec leur état ISA-18.2 (`active_unack`, `active_ack`, `rtn_unack`, `cleared`), actives et non acquittées d'abord ; `?scope=all` pour l'historique. `counts` = actives, non acquittées, revenues à la normale non acquittées, critiques actives (aussi dans l'état : `alarm_counts`) |
 | `GET /planning/threads` | `{"mode", "mode_label", "agent_timeout_s", "threads": [...]}` : conversations de planification, plus récentes d'abord. `mode` : `agent` (OpenClaw répond) ou `builtin` (assistant de démonstration, sans IA) |
 | `GET /planning/threads/<id>` | `{"thread"}` : fil complet. Messages `user` / `assistant` ; une réponse porte `steps` (raisonnement et simulations), `proposal` (PlanResult du réglage proposé), `alternatives`, `done`. `status` : `waiting`, `working`, `answered` |
+| `GET /archive/status` | `{"status": "ready" \| "building" \| "missing", "note"}` : historique d'un an simulé par le jumeau (`archive.db`, généré au démarrage du conteneur ou par `python -m twin archive-build`) |
+| `GET /archive/summary` | `{"archive": {"meta", "totals", "monthly", "incidents", "decisions"}}` : bilan de l'année (postes, production, TRS moyen, valeur perdue, mois par mois, qualité des décisions prises à l'époque) |
+| `GET /archive/machines` | `{"machines": [...]}` : fiabilité par machine (pannes, MTBF en h, MTTR en min, arrêt cumulé, véhicules perdus, coût, causes principales) |
+| `GET /archive/incidents?station=&machine=&kind=&since=&until=&q=&limit=` | `{"incidents": [...]}` : incidents passés filtrés. `kind` : `stop`, `degraded`, `real_degradation`, `cooling_wear`, `overload_request`, `overspeed_breakdown` |
+| `GET /archive/incidents/<INC-…>` | `{"incident"}` : détail, options simulées à l'époque (`chosen`, `best`), mesures minute par minute de −30 à +90 min (`trace`), événements |
+| `GET /archive/similar?station=<id>&machine=&kind=` | `{"similar"}` : incidents comparables (durées, coûts, issue selon la décision prise, causes, pré-alertes) : à lire avant de recommander |
+| `GET /archive/maintenance` | `{"maintenance": [...]}` : maintenances préventives planifiées |
 | `GET /export/journal.jsonl?run=<id>` | journal **JSON Lines** (un événement par ligne), répétition en cours par défaut |
 | `GET /export/timeseries.csv?run=<id>` | **CSV** : une ligne par minute simulée, une colonne par variable (TOR en 0/1) |
 
 ## MCP (agents)
 
 `POST /mcp` (hors du préfixe `/api/v1`) : serveur **Model Context Protocol** en Streamable
-HTTP (JSON-RPC 2.0), protégé par la clé agent. Il expose 18 outils agent (`get_state`,
+HTTP (JSON-RPC 2.0), protégé par la clé agent. Il expose 23 outils agent (`get_state`,
 `get_variables`, `get_history`, `get_forecast`, `get_events`, `simulate`, `propose_action`, `escalate`,
 `send_chat`, `record_diagnosis`, `record_trace`, `clock`, `planning_catalog`, `evaluate_plan`, `optimize_plan`,
-`planning_requests`, `planning_step`, `planning_reply`) et aucun outil humain. Voir
+`planning_requests`, `planning_step`, `planning_reply`, `archive_summary`, `archive_machines`,
+`archive_incidents`, `archive_incident`, `archive_similar`) et aucun outil humain. Voir
 [`AGENT_INTEGRATION.md`](AGENT_INTEGRATION.md) pour la configuration OpenClaw et les formats.
 
 ### Flux temps réel (SSE)
@@ -90,7 +98,7 @@ es.addEventListener('engine_event', e => toast(JSON.parse(e.data).text));    // 
 | `GET /planning/requests` | `?status=all` facultatif | `{"requests": [...]}` : conversations en attente de réponse, avec leurs 12 derniers messages (pour l'agent) |
 | `POST /planning/threads/<id>/steps` | `{"title"?, "text"}` | `{"step"}` : note de raisonnement de l'agent, visible en direct |
 | `POST /planning/threads/<id>/reply` | `{"text", "order"?, "proposal"?: {"params", "label"}, "alternatives"?: [...], "done"?}` | `{"message"}` : réponse de l'agent ; le moteur chiffre lui-même `proposal` et `alternatives` (l'agent ne fournit que les paramètres) |
-| `POST /simulate` | `{}` pour les options standard du scénario actif, ou `{"options": [{"id","label","actions":[...]}], "option_ids": ["B"], "horizon": 480}` | `{"simulation": {"from_min", "horizon_min", "options": [OptionResult]}}`. Calcul sur une copie, l'état réel ne change pas |
+| `POST /simulate` | `{}` pour les options standard du scénario actif, ou `{"options": [{"id","label","actions":[...]}], "option_ids": ["B"], "horizon": 480}` | `{"simulation": {"from_min", "horizon_min", "options": [OptionResult], "unavailable"?}}`. Calcul sur une copie, l'état réel ne change pas. Une option standard devenue impossible (réparation « à la prochaine pause » après la dernière pause du poste) est écartée et listée dans `unavailable` (`id`, `label`, `reason`) |
 | `POST /actions` | `{"option": "B", "rationale": "..."}` ou `{"actions": [...], "label": "...", "rationale": "..."}` | `{"action": Action}` : `pending` si une validation est nécessaire, `executed` sinon (escalade, « ne rien faire ») |
 | `POST /escalate` | `{"reason": "..."}` | `{"action", "escalation_role"}`. N'exécute **aucune** action |
 | `POST /chat` | `{"text": "..."}`. Avec la clé agent, `"author": "human"` recopie un message de l'astreinte (marqué `relayed_by: "agent"`) | `{"message"}` |

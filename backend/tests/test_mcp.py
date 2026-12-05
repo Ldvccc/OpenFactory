@@ -94,7 +94,8 @@ def test_tools_are_agent_only(base):
     assert names == {"get_state", "get_variables", "get_history", "get_forecast", "get_events", "simulate", "propose_action",
                      "escalate", "send_chat", "record_diagnosis", "record_trace", "clock",
                      "planning_catalog", "evaluate_plan", "optimize_plan",
-                     "planning_requests", "planning_step", "planning_reply"}
+                     "planning_requests", "planning_step", "planning_reply",
+                     "archive_summary", "archive_machines", "archive_incidents", "archive_incident", "archive_similar"}
     assert not any(w in n for n in names for w in ("approve", "reject", "inject", "reset", "sensor", "tick"))
     for t in out["result"]["tools"]:
         assert t["inputSchema"]["type"] == "object" and t["description"]
@@ -187,7 +188,8 @@ def test_journal_jsonl_and_timeseries_csv(base):
 def test_planning_tools_for_the_optimization_agent(base):
     names = {t["name"] for t in rpc(base, "tools/list")[1]["result"]["tools"]}
     assert {"planning_catalog", "evaluate_plan", "optimize_plan",
-                     "planning_requests", "planning_step", "planning_reply"} <= names
+                     "planning_requests", "planning_step", "planning_reply",
+                     "archive_summary", "archive_machines", "archive_incidents", "archive_incident", "archive_similar"} <= names
     cat = call_tool(base, "planning_catalog")["structuredContent"]["catalog"]
     assert cat["models"] and cat["levers"]["station_speed_pct"]["stations"]["marry"]["parameter"]
     order = {"lines": [{"model": "city", "qty": 300}, {"model": "ev", "qty": 100}], "days": 1}

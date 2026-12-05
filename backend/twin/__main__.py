@@ -250,6 +250,19 @@ def cmd_samples(store: Store, args) -> dict:
     return {"written": generate(args.out), "folder": args.out}
 
 
+def cmd_archive_build(store: Store, args) -> dict:
+    """Génère l'historique simulé d'un an (base SQLite lue par l'API et les agents)."""
+    from . import archive as archive_mod
+    from .config import load_config
+
+    path = Path(args.out) if args.out else archive_mod.default_path(store.home)
+
+    def progress(done, total):
+        print(f"{done}/{total} shifts", file=sys.stderr, flush=True)
+    meta = archive_mod.build(path, load_config(), seed=args.seed, workers=args.workers, progress=progress)
+    return {"archive": str(path), **meta}
+
+
 def cmd_export_example(store: Store, args) -> dict:
     data = export_mod.example()
     Path(args.out).write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
@@ -404,6 +417,12 @@ def build_parser() -> argparse.ArgumentParser:
     c = sub.add_parser("samples", help="Écrit des échanges réels agent <-> jumeau dans shared/samples/.")
     c.add_argument("--out", default=str(Path(__file__).resolve().parents[2] / "shared" / "samples"))
     c.set_defaults(func=cmd_samples)
+
+    c = sub.add_parser("archive-build", help="Génère l'historique simulé d'un an de production (archive.db).")
+    c.add_argument("--seed", type=int, default=42)
+    c.add_argument("--workers", type=int, default=None, help="Processus en parallèle (défaut : cœurs - 1)")
+    c.add_argument("--out", default=None, help="Chemin de la base (défaut : <TWIN_HOME>/archive.db)")
+    c.set_defaults(func=cmd_archive_build)
 
     c = sub.add_parser("export-example", help="Écrit l'état de référence du contrat (déterministe).")
     c.add_argument("--out", default=str(Path(__file__).resolve().parents[2] / "shared" / "factory_state.example.json"))

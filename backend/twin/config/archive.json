@@ -1,0 +1,60 @@
+{
+  "_comment": "Historique simulé d'un an de production (python -m twin archive-build). Le jumeau rejoue chaque poste minute par minute avec des pannes tirées au hasard selon la fiabilité de chaque machine, les scénarios (usure, demandes de cadence, dégradations réelles ZeMA) et les décisions prises à l'époque. Toutes ces valeurs sont des hypothèses de démonstration, calibrées pour une disponibilité de ligne de 90 à 95 %, typique d'une ligne automobile ; à remplacer par les données BID.",
+  "calendar": {
+    "start": "2025-12-01",
+    "days": 365,
+    "shifts": [{"id": 1, "label": "Morning", "start": "06:00"}, {"id": 2, "label": "Afternoon", "start": "14:00"}],
+    "working_days": [0, 1, 2, 3, 4],
+    "closed": [
+      ["2025-12-24", "2026-01-02", "Christmas shutdown"],
+      ["2026-04-06", "2026-04-06", "Easter Monday"],
+      ["2026-05-01", "2026-05-01", "Labour Day"],
+      ["2026-05-08", "2026-05-08", "Victory in Europe Day"],
+      ["2026-05-14", "2026-05-14", "Ascension Day"],
+      ["2026-05-25", "2026-05-25", "Whit Monday"],
+      ["2026-07-14", "2026-07-14", "Bastille Day"],
+      ["2026-08-03", "2026-08-21", "Summer shutdown"],
+      ["2026-11-11", "2026-11-11", "Armistice Day"]
+    ]
+  },
+  "response": {"_comment": "Délai de détection + arrivée du technicien (lognormale : médiane, sigma), en minutes.", "median_min": 7, "sigma": 0.5},
+  "machines": {
+    "_comment": "Pannes pour 1 000 h de production, temps de réparation (lognormale : médiane en minutes, sigma), coût de pièces et causes possibles.",
+    "stamp.coil": {"per_1000h": 4, "repair_median_min": 18, "sigma": 0.5, "parts_eur": 300, "causes": ["Coil jam at the straightener", "Sheet loop sensor fault", "Coil car positioning error"]},
+    "stamp.press": {"per_1000h": 2, "repair_median_min": 70, "sigma": 0.6, "parts_eur": 4500, "causes": ["Hydraulic overload valve tripped", "Clutch and brake wear", "Slide gib lubrication failure", "Transfer finger misfeed"]},
+    "stamp.die": {"per_1000h": 6, "repair_median_min": 28, "sigma": 0.5, "parts_eur": 1200, "causes": ["Die not clamped", "Cracked panel, die polishing", "Die cushion pin broken"]},
+    "weld.robots": {"per_1000h": 10, "repair_median_min": 25, "sigma": 0.5, "parts_eur": 900, "causes": ["Servo motor overcurrent", "Robot collision with fixture", "Dress pack cable damaged", "Teach point drift"]},
+    "weld.gun": {"per_1000h": 15, "repair_median_min": 11, "sigma": 0.4, "parts_eur": 150, "causes": ["Electrode tip worn, tip dresser missed", "Gun cable connector loose", "Weld timer fault", "Electrode stuck to the panel"]},
+    "weld.cooling": {"per_1000h": 3, "repair_median_min": 35, "sigma": 0.5, "parts_eur": 800, "causes": ["Water flow switch fault", "Pump seal leak", "Clogged return line filter"]},
+    "paint.ecoat": {"per_1000h": 2, "repair_median_min": 55, "sigma": 0.5, "parts_eur": 2500, "causes": ["Rectifier trip", "Bath circulation pump failure", "Anode cell leak"]},
+    "paint.booth": {"per_1000h": 6, "repair_median_min": 24, "sigma": 0.5, "parts_eur": 1100, "causes": ["Rotary bell turbine fault", "Paint robot colour change error", "Downdraft fan vibration trip"]},
+    "paint.oven": {"per_1000h": 1.5, "repair_median_min": 85, "sigma": 0.6, "parts_eur": 3800, "causes": ["Burner flame failure", "Oven conveyor chain jam", "Temperature controller fault"]},
+    "trim.assembly": {"per_1000h": 8, "repair_median_min": 9, "sigma": 0.4, "parts_eur": 0, "causes": ["Andon pull: part missing", "Pick-to-light mismatch", "Nutrunner tool fault"]},
+    "trim.seats": {"per_1000h": 5, "repair_median_min": 14, "sigma": 0.5, "parts_eur": 0, "causes": ["JIS seat delivery late", "Wrong seat in sequence"]},
+    "trim.agv": {"per_1000h": 12, "repair_median_min": 8, "sigma": 0.4, "parts_eur": 100, "causes": ["AGV obstacle stop", "AGV battery low", "AGV navigation lost"]},
+    "marry.carriers": {"per_1000h": 6, "repair_median_min": 14, "sigma": 0.5, "parts_eur": 250, "causes": ["Carrier AGV positioning error", "Body not in position"]},
+    "marry.lift": {"per_1000h": 2, "repair_median_min": 45, "sigma": 0.5, "parts_eur": 2200, "causes": ["Lift limit switch fault", "Hydraulic hose leak"]},
+    "marry.screwdrivers": {"per_1000h": 8, "repair_median_min": 12, "sigma": 0.4, "parts_eur": 350, "causes": ["Torque out of tolerance, tool recalibration", "Nutrunner controller fault"]},
+    "marry.engines": {"per_1000h": 4, "repair_median_min": 18, "sigma": 0.5, "parts_eur": 0, "causes": ["Powertrain supply late", "Wrong engine variant in sequence"]},
+    "qc.geometry": {"per_1000h": 3, "repair_median_min": 20, "sigma": 0.5, "parts_eur": 400, "causes": ["Optical sensor calibration drift", "Gantry axis fault"]},
+    "qc.rollers": {"per_1000h": 4, "repair_median_min": 22, "sigma": 0.5, "parts_eur": 600, "causes": ["Roller bench motor trip", "Brake test sensor fault"]},
+    "qc.leak": {"per_1000h": 3, "repair_median_min": 18, "sigma": 0.5, "parts_eur": 200, "causes": ["Spray ramp nozzle clogged", "Water pump fault"]},
+    "qc.rework": {"per_1000h": 2, "repair_median_min": 15, "sigma": 0.4, "parts_eur": 0, "causes": ["Rework area full", "Rework lift fault"]}
+  },
+  "scenarios": {
+    "_comment": "Probabilité par poste. Usure du refroidissement du ferrage environ une fois par mois ; demandes de cadence en haute saison ; dégradations réelles de l'élévateur (banc ZeMA) environ toutes les six semaines.",
+    "wear_per_shift": 0.025,
+    "overload_per_shift": {"default": 0.02, "high_season_months": [3, 4, 5, 6, 9, 10], "high_season": 0.08},
+    "overload_x_pct": [5, 10, 15],
+    "lift_degradation_per_shift": 0.017,
+    "lift_degradation_modes": {"pump_leakage": 0.5, "cooler": 0.3, "valve": 0.1, "accumulator": 0.1}
+  },
+  "decisions": {
+    "_comment": "Décisions prises à l'époque par l'équipe : pas toujours la meilleure option simulée, avec un délai de réaction. Matière à apprentissage pour ORACLE et SENTINEL.",
+    "best_option_share": 0.65,
+    "second_option_share": 0.2,
+    "decision_delay_min": [3, 25]
+  },
+  "preventive_maintenance": {"_comment": "Maintenance préventive le samedi matin, un poste par semaine à tour de rôle (hors production).", "duration_min": 240, "cost_eur": 3500},
+  "traces": {"_comment": "Mesures minute par minute conservées autour de chaque incident.", "before_min": 30, "after_min": 90}
+}

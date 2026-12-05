@@ -2,7 +2,7 @@
 
 type Series = { values: (number | null)[]; color: string; label: string; dashed?: boolean; area?: boolean };
 
-export function LineChart({ series, xs, height = 260, yMin, yMax, unit = "", emptyText }: {
+export function LineChart({ series, xs, height = 260, yMin, yMax, unit = "", emptyText, xLabel }: {
   series: Series[];
   xs: number[];
   height?: number;
@@ -10,6 +10,8 @@ export function LineChart({ series, xs, height = 260, yMin, yMax, unit = "", emp
   yMax?: number;
   unit?: string;
   emptyText?: string;
+  /** Libellé d'une graduation x (par défaut « t<minute> »). */
+  xLabel?: (i: number) => string;
 }) {
   const W = 800;
   const H = height;
@@ -44,7 +46,7 @@ export function LineChart({ series, xs, height = 260, yMin, yMax, unit = "", emp
       ))}
       {xticks.map((i) => (
         <text key={i} x={x(i)} y={H - 6} textAnchor="middle" fontSize={10} fill="var(--color-muted)" fontFamily="var(--font-mono)">
-          t{xs[i]}
+          {xLabel ? xLabel(i) : `t${xs[i]}`}
         </text>
       ))}
       {series.map((s) => {

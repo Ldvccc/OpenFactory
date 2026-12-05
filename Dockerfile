@@ -6,7 +6,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     TWIN_EXPORT_FILE=/app/shared/factory_state.json \
     TWIN_WEB_HOST=0.0.0.0 \
     TWIN_WEB_PORT=8000 \
-    TWIN_MODBUS_PORT=5020
+    TWIN_MODBUS_PORT=5020 \
+    TWIN_ARCHIVE_AUTO=1
 WORKDIR /app/backend
 RUN useradd --create-home --uid 1000 twin \
  && mkdir -p /data /app/shared \

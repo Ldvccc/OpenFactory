@@ -61,7 +61,7 @@ export default function AccountPage() {
             <ul className="flex flex-col gap-2 text-[13px]">
               <li><b>Twin API</b> <code className="font-mono text-[12px]">/api/v1</code>: state, variables, history, alarms, audit, planning (read: open; write: agent key or human token).</li>
               <li><b>Live stream</b> <code className="font-mono text-[12px]">/api/v1/stream</code>: server-sent events, one message per simulated minute.</li>
-              <li><b>MCP server</b> <code className="font-mono text-[12px]">POST /mcp</code> on the twin: 18 tools for agents (get_state, simulate, propose_action, planning_*…). Agents can never approve or acknowledge.</li>
+              <li><b>MCP server</b> <code className="font-mono text-[12px]">POST /mcp</code> on the twin: 23 tools for agents (get_state, simulate, propose_action, planning_*, archive_*…). Agents can never approve or acknowledge.</li>
               <li><b>Human actions</b> from this app go through <code className="font-mono text-[12px]">/api/human</code> with the human token (TWIN_HUMAN_TOKEN on the server, or typed once in the browser).</li>
             </ul>
             <p className="mt-3 text-[12px] text-muted">Full reference: shared/API.md and shared/AGENT_INTEGRATION.md in the repository.</p>

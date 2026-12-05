@@ -20,7 +20,8 @@ INSTRUCTIONS = (
     "(get_state, simulate, propose_action). Cite les variables par leur identifiant (ex. weld.water_flow). "
     "Boucle : get_state -> get_variables/get_history -> record_diagnosis -> simulate -> propose_action -> "
     "send_chat à l'astreinte. Planification : planning_requests -> planning_catalog -> evaluate_plan / "
-    "optimize_plan (thread_id) -> planning_step -> planning_reply. Anticipe : aux points de veille et pré-alertes (early_warning), lis get_forecast et "
+    "optimize_plan (thread_id) -> planning_step -> planning_reply. Mémoire de l'usine (historique simulé d'un an) : "
+    "archive_similar avant de recommander, archive_machines pour la fiabilité. Anticipe : aux points de veille et pré-alertes (early_warning), lis get_forecast et "
     "propose une action préventive si une simulation la justifie. "
     "Tu ne peux ni valider ni refuser : seul l'humain décide (console ou téléphone). "
     "Sans réponse, escalate (n'exécute rien). Quand tu es réveillé, l'horloge est en pause automatique "
@@ -158,6 +159,31 @@ TOOLS = [
          "proposal": PLAN_CHOICE,
          "alternatives": {"type": "array", "maxItems": 4, "items": PLAN_CHOICE},
          "done": {"type": "boolean"}}, "required": ["thread_id", "text"]}},
+    {"name": "archive_summary", "title": "Historique : bilan de l'année",
+     "description": "Historique simulé d'un an de production (jumeau) : production, TRS, pertes, incidents par type, "
+                    "bilan mensuel, qualité des décisions passées, machines les plus coûteuses. À citer comme simulé.",
+     "inputSchema": {"type": "object", "properties": {}}, "annotations": {"readOnlyHint": True}},
+    {"name": "archive_machines", "title": "Historique : fiabilité des machines",
+     "description": "Par machine sur l'année : pannes, MTBF (h), MTTR (min), arrêt total, véhicules perdus, coût, causes principales.",
+     "inputSchema": {"type": "object", "properties": {}}, "annotations": {"readOnlyHint": True}},
+    {"name": "archive_incidents", "title": "Historique : rechercher des incidents",
+     "description": "Incidents passés filtrés (station, machine, kind : stop|degraded|real_degradation|cooling_wear|"
+                    "overload_request|overspeed_breakdown, since/until AAAA-MM-JJ, q texte libre), les plus récents d'abord.",
+     "inputSchema": {"type": "object", "properties": {
+         "station": {"type": "string", "enum": STATIONS}, "machine": {"type": "string"}, "kind": {"type": "string"},
+         "since": {"type": "string"}, "until": {"type": "string"}, "q": {"type": "string"},
+         "limit": {"type": "integer", "minimum": 1, "maximum": 200}}}, "annotations": {"readOnlyHint": True}},
+    {"name": "archive_incident", "title": "Historique : détail d'un incident",
+     "description": "Un incident passé : cause, durées, perte, coût, options A/B/C simulées à l'époque, décision prise "
+                    "et meilleure option, événements, mesures minute par minute autour de l'incident.",
+     "inputSchema": {"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]},
+     "annotations": {"readOnlyHint": True}},
+    {"name": "archive_similar", "title": "Historique : incidents comparables",
+     "description": "Ce qui s'est passé les fois précédentes sur ce poste / cette machine : fréquence, durée et coût moyens, "
+                    "décisions prises et leur coût moyen, causes, pré-alertes (délai moyen avant l'incident).",
+     "inputSchema": {"type": "object", "properties": {
+         "station": {"type": "string", "enum": STATIONS}, "machine": {"type": "string"}, "kind": {"type": "string"}},
+         "required": ["station"]}, "annotations": {"readOnlyHint": True}},
     {"name": "propose_action", "title": "Proposer une action à l'astreinte",
      "description": "Soumet une option standard (option='B') ou une liste d'actions. Les actions sensibles restent "
                     "'pending' jusqu'à la décision humaine ; l'agent ne peut pas les valider. Une nouvelle proposition "
@@ -307,6 +333,21 @@ class McpServer:
 
     def _t_planning_reply(self, a, role, token):
         return self.api.planning_reply(self._ctx(role, token, body=a))
+
+    def _t_archive_summary(self, a, role, token):
+        return self.api.archive_summary(self._ctx(role, token))
+
+    def _t_archive_machines(self, a, role, token):
+        return self.api.archive_machines(self._ctx(role, token))
+
+    def _t_archive_incidents(self, a, role, token):
+        return self.api.archive_incidents(self._ctx(role, token, body=a))
+
+    def _t_archive_incident(self, a, role, token):
+        return self.api.archive_incident(self._ctx(role, token, body=a))
+
+    def _t_archive_similar(self, a, role, token):
+        return self.api.archive_similar(self._ctx(role, token, body=a))
 
     def _t_propose_action(self, a, role, token):
         return self.api.propose(self._ctx(role, token, body=a))

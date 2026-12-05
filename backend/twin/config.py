@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 CONFIG_DIR = Path(__file__).parent / "config"
-CONFIG_FILES = ("line", "variables", "scenarios", "actions", "plc", "equipment", "datasets", "planning")
+CONFIG_FILES = ("line", "variables", "scenarios", "actions", "plc", "equipment", "datasets", "planning", "archive")
 
 
 def load_config(config_dir: str | Path | None = None) -> dict:

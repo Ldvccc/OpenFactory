@@ -55,7 +55,11 @@ La web app (en anglais) :
 - **Chat** : on parle aux agents (ATLAS par défaut), avec recherche web Exa côté serveur ; les sources sont
   citées sous chaque réponse, commandes `/sources`, `/web <requête>`, `/help` ;
 - **Supervision** : synoptique de ligne simplifié et vue 3D (détail de chaque machine, données en temps réel),
-  onglets **Performance** (TRS, production, fiabilité) et **Backend** (instrumentation, pannes, variables par machine) ;
+  onglets **Performance** (TRS, production, fiabilité), **History** (un an de production simulé par le jumeau :
+  bilan mois par mois, fiabilité MTBF/MTTR de chaque machine, incidents passés avec la décision prise à l'époque et
+  les mesures autour ; c'est la mémoire des agents, outils MCP `archive_*`) et **Backend** (instrumentation, pannes,
+  variables par machine). L'historique se génère tout seul au premier démarrage du conteneur Docker du jumeau, ou à la main :
+  `python -m twin archive-build` (quelques minutes) ;
 - **Console** : le jumeau numérique (commandes, variables, flux d'événements) où humains et agents travaillent
   ensemble (décision en attente, activité des agents), onglets **Planning**
   (production décrite en conversation) et **Workflows** (tests automatiques des agents) ;

@@ -17,6 +17,7 @@ python -m twin --help
 | `twin/config/variables.json` | variables analogiques, enum et TOR, seuils, sécurité |
 | `twin/config/scenarios.json` | scénarios `wear` et `overload`, profils, options |
 | `twin/config/actions.json` | liste fermée d'actions et leurs bornes |
+| `twin/config/archive.json`, `twin/archive.py` | historique d'un an simulé (fiabilité par machine, calendrier, politique de décision) et ses requêtes |
 | `twin/line.py` | modèle de flux (famine, blocage, surcadence, usure par charge) |
 | `twin/scenarios.py` | dynamique des pannes et options standard |
 | `twin/engine.py` | horloge, garde-fous, simulation sur copie, validation humaine |
@@ -138,6 +139,15 @@ Rappel : un agent qui a accès à Docker a tous les droits sur le conteneur. Ne 
 cet accès si le jeton doit rester hors de sa portée.
 
 L'interface est aussi disponible sans Docker : `python -m twin web --live`.
+
+### Historique d'un an (mémoire des agents)
+
+Au premier démarrage du conteneur Docker (`TWIN_ARCHIVE_AUTO=1`, posé dans l'image), le jumeau génère en arrière-plan `archive.db` dans son dossier de données :
+une année de production rejouée minute par minute (environ 460 postes, pannes, usures, demandes de
+cadence, dégradations ZeMA, décisions de l'époque). À la main :
+`python -m twin archive-build [--seed 42] [--workers N] [--out chemin]`. Variables :
+`TWIN_ARCHIVE` (chemin), `TWIN_ARCHIVE_AUTO=1` (génération automatique au démarrage si absent, activée dans l'image Docker), `TWIN_ARCHIVE_SEED`.
+Données simulées, hypothèses dans `twin/config/archive.json`, à remplacer par les données BID.
 
 ## Installer le skill dans OpenClaw
 

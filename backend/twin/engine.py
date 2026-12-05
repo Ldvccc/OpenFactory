@@ -430,13 +430,26 @@ class Engine:
         """Joue chaque option sur une copie profonde. Ne modifie jamais l'état réel."""
         opts = self.standard_options() if options is None else [self.expand_option(o) for o in options]
         end = self.horizon(horizon_min)
-        return {
+        results, unavailable = [], []
+        for o in opts:
+            try:
+                results.append(self.simulate_option(o, end))
+            except TwinError as exc:
+                # Option standard devenue impossible (ex. « à la prochaine pause » après la dernière
+                # pause du poste) : elle est écartée et signalée, les autres restent comparables.
+                if options is not None:
+                    raise
+                unavailable.append({"id": o.get("id"), "label": o.get("label"), "reason": str(exc)})
+        out = {
             "from_min": self.minute,
             "horizon_min": end,
             "reference_rate_vph": self.cfg["line"]["base_rate_vph"],
             "vehicle_value_eur": self.cfg["line"]["vehicle_value_eur"],
-            "options": [self.simulate_option(o, end) for o in opts],
+            "options": results,
         }
+        if unavailable:
+            out["unavailable"] = unavailable
+        return out
 
     def simulate_option(self, option: dict, end: int | None = None) -> dict:
         end = self.horizon() if end is None else end

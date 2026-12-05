@@ -62,7 +62,7 @@ Ensuite :
 - côté jumeau, renseigner `TWIN_WAKE_URL=http://host.docker.internal:18789/hooks/wake`,
   `TWIN_WAKE_TOKEN=<jeton-hooks-dédié>` et `TWIN_WAKE_AGENT=<id agent>` (dans `.env` ou
   l'environnement du compose), puis `docker compose up -d` ;
-- vérifier avec `openclaw mcp doctor twin --probe` : 18 outils doivent apparaître sous les
+- vérifier avec `openclaw mcp doctor twin --probe` : 23 outils doivent apparaître sous les
   noms `twin__get_state`, `twin__get_forecast`, `twin__simulate`...
 
 Le même réveil sert à l'onglet Planification : avec `TWIN_WAKE_URL` (ou `TWIN_WAKE_CMD`), chaque
@@ -273,7 +273,27 @@ curl -s -H "$K" -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"simulate","arguments":{}}}' $U
 ```
 
-## 10. Pistes pour la suite (côté agents)
+## 10. La mémoire de l'usine : un an d'historique simulé
+
+Le jumeau rejoue une année de production (décembre 2025 → novembre 2026, deux postes par jour
+ouvré, congés et fermeture d'été) minute par minute : pannes tirées selon la fiabilité de chaque
+machine, usures du refroidissement, demandes de cadence, dégradations réelles de l'élévateur
+(banc ZeMA) et décisions prises à l'époque par l'équipe (pas toujours la meilleure). Le résultat
+est une base SQLite `archive.db` dans le dossier de données, générée en arrière-plan au premier
+démarrage du conteneur (`TWIN_ARCHIVE_AUTO=1`, posé dans l'image Docker) ou par `python -m twin archive-build`
+(quelques minutes, déterministe pour une graine donnée, `--seed`).
+
+| Outil | Quand |
+|---|---|
+| `twin__archive_similar` | avant de recommander : incidents comparables sur le même poste ou la même machine, durées, coûts, et issue selon l'option choisie à l'époque |
+| `twin__archive_machines` | fiabilité (MTBF, MTTR, causes) : priorités de maintenance, risque d'une surcadence |
+| `twin__archive_incidents`, `twin__archive_incident` | recherche et détail (options simulées, mesures de −30 à +90 min) |
+| `twin__archive_summary` | bilan de l'année, mois par mois |
+
+Ces données sont **simulées** (hypothèses dans `backend/twin/config/archive.json`), pas mesurées :
+l'agent le dit quand il les cite. Elles seront remplacées par les données BID.
+
+## 11. Pistes pour la suite (côté agents)
 
 - Persona et ton de l'agent : le skill `openclaw/SKILL.md` donne la procédure et les règles,
   le serveur MCP envoie ses consignes dans `initialize`.

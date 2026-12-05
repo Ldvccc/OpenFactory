@@ -26,7 +26,10 @@ def inject(engine, scenario_id: str, params: dict | None = None) -> dict:
     spec = specs[scenario_id]
     params = _check_params(scenario_id, spec.get("params", {}), params or {})
     s = engine.state
-    s["breaks"] = [dict(spec["break"])]
+    # Pause du scénario scripté (démo injectée en début de poste). Injecté plus tard, après cette
+    # heure, le scénario garde la pause réelle de l'usine au lieu d'une pause déjà passée.
+    if spec["break"]["start_min"] > engine.minute:
+        s["breaks"] = [dict(spec["break"])]
     sc = {
         "id": scenario_id,
         "label": spec["label"],
@@ -191,7 +194,7 @@ def _overload_options(engine) -> list[dict]:
             if not new:
                 break
             stations += [sid for sid in order if sid in new]
-        names = ", ".join(engine.state["stations"][sid]["name"] for sid in stations) or "aucun poste"
+        names = ", ".join(engine.state["stations"][sid]["name"] for sid in stations) or "no station"
         options.append({
             "id": "C",
             "label": labels["C"]["label"].format(x=f"{x:g}", stations=names),
