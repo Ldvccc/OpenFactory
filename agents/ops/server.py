@@ -355,17 +355,20 @@ async def done_task(task_id: str, body: TaskUpdate | None = None):
         return task_out(task)
     by = (body.by if body else None) or task["badge"]
     note = (body.note if body else None) or ""
+    merged = merge_details(task, body.details if body else None)
     write(
         "UPDATE tasks SET status='done', done_by=?, note=?, details=?, updated_at=? WHERE id=?",
-        (
-            by,
-            note,
-            merge_details(task, body.details if body else None),
-            now(),
-            task["id"],
-        ),
+        (by, note, merged, now(), task["id"]),
     )
-    log_event("task_done", task=task_id, by=by)
+    # The journal (/supervision) shows which machine and the technician's confirmed cause.
+    d = json.loads(merged) if merged else {}
+    log_event(
+        "task_done",
+        task=task_id,
+        by=by,
+        machine=d.get("machine") or d.get("poste"),
+        cause_confirmee=d.get("cause_confirmee"),
+    )
     await mirror("badge", f"{task['badge']} : tâche {task_id} terminée. {note}".strip())
     await wake_chief(
         f"TACHE TERMINEE. Tâche {task_id} (incident {task['incident_id']}) terminée par {by}. "
