@@ -277,8 +277,8 @@ curl -s -H "$K" -H 'Content-Type: application/json' \
 
 Le jumeau rejoue une année de production (décembre 2025 → novembre 2026, deux postes par jour
 ouvré, congés et fermeture d'été) minute par minute : pannes tirées selon la fiabilité de chaque
-machine, usures du refroidissement, demandes de cadence, dégradations réelles de l'élévateur
-(banc ZeMA) et décisions prises à l'époque par l'équipe (pas toujours la meilleure). Le résultat
+machine, usures du refroidissement, demandes de cadence, dégradations réelles
+(élévateur : banc ZeMA ; pompe de refroidissement : banc SKAB ; air comprimé de la peinture : compresseur MetroPT-3) et décisions prises à l'époque par l'équipe (pas toujours la meilleure). Le résultat
 est une base SQLite `archive.db` dans le dossier de données, générée en arrière-plan au premier
 démarrage du conteneur (`TWIN_ARCHIVE_AUTO=1`, posé dans l'image Docker) ou par `python -m twin archive-build`
 (quelques minutes, déterministe pour une graine donnée, `--seed`).

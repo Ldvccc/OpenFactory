@@ -46,8 +46,12 @@
     "wear_per_shift": 0.025,
     "overload_per_shift": {"default": 0.02, "high_season_months": [3, 4, 5, 6, 9, 10], "high_season": 0.08},
     "overload_x_pct": [5, 10, 15],
-    "lift_degradation_per_shift": 0.017,
-    "lift_degradation_modes": {"pump_leakage": 0.5, "cooler": 0.3, "valve": 0.1, "accumulator": 0.1}
+    "real_degradations": {
+      "_comment": "Dégradations réelles rejouées (jeux de données publics) : probabilité par poste et poids de chaque séquence. Élévateur du mariage (ZeMA) environ toutes les six semaines, pompe de refroidissement du ferrage (SKAB) environ une fois par mois et demi, fuite d'air comprimé de la peinture (MetroPT-3) environ toutes les dix semaines.",
+      "marry.lift": {"per_shift": 0.017, "modes": {"pump_leakage": 0.5, "cooler": 0.3, "valve": 0.1, "accumulator": 0.1}},
+      "weld.cooling": {"per_shift": 0.015, "modes": {"imbalance": 0.35, "imbalance_sudden": 0.15, "cavitation": 0.25, "two_phase": 0.15, "hot_water": 0.1}},
+      "paint.booth": {"per_shift": 0.01, "modes": {"air_leak": 0.6, "air_leak_sudden": 0.4}}
+    }
   },
   "decisions": {
     "_comment": "Décisions prises à l'époque par l'équipe : pas toujours la meilleure option simulée, avec un délai de réaction. Matière à apprentissage pour ORACLE et SENTINEL.",

@@ -58,7 +58,7 @@ CREATE INDEX i_events ON events(shift_id);
 KIND_LABELS = {
     "stop": "Machine breakdown",
     "degraded": "Degraded machine (redundant)",
-    "real_degradation": "Real degradation (ZeMA data)",
+    "real_degradation": "Real degradation (measured data)",
     "cooling_wear": "Cooling circuit wear",
     "overload_request": "Rate increase request",
     "overspeed_breakdown": "Breakdown from overspeed",
@@ -128,14 +128,17 @@ def plan_year(cfg: dict, seed: int = 42) -> list[dict]:
                 events.append({"at": rng.randint(20, 260), "type": "wear"})
             elif draw < sc["wear_per_shift"] + p_over:
                 events.append({"at": 0, "type": "overload", "x": rng.choice(sc["overload_x_pct"])})
-            if rng.random() < sc["lift_degradation_per_shift"]:
-                modes = sc["lift_degradation_modes"]
+            for key, deg in sc.get("real_degradations", {}).items():
+                if key.startswith("_") or rng.random() >= deg["per_shift"]:
+                    continue
+                station, machine = key.split(".")
+                modes = deg["modes"]
                 mode = rng.choices(list(modes), weights=list(modes.values()))[0]
-                lift = spec["machines"]["marry.lift"]
-                events.append({"at": rng.randint(20, 220), "type": "lift", "mode": mode,
+                m = spec["machines"][key]
+                events.append({"at": rng.randint(20, 220), "type": "data", "station": station, "machine": machine, "mode": mode,
                                "response": round(max(2.0, _lognormal(rng, resp["median_min"], resp["sigma"])), 1),
-                               "repair": round(max(10.0, _lognormal(rng, lift["repair_median_min"], lift["sigma"])), 1),
-                               "parts_eur": lift["parts_eur"]})
+                               "repair": round(max(10.0, _lognormal(rng, m["repair_median_min"], m["sigma"])), 1),
+                               "parts_eur": m["parts_eur"]})
             decision = {"draw": rng.random(), "delay": rng.randint(*spec["decisions"]["decision_delay_min"])}
             start = dt.datetime.combine(d, dt.time.fromisoformat(sh["start"]))
             plans.append({"date": d.isoformat(), "shift": sh["id"], "shift_label": sh["label"],
@@ -147,6 +150,12 @@ def plan_year(cfg: dict, seed: int = 42) -> list[dict]:
 
 
 # ------------------------------------------------------------------ simulation d'un poste
+def _data_ok(cfg: dict, station: str, machine: str) -> bool:
+    from . import replay as replay_mod
+    ds_id = replay_mod.machine_dataset(cfg, station, machine)
+    return bool(ds_id) and replay_mod.available(cfg, ds_id)
+
+
 def _ts(start_ts: str, minute: float) -> str:
     return (dt.datetime.fromisoformat(start_ts) + dt.timedelta(minutes=minute)).isoformat(timespec="minutes")
 
@@ -186,7 +195,6 @@ def run_shift(plan: dict) -> dict:
     names = {sid: st["name"] for sid, st in e.state["stations"].items()}
     machine_labels = {f"{sid}.{m['id']}": m["label"] for sid in e.state["stations"]
                       for m in faults_mod.process_machines(cfg, sid)}
-    lift_ok = replay_mod.available(cfg, "zema_hydraulic") if "zema_hydraulic" in replay_mod.datasets(cfg) else False
 
     snapshots: list[dict] = []
     gaps: list[float] = []
@@ -258,19 +266,23 @@ def run_shift(plan: dict) -> dict:
             try:
                 if ev["type"] == "fault":
                     dur = int(round(ev["response"] + ev["repair"]))
-                    rec = e.inject_fault(ev["station"], ev["machine"], max(1, min(480, dur)), token=TOKEN)
+                    # Panne aléatoire : arrêt franc, même sur une machine qui sait rejouer des mesures réelles.
+                    rec = e.inject_fault(ev["station"], ev["machine"], max(1, min(480, dur)), token=TOKEN, effect="stop")
                     inc = new_incident("degraded" if rec["effect"] == "degraded" else "stop", ev["station"], ev["machine"], minute,
                                        severity="warning" if rec["effect"] == "degraded" else "critical",
                                        response_min=ev["response"], repair_min=ev["repair"], cause=ev["cause"],
                                        parts_eur=ev["parts_eur"])
                     inc["end_min"] = min(shift_min - 1, minute + dur)
                     by_fault[rec["id"]] = inc
-                elif ev["type"] == "lift" and lift_ok:
-                    rec = e.inject_fault("marry", "lift", None, token=TOKEN, mode=ev["mode"])
-                    inc = new_incident("real_degradation", "marry", "lift", minute, response_min=ev["response"],
+                elif ev["type"] == "data" and _data_ok(cfg, ev["station"], ev["machine"]):
+                    rec = e.inject_fault(ev["station"], ev["machine"], None, token=TOKEN, mode=ev["mode"])
+                    inc = new_incident("real_degradation", ev["station"], ev["machine"], minute, response_min=ev["response"],
                                        repair_min=ev["repair"], parts_eur=ev["parts_eur"],
                                        cause=f"{rec.get('mode_label')} (real degradation replayed, {rec.get('dataset_short')})")
                     by_fault[rec["id"]] = inc
+                    if not replay_mod.breaks_down(cfg, rec["dataset"], rec["mode"]):
+                        # Dérive sans casse : l'équipe la traite après l'alerte, à la fin de la séquence.
+                        repairs[rec["id"]] = minute + rec["cycles"] + ev["response"] + ev["repair"]
                 elif ev["type"] == "wear" and scenario is None:
                     e.inject("wear")
                     scenario = "cooling wear"
@@ -369,7 +381,9 @@ def run_shift(plan: dict) -> dict:
             elif inc["kind"] == "real_degradation":
                 bd = inc.get("breakdown_min")
                 inc["outcome"] = (f"Breakdown at t = {bd} min after {bd - inc['start_min']} min of degradation, "
-                                  f"repaired at t = {end}" if bd is not None else "Degradation still in progress at the end of the shift")
+                                  f"repaired at t = {end}" if bd is not None
+                                  else f"Drift handled without breakdown, back to normal at t = {end}" if inc["end_min"] is not None
+                                  else "Degradation still in progress at the end of the shift")
             else:
                 inc["outcome"] = f"Back to normal at t = {end} min" if inc["end_min"] is not None else "Still open at the end of the shift"
         if inc["kind"] == "cooling_wear" and inc["decision"] is None:

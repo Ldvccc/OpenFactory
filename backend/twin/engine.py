@@ -119,10 +119,10 @@ class Engine:
                                "event": ev["text"]}
 
     def inject_fault(self, station: str, machine: str | None = None, duration_min: float | None = None,
-                     token: str | None = None, mode: str | None = None) -> dict:
+                     token: str | None = None, mode: str | None = None, effect: str | None = None) -> dict:
         """Panne sur un poste ou une machine (réservé à l'humain / à l'animateur de la démo)."""
         self.require_human(token)
-        return faults_mod.inject(self, station, machine, duration_min, mode)
+        return faults_mod.inject(self, station, machine, duration_min, mode, effect)
 
     def repair_fault(self, fault_id: str, token: str | None = None) -> dict:
         self.require_human(token)

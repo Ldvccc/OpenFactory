@@ -29,5 +29,62 @@
     },
     "capacity": {"column": "FS1_mean", "min_factor": 0.3},
     "breakdown_at_end": true
+  },
+  "skab_pump": {
+    "label": "SKAB pump test rig, Skolkovo Institute of Science and Technology (Skoltech Anomaly Benchmark)",
+    "short": "SKAB",
+    "license": "GPL-3.0",
+    "citation": "I. D. Katser, V. O. Kozitsin, « Skoltech Anomaly Benchmark (SKAB) », Kaggle, 2020, DOI 10.34740/KAGGLE/DSV/1693952",
+    "url": "https://github.com/waico/SKAB",
+    "note": "Real signals from a centrifugal water pump test rig in a closed loop (1 Hz, averaged over 10 s windows) replayed on the body-in-white cooling pump: 1 real window = 1 simulated minute, so a real anomaly of 5 to 7 minutes lasts 30 to 40 simulated minutes. Vibration, motor current and motor temperature are the rig's values; during a degradation, the cooling water flow and inlet temperature of the twin follow the real relative variation (ratio or offset from the start of the sequence). The rig recovered after each test; the breakdown at the end of a sequence is the twin's assumption (cooling lost, guns overheat). Comparable equipment, not the pump of a specific car plant.",
+    "file": "skab_pump_windows.csv",
+    "station": "weld",
+    "machine": "cooling",
+    "machine_label": "Cooling water circuit",
+    "variables": {
+      "weld.pump_vibration": "accel1",
+      "weld.pump_current": "current",
+      "weld.pump_motor_temp": "motor_temp"
+    },
+    "fault_variables": {
+      "weld.water_flow": {"column": "flow", "scale": "ratio"},
+      "weld.water_in_temp": {"column": "water_temp", "scale": "offset"}
+    },
+    "baseline_cycles": 10,
+    "rebase_on_fault": true,
+    "sequences": {
+      "healthy": {"label": "Normal operation", "where": {"exp": 0}},
+      "imbalance": {"label": "Rotor imbalance, growing", "where": {"exp": 109}, "signature": "vibration x2.5, flow and current steady", "breakdown_at_end": true},
+      "imbalance_sudden": {"label": "Rotor imbalance, sudden", "where": {"exp": 105}, "signature": "vibration jumps x3", "breakdown_at_end": true},
+      "cavitation": {"label": "Low tank level until cavitation", "where": {"exp": 112}, "signature": "flow collapses (down to -85 %), outlet water heats up", "breakdown_at_end": true},
+      "two_phase": {"label": "Air in the pump inlet (two-phase cavitation)", "where": {"exp": 113}, "signature": "flow drops in bursts", "breakdown_at_end": true},
+      "hot_water": {"label": "Warmer supply water", "where": {"exp": 114}, "signature": "inlet water +4 °C", "breakdown_at_end": false}
+    },
+    "breakdown_at_end": true
+  },
+  "metropt_air": {
+    "label": "MetroPT-3 air production unit of a metro train, Porto (UCI Machine Learning Repository)",
+    "short": "MetroPT-3 / UCI",
+    "license": "CC BY 4.0",
+    "citation": "N. Davari, B. Veloso, R. Ribeiro, J. Gama, « MetroPT-3 Dataset », UCI Machine Learning Repository, 2021, DOI 10.24432/C5VW3R",
+    "url": "https://archive.ics.uci.edu/dataset/791/metropt+3+dataset",
+    "note": "Real signals from the air compressor of a metro train (February to August 2020, averaged over 10 min windows) replayed on the compressed air supply of the paint booths: 1 real window = 1 simulated minute, so a real day lasts 2.4 simulated hours. The leaks are the operator's documented failures (15 July 2020, 5 June 2020). The booth slows down when the real pressure drops (atomizers below spec); the breakdown at the end of the progressive leak is the twin's assumption. Comparable equipment, not the compressor of a specific car plant.",
+    "file": "metropt_air_windows.csv",
+    "station": "paint",
+    "machine": "booth",
+    "machine_label": "Paint booths",
+    "variables": {
+      "paint.air_pressure": "TP3",
+      "paint.air_comp_load": "load_pct",
+      "paint.air_oil_temp": "Oil_temperature",
+      "paint.air_comp_current": "Motor_current"
+    },
+    "sequences": {
+      "healthy": {"label": "Normal operation (1 July 2020)", "where": {"seq": 0}},
+      "air_leak": {"label": "Air leak, progressive (15 July 2020)", "where": {"seq": 1}, "signature": "compressor load 40 % -> 100 %, oil +16 °C, then pressure collapses to 6.6 bar", "breakdown_at_end": true},
+      "air_leak_sudden": {"label": "Air leak, sudden (5 June 2020)", "where": {"seq": 2}, "signature": "compressor stuck at 100 % load, 8 bar, oil 76 °C, until maintenance", "breakdown_at_end": false}
+    },
+    "capacity": {"column": "TP3", "min_factor": 0.6},
+    "breakdown_at_end": true
   }
 }

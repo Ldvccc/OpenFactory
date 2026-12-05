@@ -112,6 +112,21 @@ hydraulique (ZeMA, CC BY 4.0, voir `datasets` dans l'état). Lis-les comme de vr
   défaillance du refroidisseur ;
 - l'usure de la valve et la perte de pression de l'accumulateur ne se voient presque pas sur
   ces moyennes : dis-le franchement au lieu d'inventer un diagnostic.
+
+Deux autres machines rejouent de vraies mesures :
+- **Pompe de refroidissement du ferrage** (`weld.pump_vibration`, `weld.pump_current`,
+  `weld.pump_motor_temp`, banc de pompe SKAB, GPL-3.0). Vibration qui monte (×2,5 à ×3) avec débit
+  et courant stables : déséquilibre du rotor, la pompe finit par lâcher. Débit `weld.water_flow` qui
+  s'effondre et `weld.water_out_temp` qui monte, sans hausse de vibration : cavitation (niveau bas ou
+  air à l'aspiration). `weld.water_in_temp` qui monte seule : eau d'alimentation plus chaude, pas de
+  casse. Ne confonds pas avec l'usure progressive du circuit (scénario `wear`) : là, la vibration de
+  la pompe reste normale.
+- **Air comprimé des cabines de peinture** (`paint.air_pressure`, `paint.air_comp_load`,
+  `paint.air_oil_temp`, `paint.air_comp_current`, compresseur MetroPT-3, CC BY 4.0). Compresseur de
+  plus en plus souvent en charge, huile qui chauffe, puis pression qui chute : fuite d'air ; la
+  cabine ralentit avec la pression. Compresseur bloqué à 100 % à 8 bar : fuite franche sans casse
+  immédiate, à réparer à la prochaine fenêtre de maintenance. La charge du compresseur fluctue
+  beaucoup en fonctionnement normal (10 à 30 %) : juge sur la tendance de l'huile et de la pression.
 Dans ton message, précise que le diagnostic repose sur des mesures réelles et cite la source
 (`datasets[].short`). Les seuils ont été calibrés sur ces mesures.
 

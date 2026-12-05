@@ -103,11 +103,15 @@
         {
           "id": "cooling",
           "label": "Cooling water circuit",
+          "fault": {"effect": "data", "dataset": "skab_pump", "default_mode": "imbalance", "label": "real pump degradation replayed (SKAB rig)"},
           "analog": [
             {"key": "water_flow", "label": "Cooling water flow", "unit": "L/min", "nominal": 8.0, "direction": "below", "warn": 5, "crit": 3, "model": {"type": "noise", "pct": 1}},
             {"key": "water_in_temp", "label": "Inlet water temperature", "unit": "°C", "nominal": 20, "direction": "above", "warn": 25, "crit": 30, "prio": 2, "model": {"type": "noise", "pct": 0.6, "hold": 2}},
             {"key": "water_out_temp", "label": "Outlet water temperature", "unit": "°C", "nominal": 25, "direction": "above", "warn": 30, "crit": 35, "prio": 2, "model": {"type": "heat", "in": "weld.water_in_temp", "flow": "weld.water_flow", "k": 40, "idle": 0.3}},
-            {"key": "pump_pressure", "label": "Pump discharge pressure", "unit": "bar", "nominal": 4.5, "direction": "below", "warn": 3.5, "crit": 3.0, "prio": 2, "model": {"type": "noise", "pct": 3}}
+            {"key": "pump_pressure", "label": "Pump discharge pressure", "unit": "bar", "nominal": 4.5, "direction": "below", "warn": 3.5, "crit": 3.0, "prio": 2, "model": {"type": "noise", "pct": 3}},
+            {"key": "pump_vibration", "label": "Cooling pump vibration (RMS)", "unit": "g", "nominal": 0.21, "noise_pct": 1.0, "direction": "above", "warn": 0.35, "crit": 0.5, "prio": 1, "resolution": 0.001, "deadband_pct": 1, "isa": "VT", "model": {"type": "replay"}},
+            {"key": "pump_current", "label": "Cooling pump motor current", "unit": "A", "nominal": 2.4, "prio": 2, "resolution": 0.01, "deadband_pct": 2, "model": {"type": "replay"}},
+            {"key": "pump_motor_temp", "label": "Cooling pump motor temperature", "unit": "°C", "nominal": 89, "noise_pct": 1.2, "direction": "above", "warn": 95, "crit": 100, "prio": 2, "resolution": 0.1, "model": {"type": "replay"}}
           ],
           "tor": [
             {"key": "flow_ok", "label": "Water flow switch OK", "normal": true, "severity": "warning", "isa": "FS"},
@@ -135,13 +139,18 @@
         {
           "id": "booth",
           "label": "Paint booths",
+          "fault": {"effect": "data", "dataset": "metropt_air", "default_mode": "air_leak", "label": "real compressed air leak replayed (MetroPT-3)"},
           "analog": [
             {"key": "booth_temp", "label": "Booth temperature", "unit": "°C", "nominal": 23, "direction": "above", "warn": 26, "crit": 28, "editable": true, "model": {"type": "noise", "pct": 1.2, "hold": 2}},
             {"key": "humidity", "label": "Booth humidity", "unit": "%", "nominal": 65, "direction": "above", "warn": 72, "crit": 78, "editable": true, "model": {"type": "noise", "pct": 1.5, "hold": 2}},
             {"key": "defect_rate", "label": "Defect rate", "unit": "%", "nominal": 2, "direction": "above", "warn": 5, "crit": 8, "model": {"type": "noise", "pct": 10, "hold": 5}},
             {"key": "hvac_setpoint", "label": "Ventilation setpoint", "unit": "%", "nominal": 70, "editable": true, "model": {"type": "const"}},
             {"key": "downdraft", "label": "Downdraft air speed", "unit": "m/s", "nominal": 0.45, "direction": "below", "warn": 0.35, "crit": 0.28, "prio": 2, "model": {"type": "noise", "pct": 2}, "isa": "FT"},
-            {"key": "filter_dp", "label": "Filter clogging (pressure drop)", "unit": "Pa", "nominal": 120, "direction": "above", "warn": 220, "crit": 300, "prio": 2, "model": {"type": "counter", "per_vehicle": 0.05}}
+            {"key": "filter_dp", "label": "Filter clogging (pressure drop)", "unit": "Pa", "nominal": 120, "direction": "above", "warn": 220, "crit": 300, "prio": 2, "model": {"type": "counter", "per_vehicle": 0.05}},
+            {"key": "air_pressure", "label": "Compressed air pressure (atomizers)", "unit": "bar", "nominal": 9.0, "noise_pct": 2.0, "direction": "below", "warn": 8.3, "crit": 7.5, "prio": 1, "resolution": 0.01, "deadband_pct": 0.5, "isa": "PT", "model": {"type": "replay"}},
+            {"key": "air_comp_load", "label": "Air compressor time under load", "unit": "%", "nominal": 12, "forecast": false, "direction": "above", "warn": 60, "crit": 90, "prio": 1, "resolution": 0.1, "deadband_pct": 2, "isa": "KI", "model": {"type": "replay"}},
+            {"key": "air_oil_temp", "label": "Air compressor oil temperature", "unit": "°C", "nominal": 65, "noise_pct": 2.0, "direction": "above", "warn": 78, "crit": 85, "prio": 2, "resolution": 0.1, "model": {"type": "replay"}},
+            {"key": "air_comp_current", "label": "Air compressor motor current", "unit": "A", "nominal": 2.0, "prio": 2, "resolution": 0.01, "deadband_pct": 2, "model": {"type": "replay"}}
           ],
           "tor": [
             {"key": "fan_on", "label": "Ventilation running", "normal": true, "severity": "critical", "editable": true, "isa": "YS"},

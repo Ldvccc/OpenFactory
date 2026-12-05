@@ -17,7 +17,7 @@ const KINDS: Record<string, string> = {
   "": "All incidents",
   stop: "Machine breakdown",
   degraded: "Degraded machine",
-  real_degradation: "Real degradation (ZeMA)",
+  real_degradation: "Real degradation (measured data)",
   cooling_wear: "Cooling wear",
   overload_request: "Rate increase request",
   overspeed_breakdown: "Overspeed breakdown",

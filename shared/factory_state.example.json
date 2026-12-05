@@ -29,7 +29,7 @@
     "throughput_vph": 60.0,
     "target_rate_vph": 60.0,
     "target_increase_pct": 0.0,
-    "oee_pct": 96.5,
+    "oee_pct": 97.0,
     "vehicles_produced": 10.0,
     "reference_veh": 10.0,
     "delta_veh": 0.0,
@@ -314,6 +314,9 @@
             "weld.water_in_temp",
             "weld.water_out_temp",
             "weld.pump_pressure",
+            "weld.pump_vibration",
+            "weld.pump_current",
+            "weld.pump_motor_temp",
             "weld.flow_ok",
             "weld.pump_on"
           ],
@@ -342,6 +345,19 @@
                 "url": "https://www.twi-global.com/technical-knowledge/faqs/faq-how-can-i-minimise-electrode-wear-in-resistance-spot-welding"
               }
             ]
+          },
+          "fault": {
+            "effect": "data",
+            "dataset": "skab_pump",
+            "default_mode": "imbalance",
+            "label": "real pump degradation replayed (SKAB rig)",
+            "modes": {
+              "imbalance": "Rotor imbalance, growing",
+              "imbalance_sudden": "Rotor imbalance, sudden",
+              "cavitation": "Low tank level until cavitation",
+              "two_phase": "Air in the pump inlet (two-phase cavitation)",
+              "hot_water": "Warmer supply water"
+            }
           }
         },
         {
@@ -439,6 +455,10 @@
             "paint.hvac_setpoint",
             "paint.downdraft",
             "paint.filter_dp",
+            "paint.air_pressure",
+            "paint.air_comp_load",
+            "paint.air_oil_temp",
+            "paint.air_comp_current",
             "paint.fan_on",
             "paint.fire_alarm",
             "paint.atomizer_on"
@@ -478,6 +498,16 @@
                 "url": "https://www.durr.com/fileadmin/durr.com/01_Products/02_Paint_Shop_Application_Technology/06_Paint_Application/01_EcoBell_Rotary_Atomizer/duerr-datasheet-ecobell3-en.pdf"
               }
             ]
+          },
+          "fault": {
+            "effect": "data",
+            "dataset": "metropt_air",
+            "default_mode": "air_leak",
+            "label": "real compressed air leak replayed (MetroPT-3)",
+            "modes": {
+              "air_leak": "Air leak, progressive (15 July 2020)",
+              "air_leak_sudden": "Air leak, sudden (5 June 2020)"
+            }
           }
         },
         {
@@ -1948,8 +1978,68 @@
       "crit": 3.0
     },
     {
+      "id": "weld.pump_vibration",
+      "tag": "VT-2305",
+      "station": "weld",
+      "machine": "cooling",
+      "machine_label": "Cooling water circuit",
+      "dataset": "skab_pump",
+      "label": "Cooling pump vibration (RMS)",
+      "type": "analog",
+      "value": 0.202,
+      "unit": "g",
+      "status": "normal",
+      "editable": false,
+      "safety": false,
+      "prio": 1,
+      "nominal": 0.21,
+      "direction": "above",
+      "warn": 0.35,
+      "crit": 0.5
+    },
+    {
+      "id": "weld.pump_current",
+      "tag": "IT-2306",
+      "station": "weld",
+      "machine": "cooling",
+      "machine_label": "Cooling water circuit",
+      "dataset": "skab_pump",
+      "label": "Cooling pump motor current",
+      "type": "analog",
+      "value": 2.35,
+      "unit": "A",
+      "status": "normal",
+      "editable": false,
+      "safety": false,
+      "prio": 2,
+      "nominal": 2.4,
+      "direction": null,
+      "warn": null,
+      "crit": null
+    },
+    {
+      "id": "weld.pump_motor_temp",
+      "tag": "TT-2307",
+      "station": "weld",
+      "machine": "cooling",
+      "machine_label": "Cooling water circuit",
+      "dataset": "skab_pump",
+      "label": "Cooling pump motor temperature",
+      "type": "analog",
+      "value": 91.2,
+      "unit": "°C",
+      "status": "normal",
+      "editable": false,
+      "safety": false,
+      "prio": 2,
+      "nominal": 89,
+      "direction": "above",
+      "warn": 95,
+      "crit": 100
+    },
+    {
       "id": "weld.flow_ok",
-      "tag": "FS-2305",
+      "tag": "FS-2308",
       "station": "weld",
       "machine": "cooling",
       "machine_label": "Cooling water circuit",
@@ -1968,7 +2058,7 @@
     },
     {
       "id": "weld.pump_on",
-      "tag": "YS-2306",
+      "tag": "YS-2309",
       "station": "weld",
       "machine": "cooling",
       "machine_label": "Cooling water circuit",
@@ -2034,7 +2124,7 @@
       "dataset": null,
       "label": "PLC scan time",
       "type": "analog",
-      "value": 9.1,
+      "value": 7.6,
       "unit": "ms",
       "status": "normal",
       "editable": false,
@@ -2227,7 +2317,7 @@
       "dataset": null,
       "label": "E-coat bath temperature",
       "type": "analog",
-      "value": 29.9,
+      "value": 30.1,
       "unit": "°C",
       "status": "normal",
       "editable": false,
@@ -2267,7 +2357,7 @@
       "dataset": null,
       "label": "Bath conductivity",
       "type": "analog",
-      "value": 1406,
+      "value": 1396,
       "unit": "µS/cm",
       "status": "normal",
       "editable": false,
@@ -2287,7 +2377,7 @@
       "dataset": null,
       "label": "Rectifier voltage",
       "type": "analog",
-      "value": 284,
+      "value": 279,
       "unit": "V",
       "status": "normal",
       "editable": false,
@@ -2307,7 +2397,7 @@
       "dataset": null,
       "label": "E-coat oven temperature",
       "type": "analog",
-      "value": 175.2,
+      "value": 175.1,
       "unit": "°C",
       "status": "normal",
       "editable": false,
@@ -2346,7 +2436,7 @@
       "dataset": null,
       "label": "Booth temperature",
       "type": "analog",
-      "value": 23.0,
+      "value": 22.9,
       "unit": "°C",
       "status": "normal",
       "editable": true,
@@ -2366,7 +2456,7 @@
       "dataset": null,
       "label": "Booth humidity",
       "type": "analog",
-      "value": 65.7,
+      "value": 65.8,
       "unit": "%",
       "status": "normal",
       "editable": true,
@@ -2458,8 +2548,88 @@
       "crit": 300
     },
     {
+      "id": "paint.air_pressure",
+      "tag": "PT-3207",
+      "station": "paint",
+      "machine": "booth",
+      "machine_label": "Paint booths",
+      "dataset": "metropt_air",
+      "label": "Compressed air pressure (atomizers)",
+      "type": "analog",
+      "value": 8.54,
+      "unit": "bar",
+      "status": "normal",
+      "editable": false,
+      "safety": false,
+      "prio": 1,
+      "nominal": 9.0,
+      "direction": "below",
+      "warn": 8.3,
+      "crit": 7.5
+    },
+    {
+      "id": "paint.air_comp_load",
+      "tag": "KI-3208",
+      "station": "paint",
+      "machine": "booth",
+      "machine_label": "Paint booths",
+      "dataset": "metropt_air",
+      "label": "Air compressor time under load",
+      "type": "analog",
+      "value": 5.0,
+      "unit": "%",
+      "status": "normal",
+      "editable": false,
+      "safety": false,
+      "prio": 1,
+      "nominal": 12,
+      "direction": "above",
+      "warn": 60,
+      "crit": 90
+    },
+    {
+      "id": "paint.air_oil_temp",
+      "tag": "TT-3209",
+      "station": "paint",
+      "machine": "booth",
+      "machine_label": "Paint booths",
+      "dataset": "metropt_air",
+      "label": "Air compressor oil temperature",
+      "type": "analog",
+      "value": 60.5,
+      "unit": "°C",
+      "status": "normal",
+      "editable": false,
+      "safety": false,
+      "prio": 2,
+      "nominal": 65,
+      "direction": "above",
+      "warn": 78,
+      "crit": 85
+    },
+    {
+      "id": "paint.air_comp_current",
+      "tag": "IT-3210",
+      "station": "paint",
+      "machine": "booth",
+      "machine_label": "Paint booths",
+      "dataset": "metropt_air",
+      "label": "Air compressor motor current",
+      "type": "analog",
+      "value": 0.31,
+      "unit": "A",
+      "status": "normal",
+      "editable": false,
+      "safety": false,
+      "prio": 2,
+      "nominal": 2.0,
+      "direction": null,
+      "warn": null,
+      "crit": null
+    },
+    {
       "id": "paint.fan_on",
-      "tag": "YS-3207",
+      "tag": "YS-3211",
       "station": "paint",
       "machine": "booth",
       "machine_label": "Paint booths",
@@ -2478,7 +2648,7 @@
     },
     {
       "id": "paint.fire_alarm",
-      "tag": "BS-3208",
+      "tag": "BS-3212",
       "station": "paint",
       "machine": "booth",
       "machine_label": "Paint booths",
@@ -2497,7 +2667,7 @@
     },
     {
       "id": "paint.atomizer_on",
-      "tag": "ZS-3209",
+      "tag": "ZS-3213",
       "station": "paint",
       "machine": "booth",
       "machine_label": "Paint booths",
@@ -2523,7 +2693,7 @@
       "dataset": null,
       "label": "Basecoat and clearcoat oven temperature",
       "type": "analog",
-      "value": 140.2,
+      "value": 139.7,
       "unit": "°C",
       "status": "normal",
       "editable": false,
@@ -2563,7 +2733,7 @@
       "dataset": null,
       "label": "Burner firing (control)",
       "type": "tor",
-      "value": false,
+      "value": true,
       "unit": "-",
       "status": "normal",
       "editable": false,
@@ -2622,7 +2792,7 @@
       "dataset": null,
       "label": "PLC scan time",
       "type": "analog",
-      "value": 8.9,
+      "value": 6.8,
       "unit": "ms",
       "status": "normal",
       "editable": false,
@@ -2815,7 +2985,7 @@
       "dataset": null,
       "label": "Picking errors (pick-to-light)",
       "type": "analog",
-      "value": 0.742,
+      "value": 1.047,
       "unit": "/h",
       "status": "normal",
       "editable": false,
@@ -2835,7 +3005,7 @@
       "dataset": null,
       "label": "Operators present / planned",
       "type": "analog",
-      "value": 99.9,
+      "value": 99.0,
       "unit": "%",
       "status": "normal",
       "editable": false,
@@ -2937,7 +3107,7 @@
       "dataset": null,
       "label": "Seat delivery delay",
       "type": "analog",
-      "value": 0.8,
+      "value": 0,
       "unit": "min",
       "status": "normal",
       "editable": false,
@@ -3082,7 +3252,7 @@
       "dataset": null,
       "label": "PLC scan time",
       "type": "analog",
-      "value": 7.9,
+      "value": 7.8,
       "unit": "ms",
       "status": "normal",
       "editable": false,
@@ -3314,7 +3484,7 @@
       "dataset": null,
       "label": "Carrier AGV moving",
       "type": "tor",
-      "value": true,
+      "value": false,
       "unit": "-",
       "status": "normal",
       "editable": false,
@@ -3513,7 +3683,7 @@
       "dataset": null,
       "label": "Lift in top position",
       "type": "tor",
-      "value": false,
+      "value": true,
       "unit": "-",
       "status": "normal",
       "editable": false,
@@ -3552,7 +3722,7 @@
       "dataset": null,
       "label": "Tightening torque deviation",
       "type": "analog",
-      "value": 0.99,
+      "value": 0.98,
       "unit": "%",
       "status": "normal",
       "editable": false,
@@ -3864,7 +4034,7 @@
       "dataset": null,
       "label": "Gap and flush deviation (max vs target)",
       "type": "analog",
-      "value": 0.25,
+      "value": 0.24,
       "unit": "mm",
       "status": "normal",
       "editable": false,
@@ -3904,7 +4074,7 @@
       "dataset": null,
       "label": "Simulated bench speed",
       "type": "analog",
-      "value": 56.1,
+      "value": 69.0,
       "unit": "km/h",
       "status": "normal",
       "editable": false,
@@ -3924,7 +4094,7 @@
       "dataset": null,
       "label": "Roller bench spinning",
       "type": "tor",
-      "value": true,
+      "value": false,
       "unit": "-",
       "status": "normal",
       "editable": false,
@@ -3943,7 +4113,7 @@
       "dataset": null,
       "label": "Leak test failures",
       "type": "analog",
-      "value": 0.8,
+      "value": 0.7,
       "unit": "%",
       "status": "normal",
       "editable": false,
@@ -4001,7 +4171,7 @@
       "dataset": null,
       "label": "First pass yield",
       "type": "analog",
-      "value": 96.5,
+      "value": 97.0,
       "unit": "%",
       "status": "normal",
       "editable": false,
@@ -4021,7 +4191,7 @@
       "dataset": null,
       "label": "Rework queue",
       "type": "analog",
-      "value": 3.0,
+      "value": 6.0,
       "unit": "veh",
       "status": "normal",
       "editable": false,
@@ -4105,7 +4275,7 @@
       "dataset": null,
       "label": "PLC scan time",
       "type": "analog",
-      "value": 8.7,
+      "value": 7.7,
       "unit": "ms",
       "status": "normal",
       "editable": false,
@@ -4509,32 +4679,140 @@
         "marry.lift_cooling_eff": "CE_mean",
         "marry.lift_vibration": "VS1_mean"
       },
+      "fault_variables": {},
       "available": true,
       "sequences": {
         "healthy": {
           "label": "Normal operation",
           "cycles": 21,
-          "signature": null
+          "signature": null,
+          "breakdown_at_end": true
         },
         "pump_leakage": {
           "label": "Internal pump leakage",
           "cycles": 34,
-          "signature": "flow and efficiency down, motor power up"
+          "signature": "flow and efficiency down, motor power up",
+          "breakdown_at_end": true
         },
         "cooler": {
           "label": "Cooler failure",
           "cycles": 36,
-          "signature": "oil heating up, cooling collapsed, vibration up"
+          "signature": "oil heating up, cooling collapsed, vibration up",
+          "breakdown_at_end": true
         },
         "valve": {
           "label": "Control valve wear",
           "cycles": 42,
-          "signature": "weak signature on averages (switching dynamics)"
+          "signature": "weak signature on averages (switching dynamics)",
+          "breakdown_at_end": true
         },
         "accumulator": {
           "label": "Accumulator pressure loss",
           "cycles": 48,
-          "signature": "weak signature on averages (peak damping)"
+          "signature": "weak signature on averages (peak damping)",
+          "breakdown_at_end": true
+        }
+      },
+      "current_sequence": "healthy",
+      "position": 10
+    },
+    {
+      "id": "skab_pump",
+      "label": "SKAB pump test rig, Skolkovo Institute of Science and Technology (Skoltech Anomaly Benchmark)",
+      "short": "SKAB",
+      "license": "GPL-3.0",
+      "citation": "I. D. Katser, V. O. Kozitsin, « Skoltech Anomaly Benchmark (SKAB) », Kaggle, 2020, DOI 10.34740/KAGGLE/DSV/1693952",
+      "url": "https://github.com/waico/SKAB",
+      "note": "Real signals from a centrifugal water pump test rig in a closed loop (1 Hz, averaged over 10 s windows) replayed on the body-in-white cooling pump: 1 real window = 1 simulated minute, so a real anomaly of 5 to 7 minutes lasts 30 to 40 simulated minutes. Vibration, motor current and motor temperature are the rig's values; during a degradation, the cooling water flow and inlet temperature of the twin follow the real relative variation (ratio or offset from the start of the sequence). The rig recovered after each test; the breakdown at the end of a sequence is the twin's assumption (cooling lost, guns overheat). Comparable equipment, not the pump of a specific car plant.",
+      "station": "weld",
+      "machine": "cooling",
+      "variables": {
+        "weld.pump_vibration": "accel1",
+        "weld.pump_current": "current",
+        "weld.pump_motor_temp": "motor_temp"
+      },
+      "fault_variables": {
+        "weld.water_flow": "flow",
+        "weld.water_in_temp": "water_temp"
+      },
+      "available": true,
+      "sequences": {
+        "healthy": {
+          "label": "Normal operation",
+          "cycles": 360,
+          "signature": null,
+          "breakdown_at_end": true
+        },
+        "imbalance": {
+          "label": "Rotor imbalance, growing",
+          "cycles": 55,
+          "signature": "vibration x2.5, flow and current steady",
+          "breakdown_at_end": true
+        },
+        "imbalance_sudden": {
+          "label": "Rotor imbalance, sudden",
+          "cycles": 56,
+          "signature": "vibration jumps x3",
+          "breakdown_at_end": true
+        },
+        "cavitation": {
+          "label": "Low tank level until cavitation",
+          "cycles": 46,
+          "signature": "flow collapses (down to -85 %), outlet water heats up",
+          "breakdown_at_end": true
+        },
+        "two_phase": {
+          "label": "Air in the pump inlet (two-phase cavitation)",
+          "cycles": 42,
+          "signature": "flow drops in bursts",
+          "breakdown_at_end": true
+        },
+        "hot_water": {
+          "label": "Warmer supply water",
+          "cycles": 45,
+          "signature": "inlet water +4 °C",
+          "breakdown_at_end": false
+        }
+      },
+      "current_sequence": "healthy",
+      "position": 10
+    },
+    {
+      "id": "metropt_air",
+      "label": "MetroPT-3 air production unit of a metro train, Porto (UCI Machine Learning Repository)",
+      "short": "MetroPT-3 / UCI",
+      "license": "CC BY 4.0",
+      "citation": "N. Davari, B. Veloso, R. Ribeiro, J. Gama, « MetroPT-3 Dataset », UCI Machine Learning Repository, 2021, DOI 10.24432/C5VW3R",
+      "url": "https://archive.ics.uci.edu/dataset/791/metropt+3+dataset",
+      "note": "Real signals from the air compressor of a metro train (February to August 2020, averaged over 10 min windows) replayed on the compressed air supply of the paint booths: 1 real window = 1 simulated minute, so a real day lasts 2.4 simulated hours. The leaks are the operator's documented failures (15 July 2020, 5 June 2020). The booth slows down when the real pressure drops (atomizers below spec); the breakdown at the end of the progressive leak is the twin's assumption. Comparable equipment, not the compressor of a specific car plant.",
+      "station": "paint",
+      "machine": "booth",
+      "variables": {
+        "paint.air_pressure": "TP3",
+        "paint.air_comp_load": "load_pct",
+        "paint.air_oil_temp": "Oil_temperature",
+        "paint.air_comp_current": "Motor_current"
+      },
+      "fault_variables": {},
+      "available": true,
+      "sequences": {
+        "healthy": {
+          "label": "Normal operation (1 July 2020)",
+          "cycles": 144,
+          "signature": null,
+          "breakdown_at_end": true
+        },
+        "air_leak": {
+          "label": "Air leak, progressive (15 July 2020)",
+          "cycles": 84,
+          "signature": "compressor load 40 % -> 100 %, oil +16 °C, then pressure collapses to 6.6 bar",
+          "breakdown_at_end": true
+        },
+        "air_leak_sudden": {
+          "label": "Air leak, sudden (5 June 2020)",
+          "cycles": 48,
+          "signature": "compressor stuck at 100 % load, 8 bar, oil 76 °C, until maintenance",
+          "breakdown_at_end": false
         }
       },
       "current_sequence": "healthy",
@@ -6903,6 +7181,144 @@
         "value": 4.4
       }
     ],
+    "weld.pump_vibration": [
+      {
+        "min": 0,
+        "value": 0.202
+      },
+      {
+        "min": 1,
+        "value": 0.201
+      },
+      {
+        "min": 2,
+        "value": 0.203
+      },
+      {
+        "min": 3,
+        "value": 0.203
+      },
+      {
+        "min": 4,
+        "value": 0.202
+      },
+      {
+        "min": 5,
+        "value": 0.202
+      },
+      {
+        "min": 6,
+        "value": 0.204
+      },
+      {
+        "min": 7,
+        "value": 0.203
+      },
+      {
+        "min": 8,
+        "value": 0.203
+      },
+      {
+        "min": 9,
+        "value": 0.203
+      },
+      {
+        "min": 10,
+        "value": 0.202
+      }
+    ],
+    "weld.pump_current": [
+      {
+        "min": 0,
+        "value": 2.47
+      },
+      {
+        "min": 1,
+        "value": 2.74
+      },
+      {
+        "min": 2,
+        "value": 2.17
+      },
+      {
+        "min": 3,
+        "value": 2.39
+      },
+      {
+        "min": 4,
+        "value": 2.67
+      },
+      {
+        "min": 5,
+        "value": 2.26
+      },
+      {
+        "min": 6,
+        "value": 2.05
+      },
+      {
+        "min": 7,
+        "value": 1.93
+      },
+      {
+        "min": 8,
+        "value": 2.61
+      },
+      {
+        "min": 9,
+        "value": 2.63
+      },
+      {
+        "min": 10,
+        "value": 2.35
+      }
+    ],
+    "weld.pump_motor_temp": [
+      {
+        "min": 0,
+        "value": 90.8
+      },
+      {
+        "min": 1,
+        "value": 90.8
+      },
+      {
+        "min": 2,
+        "value": 91.2
+      },
+      {
+        "min": 3,
+        "value": 91.5
+      },
+      {
+        "min": 4,
+        "value": 91.4
+      },
+      {
+        "min": 5,
+        "value": 91.2
+      },
+      {
+        "min": 6,
+        "value": 90.9
+      },
+      {
+        "min": 7,
+        "value": 91.0
+      },
+      {
+        "min": 8,
+        "value": 90.8
+      },
+      {
+        "min": 9,
+        "value": 91.1
+      },
+      {
+        "min": 10,
+        "value": 91.2
+      }
+    ],
     "weld.flow_ok": [
       {
         "min": 0,
@@ -7094,43 +7510,43 @@
       },
       {
         "min": 1,
-        "value": 7.2
+        "value": 7.5
       },
       {
         "min": 2,
-        "value": 7.9
+        "value": 7.7
       },
       {
         "min": 3,
-        "value": 6.9
-      },
-      {
-        "min": 4,
-        "value": 7.5
-      },
-      {
-        "min": 5,
-        "value": 9.2
-      },
-      {
-        "min": 6,
-        "value": 7.3
-      },
-      {
-        "min": 7,
-        "value": 7.5
-      },
-      {
-        "min": 8,
-        "value": 7.8
-      },
-      {
-        "min": 9,
         "value": 8.1
       },
       {
+        "min": 4,
+        "value": 8.3
+      },
+      {
+        "min": 5,
+        "value": 8.2
+      },
+      {
+        "min": 6,
+        "value": 7.6
+      },
+      {
+        "min": 7,
+        "value": 6.9
+      },
+      {
+        "min": 8,
+        "value": 7.5
+      },
+      {
+        "min": 9,
+        "value": 7.5
+      },
+      {
         "min": 10,
-        "value": 9.1
+        "value": 7.6
       }
     ],
     "weld.heartbeat": [
@@ -7504,15 +7920,15 @@
     "paint.ecoat_temp": [
       {
         "min": 0,
-        "value": 30.0
+        "value": 29.8
       },
       {
         "min": 1,
-        "value": 30.0
+        "value": 29.8
       },
       {
         "min": 2,
-        "value": 30.0
+        "value": 29.8
       },
       {
         "min": 3,
@@ -7528,65 +7944,65 @@
       },
       {
         "min": 6,
-        "value": 29.9
+        "value": 30.2
       },
       {
         "min": 7,
-        "value": 29.9
+        "value": 30.2
       },
       {
         "min": 8,
-        "value": 29.9
+        "value": 30.2
       },
       {
         "min": 9,
-        "value": 29.9
+        "value": 30.1
       },
       {
         "min": 10,
-        "value": 29.9
+        "value": 30.1
       }
     ],
     "paint.ecoat_ph": [
       {
         "min": 0,
-        "value": 6.19
+        "value": 6.2
       },
       {
         "min": 1,
-        "value": 6.19
+        "value": 6.2
       },
       {
         "min": 2,
-        "value": 6.19
+        "value": 6.2
       },
       {
         "min": 3,
-        "value": 6.19
+        "value": 6.2
       },
       {
         "min": 4,
-        "value": 6.19
+        "value": 6.2
       },
       {
         "min": 5,
-        "value": 6.19
+        "value": 6.2
       },
       {
         "min": 6,
-        "value": 6.19
+        "value": 6.2
       },
       {
         "min": 7,
-        "value": 6.19
+        "value": 6.2
       },
       {
         "min": 8,
-        "value": 6.19
+        "value": 6.2
       },
       {
         "min": 9,
-        "value": 6.19
+        "value": 6.2
       },
       {
         "min": 10,
@@ -7596,47 +8012,47 @@
     "paint.bath_conductivity": [
       {
         "min": 0,
-        "value": 1395
+        "value": 1405
       },
       {
         "min": 1,
-        "value": 1395
+        "value": 1405
       },
       {
         "min": 2,
-        "value": 1395
+        "value": 1405
       },
       {
         "min": 3,
-        "value": 1395
+        "value": 1405
       },
       {
         "min": 4,
-        "value": 1395
+        "value": 1405
       },
       {
         "min": 5,
-        "value": 1385
+        "value": 1415
       },
       {
         "min": 6,
-        "value": 1385
+        "value": 1415
       },
       {
         "min": 7,
-        "value": 1385
+        "value": 1415
       },
       {
         "min": 8,
-        "value": 1385
+        "value": 1415
       },
       {
         "min": 9,
-        "value": 1385
+        "value": 1415
       },
       {
         "min": 10,
-        "value": 1406
+        "value": 1396
       }
     ],
     "paint.rectifier_voltage": [
@@ -7646,89 +8062,89 @@
       },
       {
         "min": 1,
-        "value": 280
-      },
-      {
-        "min": 2,
-        "value": 282
-      },
-      {
-        "min": 3,
-        "value": 281
-      },
-      {
-        "min": 4,
-        "value": 278
-      },
-      {
-        "min": 5,
         "value": 279
       },
       {
-        "min": 6,
-        "value": 283
+        "min": 2,
+        "value": 284
       },
       {
-        "min": 7,
+        "min": 3,
+        "value": 280
+      },
+      {
+        "min": 4,
         "value": 281
       },
       {
-        "min": 8,
+        "min": 5,
         "value": 280
+      },
+      {
+        "min": 6,
+        "value": 284
+      },
+      {
+        "min": 7,
+        "value": 283
+      },
+      {
+        "min": 8,
+        "value": 277
       },
       {
         "min": 9,
-        "value": 280
+        "value": 284
       },
       {
         "min": 10,
-        "value": 284
+        "value": 279
       }
     ],
     "paint.ecoat_oven_temp": [
       {
         "min": 0,
-        "value": 174.9
+        "value": 174.8
       },
       {
         "min": 1,
-        "value": 174.7
+        "value": 175.7
       },
       {
         "min": 2,
-        "value": 175.0
-      },
-      {
-        "min": 3,
-        "value": 174.5
-      },
-      {
-        "min": 4,
         "value": 174.9
       },
       {
+        "min": 3,
+        "value": 175.0
+      },
+      {
+        "min": 4,
+        "value": 175.4
+      },
+      {
         "min": 5,
-        "value": 174.6
+        "value": 175.6
       },
       {
         "min": 6,
-        "value": 174.1
+        "value": 174.5
       },
       {
         "min": 7,
-        "value": 175.2
-      },
-      {
-        "min": 8,
-        "value": 174.6
-      },
-      {
-        "min": 9,
         "value": 175.1
       },
       {
-        "min": 10,
+        "min": 8,
+        "value": 175.0
+      },
+      {
+        "min": 9,
         "value": 175.2
+      },
+      {
+        "min": 10,
+        "value": 175.1
       }
     ],
     "paint.ecoat_circulation": [
@@ -7788,27 +8204,27 @@
       },
       {
         "min": 2,
-        "value": 23.0
+        "value": 22.8
       },
       {
         "min": 3,
-        "value": 23.0
+        "value": 22.8
       },
       {
         "min": 4,
-        "value": 23.2
+        "value": 23.0
       },
       {
         "min": 5,
-        "value": 23.2
+        "value": 23.0
       },
       {
         "min": 6,
-        "value": 23.0
+        "value": 23.2
       },
       {
         "min": 7,
-        "value": 23.0
+        "value": 23.2
       },
       {
         "min": 8,
@@ -7820,75 +8236,75 @@
       },
       {
         "min": 10,
-        "value": 23.0
+        "value": 22.9
       }
     ],
     "paint.humidity": [
       {
         "min": 0,
-        "value": 64.7
+        "value": 64.1
       },
       {
         "min": 1,
-        "value": 64.7
+        "value": 64.1
       },
       {
         "min": 2,
-        "value": 65.8
+        "value": 64.3
       },
       {
         "min": 3,
-        "value": 65.8
+        "value": 64.3
       },
       {
         "min": 4,
-        "value": 64.8
+        "value": 65.0
       },
       {
         "min": 5,
-        "value": 64.8
+        "value": 65.0
       },
       {
         "min": 6,
-        "value": 65.0
+        "value": 64.2
       },
       {
         "min": 7,
-        "value": 65.0
+        "value": 64.2
       },
       {
         "min": 8,
-        "value": 65.5
+        "value": 65.3
       },
       {
         "min": 9,
-        "value": 65.5
+        "value": 65.3
       },
       {
         "min": 10,
-        "value": 65.7
+        "value": 65.8
       }
     ],
     "paint.defect_rate": [
       {
         "min": 0,
-        "value": 1.8
+        "value": 1.9
       },
       {
         "min": 1,
-        "value": 1.8
+        "value": 1.9
       },
       {
         "min": 2,
-        "value": 1.8
+        "value": 1.9
       },
       {
         "min": 3,
-        "value": 1.8
+        "value": 1.9
       },
       {
         "min": 4,
-        "value": 1.8
+        "value": 1.9
       },
       {
         "min": 5,
@@ -7964,11 +8380,11 @@
     "paint.downdraft": [
       {
         "min": 0,
-        "value": 0.44
+        "value": 0.45
       },
       {
         "min": 1,
-        "value": 0.44
+        "value": 0.45
       },
       {
         "min": 2,
@@ -7976,15 +8392,15 @@
       },
       {
         "min": 3,
-        "value": 0.44
-      },
-      {
-        "min": 4,
         "value": 0.45
       },
       {
-        "min": 5,
+        "min": 4,
         "value": 0.46
+      },
+      {
+        "min": 5,
+        "value": 0.45
       },
       {
         "min": 6,
@@ -7996,7 +8412,7 @@
       },
       {
         "min": 8,
-        "value": 0.46
+        "value": 0.45
       },
       {
         "min": 9,
@@ -8051,6 +8467,190 @@
       {
         "min": 10,
         "value": 120
+      }
+    ],
+    "paint.air_pressure": [
+      {
+        "min": 0,
+        "value": 8.63
+      },
+      {
+        "min": 1,
+        "value": 9.45
+      },
+      {
+        "min": 2,
+        "value": 8.56
+      },
+      {
+        "min": 3,
+        "value": 9.5
+      },
+      {
+        "min": 4,
+        "value": 8.53
+      },
+      {
+        "min": 5,
+        "value": 9.52
+      },
+      {
+        "min": 6,
+        "value": 8.53
+      },
+      {
+        "min": 7,
+        "value": 9.55
+      },
+      {
+        "min": 8,
+        "value": 8.53
+      },
+      {
+        "min": 9,
+        "value": 9.52
+      },
+      {
+        "min": 10,
+        "value": 8.54
+      }
+    ],
+    "paint.air_comp_load": [
+      {
+        "min": 0,
+        "value": 23.3
+      },
+      {
+        "min": 1,
+        "value": 0.0
+      },
+      {
+        "min": 2,
+        "value": 18.3
+      },
+      {
+        "min": 3,
+        "value": 4.9
+      },
+      {
+        "min": 4,
+        "value": 15.0
+      },
+      {
+        "min": 5,
+        "value": 8.2
+      },
+      {
+        "min": 6,
+        "value": 11.7
+      },
+      {
+        "min": 7,
+        "value": 13.1
+      },
+      {
+        "min": 8,
+        "value": 6.7
+      },
+      {
+        "min": 9,
+        "value": 16.4
+      },
+      {
+        "min": 10,
+        "value": 5.0
+      }
+    ],
+    "paint.air_oil_temp": [
+      {
+        "min": 0,
+        "value": 60.7
+      },
+      {
+        "min": 1,
+        "value": 66.9
+      },
+      {
+        "min": 2,
+        "value": 60.3
+      },
+      {
+        "min": 3,
+        "value": 67.2
+      },
+      {
+        "min": 4,
+        "value": 60.1
+      },
+      {
+        "min": 5,
+        "value": 67.3
+      },
+      {
+        "min": 6,
+        "value": 60.2
+      },
+      {
+        "min": 7,
+        "value": 67.5
+      },
+      {
+        "min": 8,
+        "value": 60.3
+      },
+      {
+        "min": 9,
+        "value": 67.3
+      },
+      {
+        "min": 10,
+        "value": 60.5
+      }
+    ],
+    "paint.air_comp_current": [
+      {
+        "min": 0,
+        "value": 1.42
+      },
+      {
+        "min": 1,
+        "value": 2.55
+      },
+      {
+        "min": 2,
+        "value": 1.11
+      },
+      {
+        "min": 3,
+        "value": 2.86
+      },
+      {
+        "min": 4,
+        "value": 0.9
+      },
+      {
+        "min": 5,
+        "value": 3.06
+      },
+      {
+        "min": 6,
+        "value": 0.71
+      },
+      {
+        "min": 7,
+        "value": 3.34
+      },
+      {
+        "min": 8,
+        "value": 0.41
+      },
+      {
+        "min": 9,
+        "value": 3.54
+      },
+      {
+        "min": 10,
+        "value": 0.31
       }
     ],
     "paint.fan_on": [
@@ -8160,7 +8760,7 @@
       },
       {
         "min": 3,
-        "value": true
+        "value": false
       },
       {
         "min": 4,
@@ -8168,15 +8768,15 @@
       },
       {
         "min": 5,
-        "value": true
+        "value": false
       },
       {
         "min": 6,
-        "value": true
+        "value": false
       },
       {
         "min": 7,
-        "value": true
+        "value": false
       },
       {
         "min": 8,
@@ -8194,7 +8794,7 @@
     "paint.oven_temp": [
       {
         "min": 0,
-        "value": 139.5
+        "value": 140.0
       },
       {
         "min": 1,
@@ -8202,11 +8802,11 @@
       },
       {
         "min": 2,
-        "value": 139.8
+        "value": 140.5
       },
       {
         "min": 3,
-        "value": 140.6
+        "value": 139.9
       },
       {
         "min": 4,
@@ -8214,27 +8814,27 @@
       },
       {
         "min": 5,
-        "value": 140.1
+        "value": 140.8
       },
       {
         "min": 6,
-        "value": 139.9
+        "value": 140.1
       },
       {
         "min": 7,
-        "value": 140.3
+        "value": 140.5
       },
       {
         "min": 8,
-        "value": 139.4
+        "value": 139.7
       },
       {
         "min": 9,
-        "value": 140.2
+        "value": 139.6
       },
       {
         "min": 10,
-        "value": 140.2
+        "value": 139.7
       }
     ],
     "paint.conveyor_speed": [
@@ -8286,11 +8886,11 @@
     "paint.burner_on": [
       {
         "min": 0,
-        "value": true
+        "value": false
       },
       {
         "min": 1,
-        "value": false
+        "value": true
       },
       {
         "min": 2,
@@ -8318,7 +8918,7 @@
       },
       {
         "min": 8,
-        "value": true
+        "value": false
       },
       {
         "min": 9,
@@ -8326,7 +8926,7 @@
       },
       {
         "min": 10,
-        "value": false
+        "value": true
       }
     ],
     "paint.load_pct": [
@@ -8424,47 +9024,47 @@
     "paint.scan_ms": [
       {
         "min": 0,
-        "value": 7.9
+        "value": 8.1
       },
       {
         "min": 1,
-        "value": 7.1
+        "value": 7.9
       },
       {
         "min": 2,
-        "value": 8.4
+        "value": 9.0
       },
       {
         "min": 3,
-        "value": 7.2
-      },
-      {
-        "min": 4,
-        "value": 7.7
-      },
-      {
-        "min": 5,
         "value": 7.8
       },
       {
-        "min": 6,
-        "value": 8.8
+        "min": 4,
+        "value": 8.0
       },
       {
-        "min": 7,
+        "min": 5,
         "value": 7.1
       },
       {
+        "min": 6,
+        "value": 8.2
+      },
+      {
+        "min": 7,
+        "value": 7.8
+      },
+      {
         "min": 8,
-        "value": 8.7
+        "value": 7.7
       },
       {
         "min": 9,
-        "value": 7.5
+        "value": 8.9
       },
       {
         "min": 10,
-        "value": 8.9
+        "value": 6.8
       }
     ],
     "paint.heartbeat": [
@@ -8838,93 +9438,93 @@
     "trim.pick_errors": [
       {
         "min": 0,
-        "value": 0.742
+        "value": 1.047
       },
       {
         "min": 1,
-        "value": 0.742
+        "value": 1.047
       },
       {
         "min": 2,
-        "value": 0.742
+        "value": 1.047
       },
       {
         "min": 3,
-        "value": 0.742
+        "value": 1.047
       },
       {
         "min": 4,
-        "value": 0.742
+        "value": 1.047
       },
       {
         "min": 5,
-        "value": 0.742
+        "value": 1.047
       },
       {
         "min": 6,
-        "value": 0.742
+        "value": 1.047
       },
       {
         "min": 7,
-        "value": 0.742
+        "value": 1.047
       },
       {
         "min": 8,
-        "value": 0.742
+        "value": 1.047
       },
       {
         "min": 9,
-        "value": 0.742
+        "value": 1.047
       },
       {
         "min": 10,
-        "value": 0.742
+        "value": 1.047
       }
     ],
     "trim.staffing": [
       {
         "min": 0,
-        "value": 99.9
+        "value": 99.0
       },
       {
         "min": 1,
-        "value": 99.9
+        "value": 99.0
       },
       {
         "min": 2,
-        "value": 99.9
+        "value": 99.0
       },
       {
         "min": 3,
-        "value": 99.9
+        "value": 99.0
       },
       {
         "min": 4,
-        "value": 99.9
+        "value": 99.0
       },
       {
         "min": 5,
-        "value": 99.9
+        "value": 99.0
       },
       {
         "min": 6,
-        "value": 99.9
+        "value": 99.0
       },
       {
         "min": 7,
-        "value": 99.9
+        "value": 99.0
       },
       {
         "min": 8,
-        "value": 99.9
+        "value": 99.0
       },
       {
         "min": 9,
-        "value": 99.9
+        "value": 99.0
       },
       {
         "min": 10,
-        "value": 99.9
+        "value": 99.0
       }
     ],
     "trim.screw_count": [
@@ -9038,7 +9638,7 @@
       },
       {
         "min": 4,
-        "value": false
+        "value": true
       },
       {
         "min": 5,
@@ -9046,7 +9646,7 @@
       },
       {
         "min": 6,
-        "value": false
+        "value": true
       },
       {
         "min": 7,
@@ -9114,47 +9714,47 @@
     "trim.delivery_delay": [
       {
         "min": 0,
-        "value": 0.8
+        "value": 0
       },
       {
         "min": 1,
-        "value": 0.8
+        "value": 0
       },
       {
         "min": 2,
-        "value": 0.8
+        "value": 0
       },
       {
         "min": 3,
-        "value": 0.8
+        "value": 0
       },
       {
         "min": 4,
-        "value": 0.8
+        "value": 0
       },
       {
         "min": 5,
-        "value": 0.8
+        "value": 0
       },
       {
         "min": 6,
-        "value": 0.8
+        "value": 0
       },
       {
         "min": 7,
-        "value": 0.8
+        "value": 0
       },
       {
         "min": 8,
-        "value": 0.8
+        "value": 0
       },
       {
         "min": 9,
-        "value": 0.8
+        "value": 0
       },
       {
         "min": 10,
-        "value": 0.8
+        "value": 0
       }
     ],
     "trim.agv_battery": [
@@ -9436,27 +10036,27 @@
     "trim.scan_ms": [
       {
         "min": 0,
-        "value": 7.2
+        "value": 8.1
       },
       {
         "min": 1,
-        "value": 7.0
+        "value": 7.3
       },
       {
         "min": 2,
-        "value": 8.5
-      },
-      {
-        "min": 3,
         "value": 7.6
       },
       {
+        "min": 3,
+        "value": 7.9
+      },
+      {
         "min": 4,
-        "value": 8.3
+        "value": 7.5
       },
       {
         "min": 5,
-        "value": 7.3
+        "value": 7.6
       },
       {
         "min": 6,
@@ -9464,7 +10064,7 @@
       },
       {
         "min": 7,
-        "value": 7.5
+        "value": 7.6
       },
       {
         "min": 8,
@@ -9472,11 +10072,11 @@
       },
       {
         "min": 9,
-        "value": 8.0
+        "value": 8.8
       },
       {
         "min": 10,
-        "value": 7.9
+        "value": 7.8
       }
     ],
     "trim.heartbeat": [
@@ -9946,11 +10546,11 @@
       },
       {
         "min": 1,
-        "value": true
+        "value": false
       },
       {
         "min": 2,
-        "value": false
+        "value": true
       },
       {
         "min": 3,
@@ -9958,7 +10558,7 @@
       },
       {
         "min": 4,
-        "value": true
+        "value": false
       },
       {
         "min": 5,
@@ -9974,7 +10574,7 @@
       },
       {
         "min": 8,
-        "value": false
+        "value": true
       },
       {
         "min": 9,
@@ -9982,7 +10582,7 @@
       },
       {
         "min": 10,
-        "value": true
+        "value": false
       }
     ],
     "marry.hydraulic": [
@@ -10318,15 +10918,15 @@
       },
       {
         "min": 2,
-        "value": 0.31
+        "value": 0.3
       },
       {
         "min": 3,
-        "value": 0.32
+        "value": 0.31
       },
       {
         "min": 4,
-        "value": 0.3
+        "value": 0.28
       },
       {
         "min": 5,
@@ -10338,7 +10938,7 @@
       },
       {
         "min": 7,
-        "value": 0.31
+        "value": 0.32
       },
       {
         "min": 8,
@@ -10422,7 +11022,7 @@
       },
       {
         "min": 5,
-        "value": true
+        "value": false
       },
       {
         "min": 6,
@@ -10434,7 +11034,7 @@
       },
       {
         "min": 8,
-        "value": true
+        "value": false
       },
       {
         "min": 9,
@@ -10442,7 +11042,7 @@
       },
       {
         "min": 10,
-        "value": false
+        "value": true
       }
     ],
     "marry.cycle_time": [
@@ -10494,15 +11094,15 @@
     "marry.torque_dev": [
       {
         "min": 0,
-        "value": 1.0
+        "value": 0.97
       },
       {
         "min": 1,
-        "value": 1.03
+        "value": 0.97
       },
       {
         "min": 2,
-        "value": 1.0
+        "value": 0.96
       },
       {
         "min": 3,
@@ -10510,19 +11110,19 @@
       },
       {
         "min": 4,
-        "value": 1.03
+        "value": 1.01
       },
       {
         "min": 5,
-        "value": 1.02
+        "value": 1.03
       },
       {
         "min": 6,
-        "value": 0.98
+        "value": 1.02
       },
       {
         "min": 7,
-        "value": 1.02
+        "value": 1.04
       },
       {
         "min": 8,
@@ -10530,11 +11130,11 @@
       },
       {
         "min": 9,
-        "value": 1.02
+        "value": 0.98
       },
       {
         "min": 10,
-        "value": 0.99
+        "value": 0.98
       }
     ],
     "marry.screw_count": [
@@ -10770,43 +11370,43 @@
     "marry.scan_ms": [
       {
         "min": 0,
-        "value": 8.1
+        "value": 7.5
       },
       {
         "min": 1,
-        "value": 8.0
-      },
-      {
-        "min": 2,
-        "value": 7.7
-      },
-      {
-        "min": 3,
-        "value": 6.9
-      },
-      {
-        "min": 4,
-        "value": 8.7
-      },
-      {
-        "min": 5,
-        "value": 8.4
-      },
-      {
-        "min": 6,
-        "value": 7.8
-      },
-      {
-        "min": 7,
         "value": 8.1
       },
       {
+        "min": 2,
+        "value": 8.0
+      },
+      {
+        "min": 3,
+        "value": 8.0
+      },
+      {
+        "min": 4,
+        "value": 8.0
+      },
+      {
+        "min": 5,
+        "value": 8.5
+      },
+      {
+        "min": 6,
+        "value": 8.7
+      },
+      {
+        "min": 7,
+        "value": 8.3
+      },
+      {
         "min": 8,
-        "value": 7.7
+        "value": 6.8
       },
       {
         "min": 9,
-        "value": 8.6
+        "value": 8.1
       },
       {
         "min": 10,
@@ -11204,69 +11804,69 @@
       },
       {
         "min": 5,
-        "value": 0.27
+        "value": 0.26
       },
       {
         "min": 6,
-        "value": 0.27
+        "value": 0.26
       },
       {
         "min": 7,
-        "value": 0.27
+        "value": 0.26
       },
       {
         "min": 8,
-        "value": 0.27
+        "value": 0.26
       },
       {
         "min": 9,
-        "value": 0.27
+        "value": 0.26
       },
       {
         "min": 10,
-        "value": 0.25
+        "value": 0.24
       }
     ],
     "qc.roller_fail": [
       {
         "min": 0,
-        "value": 0.4
+        "value": 0.6
       },
       {
         "min": 1,
-        "value": 0.4
+        "value": 0.6
       },
       {
         "min": 2,
-        "value": 0.4
+        "value": 0.6
       },
       {
         "min": 3,
-        "value": 0.4
+        "value": 0.6
       },
       {
         "min": 4,
-        "value": 0.4
+        "value": 0.6
       },
       {
         "min": 5,
-        "value": 0.4
+        "value": 0.6
       },
       {
         "min": 6,
-        "value": 0.4
+        "value": 0.6
       },
       {
         "min": 7,
-        "value": 0.4
+        "value": 0.6
       },
       {
         "min": 8,
-        "value": 0.4
+        "value": 0.6
       },
       {
         "min": 9,
-        "value": 0.4
+        "value": 0.6
       },
       {
         "min": 10,
@@ -11280,43 +11880,43 @@
       },
       {
         "min": 1,
-        "value": 64.0
+        "value": 55.4
       },
       {
         "min": 2,
-        "value": 58.3
+        "value": 63.0
       },
       {
         "min": 3,
-        "value": 55.2
+        "value": 59.2
       },
       {
         "min": 4,
-        "value": 51.0
+        "value": 62.9
       },
       {
         "min": 5,
-        "value": 63.6
+        "value": 52.7
       },
       {
         "min": 6,
-        "value": 60.9
+        "value": 51.6
       },
       {
         "min": 7,
-        "value": 62.6
+        "value": 53.4
       },
       {
         "min": 8,
-        "value": 63.4
+        "value": 57.7
       },
       {
         "min": 9,
-        "value": 61.3
+        "value": 69.0
       },
       {
         "min": 10,
-        "value": 56.1
+        "value": 69.0
       }
     ],
     "qc.roller_running": [
@@ -11326,7 +11926,7 @@
       },
       {
         "min": 1,
-        "value": true
+        "value": false
       },
       {
         "min": 2,
@@ -11334,7 +11934,7 @@
       },
       {
         "min": 3,
-        "value": false
+        "value": true
       },
       {
         "min": 4,
@@ -11342,7 +11942,7 @@
       },
       {
         "min": 5,
-        "value": true
+        "value": false
       },
       {
         "min": 6,
@@ -11362,53 +11962,53 @@
       },
       {
         "min": 10,
-        "value": true
+        "value": false
       }
     ],
     "qc.leak_fail": [
       {
         "min": 0,
-        "value": 0.7
+        "value": 0.9
       },
       {
         "min": 1,
-        "value": 0.7
+        "value": 0.9
       },
       {
         "min": 2,
-        "value": 0.7
+        "value": 0.9
       },
       {
         "min": 3,
-        "value": 0.7
+        "value": 0.9
       },
       {
         "min": 4,
-        "value": 0.7
+        "value": 0.9
       },
       {
         "min": 5,
-        "value": 0.7
+        "value": 0.9
       },
       {
         "min": 6,
-        "value": 0.7
+        "value": 0.9
       },
       {
         "min": 7,
-        "value": 0.7
+        "value": 0.9
       },
       {
         "min": 8,
-        "value": 0.7
+        "value": 0.9
       },
       {
         "min": 9,
-        "value": 0.7
+        "value": 0.9
       },
       {
         "min": 10,
-        "value": 0.8
+        "value": 0.7
       }
     ],
     "qc.leak_test_ok": [
@@ -11468,11 +12068,11 @@
       },
       {
         "min": 2,
-        "value": true
+        "value": false
       },
       {
         "min": 3,
-        "value": false
+        "value": true
       },
       {
         "min": 4,
@@ -11480,15 +12080,15 @@
       },
       {
         "min": 5,
-        "value": false
+        "value": true
       },
       {
         "min": 6,
-        "value": false
+        "value": true
       },
       {
         "min": 7,
-        "value": false
+        "value": true
       },
       {
         "min": 8,
@@ -11496,7 +12096,7 @@
       },
       {
         "min": 9,
-        "value": false
+        "value": true
       },
       {
         "min": 10,
@@ -11506,93 +12106,93 @@
     "qc.first_pass": [
       {
         "min": 0,
-        "value": 96.1
+        "value": 96.8
       },
       {
         "min": 1,
-        "value": 96.1
+        "value": 96.8
       },
       {
         "min": 2,
-        "value": 96.1
+        "value": 96.8
       },
       {
         "min": 3,
-        "value": 96.1
+        "value": 96.8
       },
       {
         "min": 4,
-        "value": 96.1
+        "value": 96.8
       },
       {
         "min": 5,
-        "value": 96.1
+        "value": 96.8
       },
       {
         "min": 6,
-        "value": 96.1
+        "value": 96.8
       },
       {
         "min": 7,
-        "value": 96.1
+        "value": 96.8
       },
       {
         "min": 8,
-        "value": 96.1
+        "value": 96.8
       },
       {
         "min": 9,
-        "value": 96.1
+        "value": 96.8
       },
       {
         "min": 10,
-        "value": 96.5
+        "value": 97.0
       }
     ],
     "qc.rework_queue": [
       {
         "min": 0,
-        "value": 5.0
+        "value": 6.0
       },
       {
         "min": 1,
-        "value": 5.0
+        "value": 6.0
       },
       {
         "min": 2,
-        "value": 5.0
+        "value": 6.0
       },
       {
         "min": 3,
-        "value": 5.0
+        "value": 6.0
       },
       {
         "min": 4,
-        "value": 5.0
+        "value": 6.0
       },
       {
         "min": 5,
-        "value": 5.0
+        "value": 6.0
       },
       {
         "min": 6,
-        "value": 5.0
+        "value": 6.0
       },
       {
         "min": 7,
-        "value": 5.0
+        "value": 6.0
       },
       {
         "min": 8,
-        "value": 5.0
+        "value": 6.0
       },
       {
         "min": 9,
-        "value": 5.0
+        "value": 6.0
       },
       {
         "min": 10,
-        "value": 3.0
+        "value": 6.0
       }
     ],
     "qc.inspection_level": [
@@ -11736,47 +12336,47 @@
     "qc.scan_ms": [
       {
         "min": 0,
-        "value": 7.7
+        "value": 7.6
       },
       {
         "min": 1,
-        "value": 7.9
+        "value": 8.1
       },
       {
         "min": 2,
-        "value": 8.7
+        "value": 7.8
       },
       {
         "min": 3,
-        "value": 8.3
+        "value": 8.7
       },
       {
         "min": 4,
-        "value": 8.4
+        "value": 9.2
       },
       {
         "min": 5,
-        "value": 8.2
+        "value": 8.0
       },
       {
         "min": 6,
-        "value": 7.3
+        "value": 7.4
       },
       {
         "min": 7,
-        "value": 7.6
+        "value": 7.8
       },
       {
         "min": 8,
-        "value": 7.2
+        "value": 7.4
       },
       {
         "min": 9,
-        "value": 7.6
+        "value": 7.8
       },
       {
         "min": 10,
-        "value": 8.7
+        "value": 7.7
       }
     ],
     "qc.heartbeat": [

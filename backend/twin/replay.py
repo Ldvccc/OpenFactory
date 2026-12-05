@@ -6,6 +6,11 @@ panne « données » rejoue une vraie séquence de dégradation enregistrée. La
 les mesures : le débit hydraulique réel qui chute ralentit la machine (cadence du poste réduite),
 et en fin de séquence le composant lâche (arrêt du poste, puis propagation sur la ligne).
 
+Certaines variables de la machine suivent déjà un modèle du jumeau (ex. le débit du circuit de
+refroidissement, piloté aussi par le scénario d'usure). Celles-ci (`fault_variables`) ne sont
+pilotées par la mesure réelle que pendant une dégradation, en relatif : la variation réelle par
+rapport au début de la séquence est appliquée à la valeur du jumeau (rapport ou écart), sans saut.
+
 Déterministe : la position dans la séquence avance d'un cycle par minute de production.
 """
 
@@ -99,6 +104,27 @@ def current_row(engine, ds_id: str) -> dict | None:
     return rows[min(st["pos"], len(rows) - 1)]
 
 
+@lru_cache(maxsize=256)
+def _baseline_cached(file: str, where: tuple, n: int | None, col: str) -> float | None:
+    rows = [r for r in _rows(file) if all(r.get(k) == v for k, v in where)]
+    rows = rows[:n] if n else rows
+    vals = [r[col] for r in rows if col in r]
+    return sum(vals) / len(vals) if vals else None
+
+
+def _baseline(cfg: dict, ds_id: str, seq_id: str, col: str, all_rows: bool = False) -> float | None:
+    """Moyenne d'une colonne au début de la séquence (ou sur toute la séquence)."""
+    ds = datasets(cfg)[ds_id]
+    spec = ds["sequences"][seq_id]
+    if not spec.get("order_by"):
+        n = None if all_rows else int(ds.get("baseline_cycles", 10))
+        return _baseline_cached(ds["file"], tuple(sorted(spec.get("where", {}).items())), n, col)
+    rows = sequence(cfg, ds_id, seq_id)
+    rows = rows if all_rows else rows[:int(ds.get("baseline_cycles", 10))]
+    vals = [r[col] for r in rows if col in r]
+    return sum(vals) / len(vals) if vals else None
+
+
 def apply(engine, vals: dict) -> set:
     """Injecte les mesures réelles du cycle courant dans les variables. Retourne les variables rejouées."""
     replayed: set = set()
@@ -106,11 +132,37 @@ def apply(engine, vals: dict) -> set:
         row = current_row(engine, ds_id)
         if row is None:
             continue
+        seq_id = _state(engine, ds_id)["sequence"]
         for vid, col in ds["variables"].items():
             if vid in vals and col in row:
-                vals[vid] = row[col]
+                value = row[col]
+                if seq_id != "healthy" and ds.get("rebase_on_fault"):
+                    # Expériences enregistrées un autre jour : on recale le début de la séquence sur le
+                    # niveau du fonctionnement normal rejoué, pour ne garder que la variation réelle.
+                    ref, base = _baseline(engine.cfg, ds_id, "healthy", col, all_rows=True), _baseline(engine.cfg, ds_id, seq_id, col)
+                    if ref and base:
+                        value = value * ref / base
+                vals[vid] = value
                 replayed.add(vid)
+        if seq_id == "healthy":
+            continue
+        for vid, spec in ds.get("fault_variables", {}).items():
+            col = spec["column"]
+            base = _baseline(engine.cfg, ds_id, seq_id, col)
+            if vid not in vals or vals[vid] is None or col not in row or not base:
+                continue
+            if spec.get("scale", "ratio") == "ratio":
+                vals[vid] = vals[vid] * row[col] / base
+            else:  # écart, ex. une température
+                vals[vid] = vals[vid] + (row[col] - base)
+            replayed.add(vid)
     return replayed
+
+
+def breaks_down(cfg: dict, ds_id: str, seq_id: str) -> bool:
+    """La séquence se termine-t-elle par une casse ? (réglage de la séquence, sinon du jeu de données)"""
+    ds = datasets(cfg)[ds_id]
+    return bool(ds["sequences"][seq_id].get("breakdown_at_end", ds.get("breakdown_at_end", False)))
 
 
 def capacity_factor(engine, ds_id: str) -> float:
@@ -143,7 +195,7 @@ def step(engine) -> None:
         if factor < 0.999:
             engine.set_capacity_limit(ds["station"], station["capacity_vph"] * factor)
             station["replay_capacity"] = True
-        if st["pos"] >= len(rows) and not st["ended"] and ds.get("breakdown_at_end"):
+        if st["pos"] >= len(rows) and not st["ended"] and breaks_down(engine.cfg, ds_id, st["sequence"]):
             st["ended"] = True
             station["down_reason"] = "breakdown"
             station["down_until"] = engine.minute + 10_000
@@ -162,9 +214,10 @@ def info(cfg: dict) -> list[dict]:
             "id": ds_id, "label": ds["label"], "short": ds["short"], "license": ds["license"],
             "citation": ds["citation"], "url": ds["url"], "note": ds["note"],
             "station": ds["station"], "machine": ds["machine"], "variables": ds["variables"],
+            "fault_variables": {k: v["column"] for k, v in ds.get("fault_variables", {}).items()},
             "available": available(cfg, ds_id),
             "sequences": {k: {"label": v["label"], "cycles": len(sequence(cfg, ds_id, k)),
-                              "signature": v.get("signature")}
+                              "signature": v.get("signature"), "breakdown_at_end": breaks_down(cfg, ds_id, k)}
                           for k, v in ds["sequences"].items()},
         })
     return out

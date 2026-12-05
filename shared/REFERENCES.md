@@ -55,6 +55,32 @@ moyennes de cycle (elles se voient sur la dynamique haute fréquence) : ce sont 
 ralentissement du poste suit le débit réel (−4 % au pire de la fuite), sans amplification.
 L'enchaînement des niveaux de dégradation (~35 à 50 min) est accéléré pour la démonstration.
 
+**Pompe de refroidissement du ferrage : banc SKAB** (Skoltech, dépôt sous **GPL-3.0**). Une
+pompe centrifuge en circuit fermé, 1 Hz, moyennée sur 10 s (1 fenêtre réelle = 1 minute simulée).
+Vibration, courant et température moteur sont les valeurs du banc ; pendant une dégradation, le
+débit et la température d'entrée d'eau du jumeau suivent la variation réelle relative.
+
+| Séquence réelle | Ce que montrent les données | Dans le jumeau |
+|---|---|---|
+| Déséquilibre du rotor (progressif, brutal) | vibration 0,22 → 0,59-0,63 g, débit et courant stables | pré-alerte ~35 min avant la casse |
+| Vidange jusqu'à la cavitation | débit 125 → 51 L/min (jusqu'à 16) | débit d'eau sous 3 L/min, eau de sortie > 35 °C, casse |
+| Entrée d'air diphasique | débit qui chute par à-coups (jusqu'à 40 L/min) | alarmes de débit répétées, casse |
+| Eau d'alimentation plus chaude | +4 °C | dérive sans casse |
+
+**Air comprimé de la peinture : compresseur MetroPT-3** (métro de Porto, UCI, **CC BY 4.0**).
+Mesures toutes les 10 s, moyennées sur 10 min ; les fuites sont des pannes documentées par
+l'exploitant.
+
+| Capteur | Sain (1er juillet 2020) | Seuils | Fuite progressive (15 juillet) | Fuite brutale (5 juin) |
+|---|---|---|---|---|
+| Pression TP3 | 9,0-9,1 bar | < 8,3 / < 7,5 | 9,2 puis 6,6 bar | 8,0 bar |
+| Temps en charge | 10-30 % | > 60 / > 90 % | 40 → 100 % | 100 % |
+| Huile | 63-68 °C | > 78 / > 85 °C | 72 → 88 °C | 76 °C |
+
+Résultat vérifié par les tests : un poste sain complet (480 min) sur les trois jeux réels sans
+aucune alarme ni pré-alerte ; fuite progressive : pré-alerte de l'huile environ 80 min avant la
+casse, cabine ralentie jusqu'à 44 véh/h quand la pression réelle baisse.
+
 Attribution et modifications : `backend/twin/data/README.md`.
 
 ## Conventions industrielles appliquées

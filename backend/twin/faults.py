@@ -34,7 +34,8 @@ def _station(engine, sid: str) -> dict:
 
 # ---------------------------------------------------------------- injection / réparation
 def inject(engine, station: str, machine: str | None = None, duration_min: float | None = None,
-           mode: str | None = None) -> dict:
+           mode: str | None = None, effect: str | None = None) -> dict:
+    """`effect="stop"` force un arrêt franc, même sur une machine dont la panne type rejoue des mesures."""
     s = engine.state
     st = _station(engine, station)
     mdef = None
@@ -49,8 +50,13 @@ def inject(engine, station: str, machine: str | None = None, duration_min: float
     if any(f["status"] == "active" and f["station"] == station for f in s["faults"]):
         raise TwinError(f"{st['name']} already has an active fault: repair it first.")
 
-    effect = (mdef or {}).get("fault", {}) if mdef else {}
-    kind = effect.get("effect", "stop")
+    spec = (mdef or {}).get("fault", {}) if mdef else {}
+    kind = effect or spec.get("effect", "stop")
+    if kind not in ("stop", "degraded", "data"):
+        raise TwinError(f"Unknown fault effect: {kind} (possible: stop, degraded, data).")
+    if kind == "data" and not spec.get("dataset"):
+        raise TwinError("No real data for this machine.")
+    effect = spec if kind == spec.get("effect", "stop") else {}
     s["seq"]["fault"] = s["seq"].get("fault", 0) + 1
     rec = {
         "id": f"pan-{s['seq']['fault']:03d}", "station": station, "station_name": st["name"],
@@ -62,7 +68,8 @@ def inject(engine, station: str, machine: str | None = None, duration_min: float
     }
     where = f"{rec['machine_label']} ({st['name']})" if mdef else st["name"]
     if kind == "data":
-        # Dégradation réelle rejouée : le poste continue, ralentit selon les mesures, puis casse.
+        # Dégradation réelle rejouée : le poste continue (et ralentit si la mesure le dit), puis casse
+        # en fin de séquence si la séquence le prévoit.
         ds_id = effect["dataset"]
         if not replay_mod.available(engine.cfg, ds_id):
             raise TwinError("Real data unavailable for this machine (extract not installed).")
@@ -72,8 +79,13 @@ def inject(engine, station: str, machine: str | None = None, duration_min: float
         seq = ds["sequences"][mode]
         rec.update(mode=mode, mode_label=seq["label"], dataset=ds_id, dataset_short=ds["short"],
                    cycles=len(replay_mod.sequence(engine.cfg, ds_id, mode)))
+        then = []
+        if ds.get("capacity"):
+            then.append("the station slows down with the real flow")
+        then.append("then breaks down at the end of the sequence" if replay_mod.breaks_down(engine.cfg, ds_id, mode)
+                    else "the drift stays until repaired")
         text = (f"Fault injected: {where}: '{seq['label']}', real measurements replayed ({ds['short']}, "
-                f"{rec['cycles']} cycles). The station slows down with the real flow, then breaks down at the end of the sequence.")
+                f"{rec['cycles']} cycles). The station keeps running; {', '.join(then)}.")
     elif kind == "degraded":
         pct = float(effect.get("capacity_pct", 50))
         rec["capacity_pct"] = pct
