@@ -51,27 +51,54 @@ export function Chip({ tone = "neutral", children, title }: { tone?: Tone; child
   );
 }
 
-export function Button({ children, onClick, tone = "light", disabled, title }: {
+export function Button({ children, onClick, tone = "light", disabled, title, pressed }: {
   children: ReactNode;
   onClick?: () => void;
   tone?: "light" | "ink" | "danger";
   disabled?: boolean;
   title?: string;
+  /** On/off toggle: set it to render the button as a toggle (aria-pressed), highlighted when true. */
+  pressed?: boolean;
 }) {
-  const styles = {
-    light: "border border-line bg-white text-ink hover:border-ink/40",
-    ink: "bg-acid text-on-acid hover:bg-acid/85",
-    danger: "border border-red-300 bg-white text-red-700 hover:bg-red-50",
-  }[tone];
+  const styles =
+    pressed === true
+      ? "border border-acid/40 bg-acid/10 text-acid hover:border-acid active:bg-acid/15"
+      : pressed === false
+        ? "border border-line bg-white text-ink-soft hover:border-ink/40 hover:text-ink active:bg-paper"
+        : {
+            light: "border border-line bg-white text-ink hover:border-ink/40",
+            ink: "bg-acid text-on-acid hover:bg-acid/85",
+            danger: "border border-red-300 bg-white text-red-700 hover:bg-red-50",
+          }[tone];
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
       title={title}
+      aria-pressed={pressed}
       className={`inline-flex items-center gap-2 px-3.5 py-2 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${styles}`}
     >
       {children}
+    </button>
+  );
+}
+
+/** On/off switch for a setting (role="switch"); the label lives next to it. */
+export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (next: boolean) => void; label: string; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={`relative inline-flex h-5 w-9 shrink-0 items-center border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acid disabled:cursor-not-allowed disabled:opacity-50 ${
+        checked ? "border-acid bg-acid" : "border-line bg-paper hover:border-ink/40"
+      }`}
+    >
+      <span className={`absolute top-0.5 size-3.5 transition-[left] ${checked ? "left-4.5 bg-on-acid" : "left-0.5 bg-muted"}`} />
     </button>
   );
 }

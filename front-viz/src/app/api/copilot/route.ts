@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { runAgent } from "@/lib/openclaw";
 
-// Copilot bridge (used by the Workflows page): forwards a question to a local OpenClaw agent through the
+// Copilot bridge (no longer called by the web app pages; kept for agents and scripts): forwards a question to a local OpenClaw agent through the
 // `openclaw agent` CLI. No API key lives here: OpenClaw owns its credentials, and the web app's own secrets
 // are stripped from the child process (lib/openclaw.ts). Disabled unless OPENCLAW_COPILOT=1.
 
