@@ -1,0 +1,237 @@
+% =====================================================================================
+%  OpenFactory · Tech stack (one A3 page)
+%  Build: pdfLaTeX (Overleaf default) or XeLaTeX. No image files needed: every logo is a TikZ vector path
+%  traced from the official SVG. The whole page sits in a box that shrinks if needed, so it always fits
+%  on a single A3 page.
+% =====================================================================================
+\documentclass[11pt]{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+\fi
+\usepackage[english]{babel}
+\IfFileExists{sourcesanspro.sty}{\usepackage[default]{sourcesanspro}}{\renewcommand{\familydefault}{\sfdefault}}
+\IfFileExists{sourcecodepro.sty}{\usepackage[scale=0.86]{sourcecodepro}}{}
+\usepackage{microtype}
+\usepackage[a3paper,top=5.6cm,bottom=1.3cm,left=2cm,right=2cm]{geometry}
+\usepackage{xcolor,tikz,tabularx,array,adjustbox}
+\usepackage[hidelinks]{hyperref}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+
+% ------------------------------------------------------------------ OpenFactory brand
+\definecolor{ofblue}{HTML}{1C1DE6}
+\definecolor{ofbluedeep}{HTML}{1414B8}
+\definecolor{ofink}{HTML}{0C0C10}
+\definecolor{ofsoft}{HTML}{3A3D46}
+\definecolor{ofmuted}{HTML}{6B7080}
+\definecolor{ofline}{HTML}{E6E6EA}
+\definecolor{ofcanvas}{HTML}{F6F7FB}
+\definecolor{ofember}{HTML}{E8590C}
+
+\newcommand{\OFmarkdraw}[2]{%
+  \fill[#1] (0,0) rectangle (16,16);
+  \foreach \x/\y in {8/4,9/4,10/4,11/4,12/4,13/4,7/5,8/5,9/5,10/5,11/5,12/5,13/5,2/6,6/6,7/6,8/6,
+                     6/7,7/7,8/7,3/8,6/8,7/8,8/8,6/9,7/9,8/9,7/10,8/10,9/10,10/10,11/10,12/10,13/10,
+                     8/11,9/11,10/11,11/11,12/11,13/11}
+    {\fill[#2] (\x,\y) rectangle ++(1,1);}}
+
+% Logos: \OFlogo[size]{Name}{colour} in text; \OFlogoat{point}{Name}{colour}{size} inside a diagram.
+\newcommand{\OFfill}[2]{\fill[#2] #1;}
+\newcommand{\OFlogo}[3][2.1em]{\tikz[x=#1,y=#1,baseline={(0,0.14)}]{\useasboundingbox (0,0) rectangle (1,1);%
+  \expandafter\OFfill\csname OFp#2\endcsname{#3}}}
+\newcommand{\OFlogoat}[4]{\begin{scope}[shift={(#1)},x=#4,y=#4]\begin{scope}[shift={(-0.5,-0.5)}]%
+  \expandafter\OFfill\csname OFp#2\endcsname{#3}\end{scope}\end{scope}}
+% Light logo on a dark tile (Ruff's lime green is unreadable on white).
+\newcommand{\OFlogotile}[4][2.1em]{\tikz[x=#1,y=#1,baseline={(0,0.14)}]{\fill[#4] (0,0) rectangle (1,1);%
+  \begin{scope}[shift={(0.15,0.15)},scale=0.7]\expandafter\OFfill\csname OFp#2\endcsname{#3}\end{scope}}}
+
+% OpenClaw mascot (openclaw.ai/brand), 120 x 120 grid.
+\definecolor{ocred}{HTML}{FF4D4D}
+\definecolor{ocdark}{HTML}{991B1B}
+\definecolor{oceye}{HTML}{181A1F}
+\definecolor{ochi}{HTML}{DDE2E9}
+\newcommand{\OFclawdraw}[1]{%
+  \shade[left color=ocred,right color=ocdark] (60,10) .. controls (30,10) and (15,35) .. (15,55)
+    .. controls (15,75) and (30,95) .. (45,100) -- (45,110) -- (55,110) -- (55,100)
+    .. controls (55,100) and (60,102) .. (65,100) -- (65,110) -- (75,110) -- (75,100)
+    .. controls (90,95) and (105,75) .. (105,55) .. controls (105,35) and (90,10) .. (60,10) -- cycle;
+  \shade[left color=ocred,right color=ocdark] (20,45) .. controls (5,40) and (0,50) .. (5,60)
+    .. controls (10,70) and (20,65) .. (25,55) .. controls (28,48) and (25,45) .. (20,45) -- cycle;
+  \shade[left color=ocred,right color=ocdark] (100,45) .. controls (115,40) and (120,50) .. (115,60)
+    .. controls (110,70) and (100,65) .. (95,55) .. controls (92,48) and (95,45) .. (100,45) -- cycle;
+  \draw[ocred,line cap=round,line width=#1*0.025] (45,15) .. controls (38.33,8.33) and (33.33,6) .. (30,8);
+  \draw[ocred,line cap=round,line width=#1*0.025] (75,15) .. controls (81.67,8.33) and (86.67,6) .. (90,8);
+  \fill[oceye] (45,35) circle [radius=6];  \fill[oceye] (75,35) circle [radius=6];
+  \fill[ochi,opacity=0.82] (46,34) circle [radius=2.5];  \fill[ochi,opacity=0.82] (76,34) circle [radius=2.5];}
+\newcommand{\OFclaw}[1][2.1em]{\tikz[x=#1/120,y=-#1/120,baseline={(0,103)}]{\useasboundingbox (0,0) rectangle (120,120);\OFclawdraw{#1}}}
+\newcommand{\OFclawat}[2]{\begin{scope}[shift={(#1)},x=#2/120,y=-#2/120]\begin{scope}[shift={(-60,-60)}]\OFclawdraw{#2}\end{scope}\end{scope}}
+
+% Modbus has no free logo: a neutral pictogram (register table), not a trademark.
+\newcommand{\OFmodbusdraw}{%
+  \fill[ofsoft] (0,0) rectangle (1,1);
+  \foreach \rr in {0,1,2} {\foreach \cc in {0,1,2} {\fill[white] (0.17+\cc*0.24,0.66-\rr*0.24) rectangle ++(0.18,0.13);}}}
+\newcommand{\OFmodbus}[1][2.1em]{\tikz[x=#1,y=#1,baseline={(0,0.14)}]{\OFmodbusdraw}}
+
+%%LOGOS%%
+
+% ------------------------------------------------------------------ layout
+\newcommand{\layer}[3]{\par\vspace{12pt}%
+  {\ttfamily\color{ofblue}#1}\hspace{9pt}{\LARGE\bfseries\color{ofink}#2}\hspace{10pt}{\color{ofmuted}#3}\par\vspace{5pt}%
+  {\color{ofline}\rule{\linewidth}{0.8pt}}\par\vspace{9pt}}
+\newcommand{\blktext}[2]{\hspace*{1.2cm}\begin{minipage}[c]{5.7cm}{\large\bfseries\color{ofink}#1}\\[2pt]{\small\color{ofsoft}#2}\end{minipage}}
+% Card: logo, name, tag (version, port...), role in OpenFactory.
+\newlength{\cardw}
+\newlength{\halfw}
+\newlength{\chipw}
+\newcommand{\card}[4]{%
+  \setlength{\fboxsep}{8pt}\setlength{\fboxrule}{0.6pt}%
+  \fcolorbox{ofline}{white}{\parbox[t][1.95cm][t]{\cardw}{%
+    \begin{minipage}[c]{2.6em}#1\end{minipage}%
+    \begin{minipage}[c]{\dimexpr\cardw-2.6em\relax}{\bfseries\color{ofink}#2}\\[1pt]{\ttfamily\scriptsize\color{ofmuted}#3}\end{minipage}\par\vspace{6pt}%
+    {\small\color{ofsoft}#4}}}}
+\newcommand{\cardpair}[2]{\noindent#1\hfill#2\par\vspace{9pt}}
+\newcommand{\datachip}[3]{\setlength{\fboxsep}{9pt}\setlength{\fboxrule}{0.6pt}%
+  \fcolorbox{ofline}{ofcanvas}{\parbox[t]{\chipw}{{\large\bfseries\color{ofink}#1}\hfill{\ttfamily\small\color{ofblue}#2}\par\vspace{4pt}{\small #3}}}}
+
+\begin{document}
+\color{ofsoft}
+\setlength{\halfw}{\dimexpr(\textwidth-1.2cm)/2\relax}
+\setlength{\cardw}{\dimexpr(\halfw-0.5cm)/2-16pt-1.2pt\relax}
+\setlength{\chipw}{\dimexpr(\textwidth-1.2cm)/3-18pt-1.2pt\relax}
+
+% ------------------------------------------------------------------ header band (outside the text area)
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[ofblue] (current page.north west) rectangle ([yshift=-4.8cm]current page.north east);
+  \begin{scope}[shift={([xshift=2cm,yshift=-1.2cm]current page.north west)},x=1.8cm/16,y=-1.8cm/16]
+    \OFmarkdraw{ofbluedeep}{white}
+    \draw[white,line width=0.8pt] (0,0) rectangle (16,16);
+  \end{scope}
+  \node[anchor=west,inner sep=0,text=white,font=\bfseries\fontsize{44}{46}\selectfont]
+    at ([xshift=4.3cm,yshift=-2.1cm]current page.north west) {OpenFactory};
+  \node[anchor=north west,inner sep=0,text=white,font=\fontsize{22}{26}\selectfont]
+    at ([xshift=2cm,yshift=-3.4cm]current page.north west) {Tech stack};
+  \node[anchor=north east,inner sep=0,text=white,font=\ttfamily\small,align=right]
+    at ([xshift=-2cm,yshift=-1.3cm]current page.north east)
+    {DIGITAL TWIN \textperiodcentered{} AI AGENTS\\[3pt]CLAW HACK SHENZHEN 2026};
+\end{tikzpicture}%
+\begin{adjustbox}{max totalheight=0.99\textheight,max width=\textwidth}
+\begin{minipage}{\textwidth}
+
+{\fontsize{15}{20}\selectfont\color{ofink}A pure-Python digital twin, a crew of OpenClaw agents powered by Claude, a real-time Next.js
+web app and shop-floor devices. Everything runs locally with Docker, and every component talks through an
+open, documented contract: HTTP, MCP, Modbus.\par}
+
+% ------------------------------------------------------------------ architecture
+\layer{00}{Architecture}{who talks to whom}
+\begin{center}
+\begin{tikzpicture}[
+    blk/.style={rectangle,draw=ofline,fill=white,line width=0.8pt,minimum width=7.6cm,minimum height=1.75cm,
+                inner xsep=7pt,inner ysep=6pt},
+    lnk/.style={{Stealth[length=7pt]}-{Stealth[length=7pt]},ofblue,line width=1.1pt},
+    one/.style={-{Stealth[length=7pt]},ofblue,line width=1.1pt},
+    lab/.style={font=\ttfamily\small,text=ofblue,fill=white,inner sep=3pt}]
+  % blocks: the text leaves room for the logo on the left
+  \node[blk] (web)   at (-8.2,0)    {\blktext{Web app}{Next.js, React, Three.js \textperiodcentered{} port 3000}};
+  \node[blk] (exa)   at (8.2,0)     {\blktext{Exa}{web search with cited sources}};
+  \node[blk] (twin)  at (-8.2,-2.8) {\blktext{Digital twin}{Python 3.11 \textperiodcentered{} API, MCP, Modbus}};
+  \node[blk] (db)    at (-8.2,-4.95){\blktext{Plant memory}{SQLite \textperiodcentered{} one simulated year}};
+  \node[blk] (mb)    at (-8.2,-7.6) {\blktext{Andon light}{M5Stack \textperiodcentered{} station colour}};
+  \node[blk] (ag)    at (8.2,-2.8)  {\blktext{OpenClaw agents}{Claude Sonnet 5.5 \textperiodcentered{} 6 agents}};
+  \node[blk] (ops)   at (8.2,-5.2)  {\blktext{Ops service}{FastAPI \textperiodcentered{} port 8001}};
+  \node[blk] (badge) at (8.2,-7.6)  {\blktext{Technician badge}{Node.js mobile app}};
+  % logos
+  \OFlogoat{$(web.west)+(0.8,0)$}{Next}{bNext}{0.95cm}
+  \OFlogoat{$(exa.west)+(0.8,0)$}{Exa}{bExa}{0.95cm}
+  \OFlogoat{$(twin.west)+(0.8,0)$}{Python}{bPython}{0.95cm}
+  \OFlogoat{$(db.west)+(0.8,0)$}{SQLite}{bSQLite}{0.95cm}
+  \OFlogoat{$(mb.west)+(0.8,0)$}{Mstack}{bMstack}{0.95cm}
+  \OFclawat{$(ag.west)+(0.8,0.02)$}{1.05cm}
+  \OFlogoat{$(ops.west)+(0.8,0)$}{FastAPI}{bFastAPI}{0.95cm}
+  \OFlogoat{$(badge.west)+(0.8,0)$}{Node}{bNode}{0.95cm}
+  % Docker container: the twin and its memory
+  \begin{scope}[on background layer]
+    \node[draw=bDocker,dashed,line width=0.9pt,rounded corners=4pt,inner sep=9pt,fit=(twin)(db)] (dock) {};
+  \end{scope}
+  \OFlogoat{$(dock.south east)+(0.55,0.38)$}{Docker}{bDocker}{0.65cm}
+  \node[anchor=west,font=\ttfamily\small,text=bDocker,inner sep=0] at ($(dock.south east)+(0.95,0.38)$) {Docker container};
+  % links (labels on the inner side, so nothing spills into the margins)
+  \draw[lnk] (web) -- node[lab,right] {API v1 + real-time stream (SSE)} (twin);
+  \draw[one] (web) -- node[lab,above] {Chat: web search} (exa);
+  \draw[lnk] ([yshift=5pt]twin.east) -- node[lab,above] {MCP \textperiodcentered{} 23 tools} ([yshift=5pt]ag.west);
+  \draw[one] ([yshift=-8pt]twin.east) -- node[lab,below] {wake-up (webhook)} ([yshift=-8pt]ag.west);
+  \draw[lnk] (twin) -- (db);
+  \draw[one] (ag) -- node[lab,left] {MERCURY} (exa);
+  \draw[one] (dock.south) -- node[lab,right] {Modbus TCP \textperiodcentered{} read-only} (mb);
+  \draw[one] (ag) -- node[lab,left] {approved work orders} (ops);
+  \draw[lnk] (ops) -- node[lab,left] {done / in progress / not done} (badge);
+\end{tikzpicture}
+\end{center}
+
+% ------------------------------------------------------------------ layers, two by two
+\begin{minipage}[t]{\halfw}
+\layer{01}{Digital twin}{simulates and computes every figure}
+\cardpair
+  {\card{\OFlogo{Python}{bPython}}{Python}{3.11 \textperiodcentered{} standard library}{Minute-by-minute engine, faults, propagation, PLCs. No dependency.}}
+  {\card{\OFlogo{MCP}{bMCP}}{MCP server}{JSON-RPC 2.0}{23 tools for the agents, and no human tool.}}
+\cardpair
+  {\card{\OFmodbus}{Modbus TCP}{port 5020 \textperiodcentered{} read-only}{Units 1 to 6 for the PLCs, 100 for the whole line.}}
+  {\card{\OFlogo{JSON}{bJSON}}{HTTP API v1}{REST + SSE}{State, alarms, audit; one frame per simulated minute.}}
+\cardpair
+  {\card{\OFlogo{SQLite}{bSQLite}}{SQLite}{archive.db}{One simulated year: 462 shifts, 390 incidents.}}
+  {\card{\OFlogo{Pytest}{bPytest}}{pytest}{165 tests}{Engine, contracts, API, MCP, real data, history.}}
+\end{minipage}\hfill
+\begin{minipage}[t]{\halfw}
+\layer{02}{Agents}{watch, anticipate, propose}
+\cardpair
+  {\card{\OFclaw}{OpenClaw}{agents \textperiodcentered{} skills}{Runs the six agents; the twin wakes them up.}}
+  {\card{\OFlogo{Anthropic}{bAnthropic}}{Claude Sonnet 5.5}{Anthropic API}{The model behind every agent's reasoning.}}
+\cardpair
+  {\card{\OFlogo{Exa}{bExa}}{Exa}{search API}{Web search for the Chat and MERCURY, with sources.}}
+  {\card{\OFlogo{FastAPI}{bFastAPI}}{FastAPI}{ops service}{Work orders to technician badges, acks, feedback.}}
+\cardpair
+  {\card{\OFlogo{UV}{bUV}}{uv}{Python tooling}{Reproducible runs of the agents' tools and service.}}
+  {\card{\OFlogotile{Ruff}{bRuff}{ofink}}{Ruff}{lint \textperiodcentered{} format}{Python lint and format, checked in CI.}}
+\end{minipage}
+
+\begin{minipage}[t]{\halfw}
+\layer{03}{Web app}{the human interface}
+\cardpair
+  {\card{\OFlogo{Next}{bNext}}{Next.js}{16.5}{Pages and server relay to the twin and the agents.}}
+  {\card{\OFlogo{React}{bReact}}{React}{19.3}{Chat, supervision, console, alarms, history.}}
+\cardpair
+  {\card{\OFlogo{TypeScript}{bTypeScript}}{TypeScript}{5}{Strict typing, contracts shared with the twin.}}
+  {\card{\OFlogo{Three}{bThree}}{Three.js}{0.187 \textperiodcentered{} R3F 9}{The plant in 3D, live data on every machine.}}
+\cardpair
+  {\card{\OFlogo{Tailwind}{bTailwind}}{Tailwind CSS}{4.3}{Brand blue, Geist and Silkscreen fonts.}}
+  {\card{\OFlogo{ESLint}{bESLint}}{ESLint}{10}{Front-end rules, checked before every merge.}}
+\end{minipage}\hfill
+\begin{minipage}[t]{\halfw}
+\layer{04}{Shop floor and tooling}{from the twin to the workstation}
+\cardpair
+  {\card{\OFlogo{Docker}{bDocker}}{Docker}{Compose}{The twin in one command; state kept in a volume.}}
+  {\card{\OFlogo{Mstack}{bMstack}}{M5Stack}{andon light}{One colour per station: green, orange, red, blue.}}
+\cardpair
+  {\card{\OFlogo{Node}{bNode}}{Node.js}{18+ \textperiodcentered{} zero dependency}{Technician app: the work order, three big buttons.}}
+  {\card{\OFlogo{GitHub}{bGitHub}}{GitHub}{Git}{One branch per workstream, full history.}}
+\cardpair
+  {\card{\OFlogo{Claude}{bClaude}}{Claude Code}{team tool}{Coding assistant used to build and test the project.}}
+  {\card{\OFlogo{Linux}{bLinux}}{Linux}{Docker images}{Slim Python 3.11 image, unprivileged user.}}
+\end{minipage}
+
+\layer{05}{Real measurements}{replayed on the twin's sensors}
+\noindent
+\datachip{ZeMA}{CC BY 4.0}{Hydraulic test rig (Saarland University, UCI): marriage lift, pump leakage, cooler failure.}\hfill
+\datachip{SKAB}{GPL-3.0}{Pump test rig (Skoltech): body-in-white cooling pump, rotor imbalance, cavitation.}\hfill
+\datachip{MetroPT-3}{CC BY 4.0}{Metro train air compressor (Porto, UCI): paint shop compressed air, documented leaks.}
+
+\vspace{14pt}
+{\color{ofline}\rule{\linewidth}{0.8pt}}\par\vspace{5pt}
+{\scriptsize\color{ofmuted}Logos are trademarks of their owners and imply no partnership or endorsement. Drawn from Simple Icons (CC0),
+openclaw.ai/brand and exa.ai/brand. Modbus is shown as a neutral pictogram. Versions: those of the OpenFactory repository on December 5, 2026.}
+\end{minipage}
+\end{adjustbox}
+\end{document}

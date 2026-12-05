@@ -1,0 +1,239 @@
+% =====================================================================================
+%  OpenFactory · Project summary (one A3 page)
+%  Build: pdfLaTeX (Overleaf default) or XeLaTeX. No image files needed: the OpenFactory mark and the
+%  technology logos are drawn as TikZ vector paths. The whole page sits in a box that shrinks if needed,
+%  so it always fits on a single A3 page.
+% =====================================================================================
+\documentclass[11pt]{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+\fi
+\usepackage[english]{babel}
+\IfFileExists{sourcesanspro.sty}{\usepackage[default]{sourcesanspro}}{\renewcommand{\familydefault}{\sfdefault}}
+\IfFileExists{sourcecodepro.sty}{\usepackage[scale=0.86]{sourcecodepro}}{}
+\usepackage{microtype}
+\usepackage[a3paper,top=6.3cm,bottom=1.4cm,left=2cm,right=2cm]{geometry}
+\usepackage{xcolor,tikz,tabularx,array,enumitem,adjustbox}
+\usepackage[hidelinks]{hyperref}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+
+% ------------------------------------------------------------------ OpenFactory brand
+% Colours of the web app (front-viz/src/app/globals.css).
+\definecolor{ofblue}{HTML}{1C1DE6}      % brand blue
+\definecolor{ofbluedeep}{HTML}{1414B8}
+\definecolor{ofink}{HTML}{0C0C10}
+\definecolor{ofsoft}{HTML}{3A3D46}
+\definecolor{ofmuted}{HTML}{6B7080}
+\definecolor{ofline}{HTML}{E6E6EA}
+\definecolor{ofcanvas}{HTML}{F6F7FB}
+\definecolor{ofember}{HTML}{E8590C}     % alert orange
+
+% OpenFactory mark: the pixel grid of front-viz/src/app/icon.svg (16 x 16).
+\newcommand{\OFmarkdraw}[2]{%
+  \fill[#1] (0,0) rectangle (16,16);
+  \foreach \x/\y in {8/4,9/4,10/4,11/4,12/4,13/4,7/5,8/5,9/5,10/5,11/5,12/5,13/5,2/6,6/6,7/6,8/6,
+                     6/7,7/7,8/7,3/8,6/8,7/8,8/8,6/9,7/9,8/9,7/10,8/10,9/10,10/10,11/10,12/10,13/10,
+                     8/11,9/11,10/11,11/11,12/11,13/11}
+    {\fill[#2] (\x,\y) rectangle ++(1,1);}}
+\newcommand{\OFmark}[1]{\tikz[x=#1/16,y=-#1/16,baseline={(0,13)}]{\OFmarkdraw{ofblue}{white}}}
+
+% Technology logos (official paths, see the footer).
+\newcommand{\OFfill}[2]{\fill[#2] #1;}
+\newcommand{\OFlogo}[3][1.5em]{\tikz[x=#1,y=#1,baseline={(0,0.14)}]{\useasboundingbox (0,0) rectangle (1,1);%
+  \expandafter\OFfill\csname OFp#2\endcsname{#3}}}
+% OpenClaw mascot (openclaw.ai/brand), 120 x 120 grid.
+\definecolor{ocred}{HTML}{FF4D4D}
+\definecolor{ocdark}{HTML}{991B1B}
+\definecolor{oceye}{HTML}{181A1F}
+\definecolor{ochi}{HTML}{DDE2E9}
+\newcommand{\OFclawdraw}[1]{%
+  \shade[left color=ocred,right color=ocdark] (60,10) .. controls (30,10) and (15,35) .. (15,55)
+    .. controls (15,75) and (30,95) .. (45,100) -- (45,110) -- (55,110) -- (55,100)
+    .. controls (55,100) and (60,102) .. (65,100) -- (65,110) -- (75,110) -- (75,100)
+    .. controls (90,95) and (105,75) .. (105,55) .. controls (105,35) and (90,10) .. (60,10) -- cycle;
+  \shade[left color=ocred,right color=ocdark] (20,45) .. controls (5,40) and (0,50) .. (5,60)
+    .. controls (10,70) and (20,65) .. (25,55) .. controls (28,48) and (25,45) .. (20,45) -- cycle;
+  \shade[left color=ocred,right color=ocdark] (100,45) .. controls (115,40) and (120,50) .. (115,60)
+    .. controls (110,70) and (100,65) .. (95,55) .. controls (92,48) and (95,45) .. (100,45) -- cycle;
+  \draw[ocred,line cap=round,line width=#1*0.025] (45,15) .. controls (38.33,8.33) and (33.33,6) .. (30,8);
+  \draw[ocred,line cap=round,line width=#1*0.025] (75,15) .. controls (81.67,8.33) and (86.67,6) .. (90,8);
+  \fill[oceye] (45,35) circle [radius=6];  \fill[oceye] (75,35) circle [radius=6];
+  \fill[ochi,opacity=0.82] (46,34) circle [radius=2.5];  \fill[ochi,opacity=0.82] (76,34) circle [radius=2.5];}
+\newcommand{\OFclaw}[1][1.5em]{\tikz[x=#1/120,y=-#1/120,baseline={(0,103)}]{\useasboundingbox (0,0) rectangle (120,120);\OFclawdraw{#1}}}
+
+%%LOGOS%%
+
+% ------------------------------------------------------------------ layout
+\newcommand{\ofsec}[2]{\par\vspace{16pt}%
+  {\ttfamily\color{ofblue}#1}\hspace{9pt}{\LARGE\bfseries\color{ofink}#2}\par\vspace{5pt}%
+  {\color{ofline}\rule{\linewidth}{0.8pt}}\par\vspace{9pt}}
+\setlist[itemize]{leftmargin=13pt,itemsep=4pt,topsep=3pt,label={\color{ofblue}\rule[0.25ex]{5pt}{5pt}}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newlength{\halfw}
+
+\begin{document}
+\color{ofsoft}
+\setlength{\halfw}{\dimexpr(\textwidth-1.2cm)/2\relax}
+
+% ------------------------------------------------------------------ header band (outside the text area)
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[ofblue] (current page.north west) rectangle ([yshift=-5.4cm]current page.north east);
+  \begin{scope}[shift={([xshift=2cm,yshift=-1.3cm]current page.north west)},x=1.9cm/16,y=-1.9cm/16]
+    \OFmarkdraw{ofbluedeep}{white}
+    \draw[white,line width=0.8pt] (0,0) rectangle (16,16);
+  \end{scope}
+  \node[anchor=west,inner sep=0,text=white,font=\bfseries\fontsize{46}{48}\selectfont]
+    at ([xshift=4.4cm,yshift=-2.25cm]current page.north west) {OpenFactory};
+  \node[anchor=north west,inner sep=0,text=white,font=\fontsize{22}{26}\selectfont]
+    at ([xshift=2cm,yshift=-3.6cm]current page.north west) {Your plant, connected. Your agents, in command.};
+  \node[anchor=north east,inner sep=0,text=white,font=\ttfamily\small,align=right]
+    at ([xshift=-2cm,yshift=-1.4cm]current page.north east)
+    {CLAW HACK SHENZHEN\\[3pt]DECEMBER 4--5, 2026\\[12pt]PROJECT SUMMARY};
+\end{tikzpicture}%
+\begin{adjustbox}{max totalheight=0.99\textheight,max width=\textwidth}
+\begin{minipage}{\textwidth}
+
+% ------------------------------------------------------------------ one sentence
+{\fontsize{16}{22}\selectfont\color{ofink}
+OpenFactory is the \textbf{digital twin of a car assembly plant} run by a crew of \textbf{AI agents}:
+the twin simulates the line minute by minute, the agents watch, anticipate and propose, and
+\textbf{a human approves} every action.\par}
+
+\ofsec{01}{The problem}
+\begin{tabularx}{\linewidth}{@{}Y@{\hspace{1.2cm}}Y@{}}
+\begin{itemize}
+  \item On a car assembly line, every minute of downtime costs vehicles: in the twin, one hour of
+        downtime is 60 vehicles, or \texteuro180,000.
+  \item Alarms pile up and decisions are made under pressure, often without costing the options.
+\end{itemize}
+&
+\begin{itemize}
+  \item Knowledge is scattered: breakdown history, machine sheets, spare part prices, technician
+        availability.
+  \item An AI acting alone on a plant is not acceptable: a human must stay in the loop, with a
+        full audit trail.
+\end{itemize}
+\end{tabularx}
+
+\ofsec{02}{How it works}
+\begin{tikzpicture}[
+    step/.style={rectangle,draw=ofline,fill=white,line width=0.8pt,text width=5.15cm,minimum height=3.7cm,
+                 inner sep=9pt,align=left,anchor=north west},
+    arr/.style={-{Stealth[length=7pt]},ofblue,line width=1.2pt}]
+  \foreach \sn/\st/\sd [count=\kk from 0] in {
+      1/The twin simulates/{6 stations, 20 machines, 167 variables, PLCs and Modbus; faults propagate along the line.},
+      2/Agents anticipate/{They read the plant through the MCP protocol and get early warnings before the alarm.},
+      3/They cost and propose/{The engine simulates options A, B, C: vehicles lost, cost and risk of each.},
+      4/A human approves/{Signed approval in the web app; an agent can never approve its own action.}} {
+    \node[step] (s\sn) at (\kk*6.5,0) {{\ttfamily\color{ofblue}0\sn}\\[4pt]{\Large\bfseries\color{ofink}\st}\\[6pt]\sd};
+  }
+  \foreach \fa/\fb in {1/2,2/3,3/4} \draw[arr] (s\fa.east) -- (s\fb.west);
+  \node[anchor=north west,text width=25.5cm,inner sep=0] at (0,-4.15)
+    {{\color{ofblue}\textbf{And on the shop floor.}} The approved work order goes to the technician's badge (a mobile
+     app with \emph{done / in progress / not done} buttons) and to the station's andon light (M5Stack).};
+\end{tikzpicture}
+
+\ofsec{03}{What we built}
+\begin{tabularx}{\linewidth}{@{}Y@{\hspace{1.2cm}}Y@{\hspace{1.2cm}}Y@{}}
+{\large\bfseries\color{ofink}The web app}
+\begin{itemize}
+  \item \textbf{Chat} with the agents, Exa web search and cited sources
+  \item \textbf{Supervision}: line view and live 3D, performance, history
+  \item \textbf{Console}: the twin where humans and agents work together
+  \item \textbf{Alarms} following the ISA-18.2 standard
+\end{itemize}
+&
+{\large\bfseries\color{ofink}The agent crew}
+\begin{itemize}
+  \item \textbf{ATLAS}, plant manager
+  \item \textbf{MERCURY}, procurement (web search)
+  \item \textbf{TITAN}, machine operations
+  \item \textbf{SENTINEL}, risk
+  \item \textbf{ORACLE}, continuous improvement
+  \item \textbf{MEDIC}, maintenance and technicians
+\end{itemize}
+&
+{\large\bfseries\color{ofink}The plant's memory}
+\begin{itemize}
+  \item \textbf{One simulated year of production}: 462 shifts, 390 incidents, and the decision taken
+        each time
+  \item \textbf{Three real measurement datasets} replayed on the sensors: ZeMA hydraulic rig, SKAB
+        pump, MetroPT-3 air compressor
+\end{itemize}
+\end{tabularx}
+
+\vspace{14pt}
+\begin{tikzpicture}
+  \fill[ofcanvas] (0,0) rectangle (\linewidth,2.6cm);
+  \draw[ofline,line width=0.8pt] (0,0) rectangle (\linewidth,2.6cm);
+  \foreach \kv/\kl [count=\kk from 0] in {6/production stations,20/instrumented machines,167/variables (13 safety),
+                                          23/tools for the agents,3/real datasets replayed,165/automated tests} {
+    \node[anchor=north west,inner sep=0,text width=3.6cm] at (0.7+\kk*4.2,2.15)
+      {{\fontsize{36}{38}\selectfont\color{ofink}\kv}\\[6pt]{\ttfamily\small\color{ofmuted}\kl}};
+  }
+\end{tikzpicture}
+
+% ------------------------------------------------------------------ guardrails | example
+\begin{minipage}[t]{\halfw}
+\ofsec{04}{Guardrails, not a black box}
+\begin{itemize}
+  \item \textbf{The human decides.} An agent proposes; it never approves its own work. Every approved
+        action carries the name of the person.
+  \item \textbf{The human token stays on the server}: it is never given to the agents.
+  \item \textbf{Safety is untouchable.} The 13 safety signals (emergency stop, fire, doors) are read-only.
+  \item \textbf{No invented figure.} Costs, delays and losses always come from the simulation engine,
+        never from the agent.
+  \item \textbf{Honest data}: the simulated history and the replayed real measurements are labelled as
+        such, with their source and licence.
+  \item \textbf{Read-only Modbus}: no equipment can be driven remotely.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}[t]{\halfw}
+\ofsec{05}{Example: cooling circuit wear}
+\begin{tikzpicture}[ev/.style={anchor=north west,inner sep=0,text width=10.0cm},
+                    t/.style={anchor=north west,inner sep=0,font=\ttfamily\small,text=ofblue}]
+  \draw[ofline,line width=1.2pt] (1.55,0.05) -- (1.55,-8.8);
+  \foreach \y/\tm/\txt in {
+      0/{min 5}/{\textbf{Early warning.} The body-in-white cooling water flow is dropping (6.2~L/min, $-0.35$~L/min per minute): the twin forecasts the warning threshold in 3~minutes, pauses its clock and wakes the agents.},
+      -2.3/{min 10}/{\textbf{Diagnosis.} Alarm: 4.8~L/min, welding gun at 71~°C. Inlet water stays at 20~°C, so the chiller is not the cause: the circuit is partly clogged. History shows 12 similar cases in a year; when the team waited, 55 vehicles were lost.},
+      -4.75/{options}/{\textbf{Costed by the engine.} A: stop and repair now, 10 vehicles lost, \texteuro30,000. B: run at 45 vehicles/h, then a 15-minute repair at the break, no vehicle lost, \texteuro4,000. C: do nothing, breakdown at minute 40, 40 vehicles lost, \texteuro120,000.},
+      -7.25/{decision}/{\textbf{The human decides.} ATLAS recommends B, the on-call engineer approves in the web app; the work order goes to the technician's badge.}} {
+    \fill[ofblue] (1.55,\y-0.17) circle (3.6pt);
+    \node[t] at (0,\y+0.02) {\tm};
+    \node[ev] at (2.0,\y) {\txt};
+  }
+\end{tikzpicture}
+
+{\small\color{ofmuted} Demo scenario of the twin; every figure is computed by the simulation engine.}
+\end{minipage}
+
+% ------------------------------------------------------------------ team | built with
+\begin{minipage}[t]{\halfw}
+\ofsec{06}{The team}
+\begin{tabularx}{\linewidth}{@{}Y@{\hspace{0.8cm}}Y@{}}
+{\large\bfseries\color{ofink}Ludovic}\newline Digital twin, API, MCP server, real data, history
+& {\large\bfseries\color{ofink}Mathieu}\newline Web app, 3D supervision, design\\[12pt]
+{\large\bfseries\color{ofink}Sacha}\newline Agent crew, chat, website
+& {\large\bfseries\color{ofink}Antoine}\newline Maintenance agent, technician app, ops service
+\end{tabularx}
+\end{minipage}\hfill
+\begin{minipage}[t]{\halfw}
+\ofsec{07}{Built with}
+\begin{tabularx}{\linewidth}{@{}*{4}{Y}@{}}
+\OFlogo{Python}{bPython}\hspace{7pt}Python & \OFlogo{Docker}{bDocker}\hspace{7pt}Docker & \OFlogo{Next}{bNext}\hspace{7pt}Next.js & \OFlogo{Three}{bThree}\hspace{7pt}Three.js\\[16pt]
+\OFclaw\hspace{7pt}OpenClaw & \OFlogo{Claude}{bClaude}\hspace{7pt}Claude & \OFlogo{MCP}{bMCP}\hspace{7pt}MCP & \OFlogo{Exa}{bExa}\hspace{7pt}Exa
+\end{tabularx}
+\end{minipage}
+
+\vspace{18pt}
+{\color{ofline}\rule{\linewidth}{0.8pt}}\par\vspace{5pt}
+{\scriptsize\color{ofmuted}Logos are trademarks of their owners and imply no partnership or endorsement. Drawn from Simple Icons (CC0),
+openclaw.ai/brand and exa.ai/brand. Real measurements: ZeMA (UCI, CC BY 4.0), SKAB (Skoltech, GPL-3.0), MetroPT-3 (UCI, CC BY 4.0).}
+\end{minipage}
+\end{adjustbox}
+\end{document}

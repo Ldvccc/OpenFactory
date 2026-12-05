@@ -1,0 +1,253 @@
+% =====================================================================================
+%  OpenFactory · Project summary (one A3 page)
+%  Build: pdfLaTeX (Overleaf default) or XeLaTeX. No image files needed: the OpenFactory mark and the
+%  technology logos are drawn as TikZ vector paths. The whole page sits in a box that shrinks if needed,
+%  so it always fits on a single A3 page.
+% =====================================================================================
+\documentclass[11pt]{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+\fi
+\usepackage[english]{babel}
+\IfFileExists{sourcesanspro.sty}{\usepackage[default]{sourcesanspro}}{\renewcommand{\familydefault}{\sfdefault}}
+\IfFileExists{sourcecodepro.sty}{\usepackage[scale=0.86]{sourcecodepro}}{}
+\usepackage{microtype}
+\usepackage[a3paper,top=6.3cm,bottom=1.4cm,left=2cm,right=2cm]{geometry}
+\usepackage{xcolor,tikz,tabularx,array,enumitem,adjustbox}
+\usepackage[hidelinks]{hyperref}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+
+% ------------------------------------------------------------------ OpenFactory brand
+% Colours of the web app (front-viz/src/app/globals.css).
+\definecolor{ofblue}{HTML}{1C1DE6}      % brand blue
+\definecolor{ofbluedeep}{HTML}{1414B8}
+\definecolor{ofink}{HTML}{0C0C10}
+\definecolor{ofsoft}{HTML}{3A3D46}
+\definecolor{ofmuted}{HTML}{6B7080}
+\definecolor{ofline}{HTML}{E6E6EA}
+\definecolor{ofcanvas}{HTML}{F6F7FB}
+\definecolor{ofember}{HTML}{E8590C}     % alert orange
+
+% OpenFactory mark: the pixel grid of front-viz/src/app/icon.svg (16 x 16).
+\newcommand{\OFmarkdraw}[2]{%
+  \fill[#1] (0,0) rectangle (16,16);
+  \foreach \x/\y in {8/4,9/4,10/4,11/4,12/4,13/4,7/5,8/5,9/5,10/5,11/5,12/5,13/5,2/6,6/6,7/6,8/6,
+                     6/7,7/7,8/7,3/8,6/8,7/8,8/8,6/9,7/9,8/9,7/10,8/10,9/10,10/10,11/10,12/10,13/10,
+                     8/11,9/11,10/11,11/11,12/11,13/11}
+    {\fill[#2] (\x,\y) rectangle ++(1,1);}}
+\newcommand{\OFmark}[1]{\tikz[x=#1/16,y=-#1/16,baseline={(0,13)}]{\OFmarkdraw{ofblue}{white}}}
+
+% Technology logos (official paths, see the footer).
+\newcommand{\OFfill}[2]{\fill[#2] #1;}
+\newcommand{\OFlogo}[3][1.5em]{\tikz[x=#1,y=#1,baseline={(0,0.14)}]{\useasboundingbox (0,0) rectangle (1,1);%
+  \expandafter\OFfill\csname OFp#2\endcsname{#3}}}
+% OpenClaw mascot (openclaw.ai/brand), 120 x 120 grid.
+\definecolor{ocred}{HTML}{FF4D4D}
+\definecolor{ocdark}{HTML}{991B1B}
+\definecolor{oceye}{HTML}{181A1F}
+\definecolor{ochi}{HTML}{DDE2E9}
+\newcommand{\OFclawdraw}[1]{%
+  \shade[left color=ocred,right color=ocdark] (60,10) .. controls (30,10) and (15,35) .. (15,55)
+    .. controls (15,75) and (30,95) .. (45,100) -- (45,110) -- (55,110) -- (55,100)
+    .. controls (55,100) and (60,102) .. (65,100) -- (65,110) -- (75,110) -- (75,100)
+    .. controls (90,95) and (105,75) .. (105,55) .. controls (105,35) and (90,10) .. (60,10) -- cycle;
+  \shade[left color=ocred,right color=ocdark] (20,45) .. controls (5,40) and (0,50) .. (5,60)
+    .. controls (10,70) and (20,65) .. (25,55) .. controls (28,48) and (25,45) .. (20,45) -- cycle;
+  \shade[left color=ocred,right color=ocdark] (100,45) .. controls (115,40) and (120,50) .. (115,60)
+    .. controls (110,70) and (100,65) .. (95,55) .. controls (92,48) and (95,45) .. (100,45) -- cycle;
+  \draw[ocred,line cap=round,line width=#1*0.025] (45,15) .. controls (38.33,8.33) and (33.33,6) .. (30,8);
+  \draw[ocred,line cap=round,line width=#1*0.025] (75,15) .. controls (81.67,8.33) and (86.67,6) .. (90,8);
+  \fill[oceye] (45,35) circle [radius=6];  \fill[oceye] (75,35) circle [radius=6];
+  \fill[ochi,opacity=0.82] (46,34) circle [radius=2.5];  \fill[ochi,opacity=0.82] (76,34) circle [radius=2.5];}
+\newcommand{\OFclaw}[1][1.5em]{\tikz[x=#1/120,y=-#1/120,baseline={(0,103)}]{\useasboundingbox (0,0) rectangle (120,120);\OFclawdraw{#1}}}
+
+% Logos : chemins officiels (Simple Icons, CC0 ; Exa : exa.ai/brand), normalisés dans un carré unité.
+\definecolor{bPython}{HTML}{3776AB}
+\def\OFpPython{(0.5938,0.9925) -- (0.6312,0.9842) -- (0.6617,0.9733) -- (0.6863,0.9608) -- (0.7050,0.9475) -- (0.7192,0.9333) -- (0.7296,0.9192) -- (0.7363,0.9054) -- (0.7404,0.8929) -- (0.7421,0.8821) -- (0.7429,0.8737) -- (0.7425,0.8683) -- (0.7425,0.6458) -- (0.7404,0.6196) -- (0.7350,0.5967) -- (0.7262,0.5775) -- (0.7154,0.5617) -- (0.7029,0.5487) -- (0.6892,0.5383) -- (0.6746,0.5304) -- (0.6600,0.5246) -- (0.6462,0.5204) -- (0.6337,0.5175) -- (0.6229,0.5158) -- (0.6142,0.5150) -- (0.3654,0.5150) -- (0.3367,0.5129) -- (0.3121,0.5071) -- (0.2913,0.4979) -- (0.2742,0.4867) -- (0.2604,0.4733) -- (0.2492,0.4587) -- (0.2408,0.4437) -- (0.2346,0.4283) -- (0.2304,0.4137) -- (0.2275,0.4004) -- (0.2258,0.3892) -- (0.2250,0.3804) -- (0.2250,0.2529) -- (0.1321,0.2529) -- (0.1233,0.2542) -- (0.1117,0.2571) -- (0.0983,0.2621) -- (0.0837,0.2696) -- (0.0687,0.2804) -- (0.0537,0.2954) -- (0.0392,0.3146) -- (0.0258,0.3392) -- (0.0142,0.3696) -- (0.0054,0.4063) -- (-0.0004,0.4500) -- (-0.0025,0.5013) -- (0.0000,0.5521) -- (0.0067,0.5954) -- (0.0167,0.6317) -- (0.0300,0.6613) -- (0.0450,0.6850) -- (0.0617,0.7033) -- (0.0792,0.7171) -- (0.0967,0.7271) -- (0.1133,0.7338) -- (0.1283,0.7379) -- (0.1417,0.7400) -- (0.1517,0.7404) -- (0.1583,0.7404) -- (0.1608,0.7400) -- (0.5008,0.7400) -- (0.5008,0.7746) -- (0.2575,0.7746) -- (0.2571,0.8892) -- (0.2563,0.9046) -- (0.2583,0.9188) -- (0.2629,0.9317) -- (0.2700,0.9433) -- (0.2804,0.9542) -- (0.2933,0.9638) -- (0.3092,0.9721) -- (0.3275,0.9796) -- (0.3488,0.9858) -- (0.3729,0.9908) -- (0.3996,0.9950) -- (0.4292,0.9975) -- (0.4612,0.9992) -- (0.4963,1.0000) -- (0.5492,0.9979) -- cycle (0.3312,0.9100) -- (0.3217,0.8962) -- (0.3183,0.8792) -- (0.3217,0.8621) -- (0.3312,0.8479) -- (0.3450,0.8387) -- (0.3621,0.8350) -- (0.3792,0.8387) -- (0.3929,0.8479) -- (0.4025,0.8621) -- (0.4058,0.8792) -- (0.4025,0.8962) -- (0.3929,0.9100) -- (0.3792,0.9192) -- (0.3621,0.9229) -- (0.3450,0.9192) -- cycle (0.8767,0.7454) -- (0.8883,0.7429) -- (0.9017,0.7379) -- (0.9163,0.7304) -- (0.9313,0.7192) -- (0.9463,0.7046) -- (0.9608,0.6850) -- (0.9742,0.6604) -- (0.9858,0.6300) -- (0.9946,0.5933) -- (1.0004,0.5500) -- (1.0025,0.4987) -- (1.0000,0.4475) -- (0.9933,0.4042) -- (0.9833,0.3683) -- (0.9700,0.3387) -- (0.9550,0.3150) -- (0.9383,0.2962) -- (0.9208,0.2825) -- (0.9033,0.2725) -- (0.8867,0.2658) -- (0.8717,0.2621) -- (0.8583,0.2600) -- (0.8483,0.2592) -- (0.8417,0.2596) -- (0.4992,0.2596) -- (0.4992,0.2254) -- (0.7425,0.2254) -- (0.7429,0.1104) -- (0.7438,0.0954) -- (0.7417,0.0813) -- (0.7371,0.0683) -- (0.7300,0.0563) -- (0.7196,0.0458) -- (0.7067,0.0358) -- (0.6908,0.0275) -- (0.6725,0.0204) -- (0.6513,0.0142) -- (0.6271,0.0088) -- (0.6004,0.0050) -- (0.5708,0.0021) -- (0.5388,0.0004) -- (0.5038,0.0000) -- (0.4508,0.0017) -- (0.4063,0.0075) -- (0.3688,0.0158) -- (0.3383,0.0263) -- (0.3138,0.0388) -- (0.2950,0.0525) -- (0.2808,0.0667) -- (0.2704,0.0808) -- (0.2638,0.0946) -- (0.2596,0.1071) -- (0.2579,0.1175) -- (0.2571,0.1258) -- (0.2575,0.1313) -- (0.2575,0.3538) -- (0.2596,0.3804) -- (0.2650,0.4029) -- (0.2738,0.4221) -- (0.2846,0.4379) -- (0.2971,0.4513) -- (0.3108,0.4613) -- (0.3254,0.4696) -- (0.3400,0.4754) -- (0.3538,0.4796) -- (0.3663,0.4821) -- (0.3771,0.4838) -- (0.3858,0.4846) -- (0.3913,0.4850) -- (0.6346,0.4850) -- (0.6633,0.4871) -- (0.6879,0.4929) -- (0.7088,0.5017) -- (0.7258,0.5133) -- (0.7396,0.5267) -- (0.7508,0.5413) -- (0.7592,0.5563) -- (0.7654,0.5713) -- (0.7696,0.5858) -- (0.7725,0.5992) -- (0.7742,0.6108) -- (0.7750,0.6196) -- (0.7750,0.7471) -- (0.8621,0.7471) -- (0.8679,0.7467) -- cycle (0.6071,0.1517) -- (0.5975,0.1379) -- (0.5942,0.1208) -- (0.5975,0.1038) -- (0.6071,0.0900) -- (0.6208,0.0804) -- (0.6379,0.0771) -- (0.6550,0.0804) -- (0.6688,0.0900) -- (0.6783,0.1038) -- (0.6817,0.1208) -- (0.6783,0.1379) -- (0.6688,0.1517) -- (0.6550,0.1613) -- (0.6379,0.1646) -- (0.6208,0.1613) -- cycle}
+\definecolor{bDocker}{HTML}{2496ED}
+\def\OFpDocker{(0.5826,0.5384) -- (0.6709,0.5384) .. controls (0.6752,0.5384) and (0.6786,0.5419) .. (0.6787,0.5461) -- (0.6787,0.6248) .. controls (0.6787,0.6290) and (0.6752,0.6325) .. (0.6709,0.6325) -- (0.5826,0.6325) .. controls (0.5784,0.6325) and (0.5749,0.6290) .. (0.5749,0.6248) -- (0.5749,0.5461) .. controls (0.5749,0.5419) and (0.5784,0.5384) .. (0.5826,0.5384) (0.4595,0.7647) -- (0.5478,0.7647) .. controls (0.5521,0.7647) and (0.5555,0.7681) .. (0.5555,0.7724) -- (0.5555,0.8511) .. controls (0.5555,0.8553) and (0.5521,0.8588) .. (0.5478,0.8588) -- (0.4595,0.8588) .. controls (0.4553,0.8588) and (0.4518,0.8553) .. (0.4518,0.8511) -- (0.4518,0.7724) .. controls (0.4518,0.7682) and (0.4552,0.7647) .. (0.4595,0.7647) (0.4595,0.6515) -- (0.5478,0.6515) .. controls (0.5521,0.6516) and (0.5555,0.6550) .. (0.5555,0.6593) -- (0.5555,0.7379) .. controls (0.5555,0.7422) and (0.5521,0.7456) .. (0.5478,0.7456) -- (0.4595,0.7456) .. controls (0.4553,0.7456) and (0.4518,0.7422) .. (0.4518,0.7379) -- (0.4518,0.6593) .. controls (0.4518,0.6550) and (0.4552,0.6516) .. (0.4595,0.6515) (0.3375,0.6515) -- (0.4258,0.6515) .. controls (0.4300,0.6516) and (0.4335,0.6550) .. (0.4335,0.6593) -- (0.4335,0.7379) .. controls (0.4335,0.7422) and (0.4300,0.7456) .. (0.4258,0.7456) -- (0.3375,0.7456) .. controls (0.3332,0.7456) and (0.3298,0.7422) .. (0.3298,0.7379) -- (0.3298,0.6593) .. controls (0.3298,0.6550) and (0.3332,0.6516) .. (0.3375,0.6515) (0.2140,0.6515) -- (0.3023,0.6515) .. controls (0.3066,0.6516) and (0.3100,0.6550) .. (0.3100,0.6593) -- (0.3100,0.7379) .. controls (0.3100,0.7422) and (0.3065,0.7456) .. (0.3023,0.7456) -- (0.2140,0.7456) .. controls (0.2097,0.7456) and (0.2063,0.7422) .. (0.2063,0.7379) -- (0.2063,0.6593) .. controls (0.2063,0.6550) and (0.2097,0.6516) .. (0.2140,0.6515) (0.4595,0.5384) -- (0.5478,0.5384) .. controls (0.5521,0.5384) and (0.5555,0.5419) .. (0.5555,0.5461) -- (0.5555,0.6248) .. controls (0.5555,0.6290) and (0.5521,0.6325) .. (0.5478,0.6325) -- (0.4595,0.6325) .. controls (0.4553,0.6325) and (0.4518,0.6290) .. (0.4518,0.6248) -- (0.4518,0.5461) .. controls (0.4518,0.5419) and (0.4552,0.5384) .. (0.4595,0.5384) (0.3375,0.5384) -- (0.4258,0.5384) .. controls (0.4300,0.5384) and (0.4335,0.5419) .. (0.4335,0.5461) -- (0.4335,0.6248) .. controls (0.4335,0.6268) and (0.4327,0.6288) .. (0.4312,0.6302) .. controls (0.4298,0.6317) and (0.4278,0.6325) .. (0.4258,0.6325) -- (0.3375,0.6325) .. controls (0.3332,0.6325) and (0.3298,0.6290) .. (0.3298,0.6248) -- (0.3298,0.5461) .. controls (0.3298,0.5419) and (0.3332,0.5384) .. (0.3375,0.5384) (0.2140,0.5384) -- (0.3023,0.5384) .. controls (0.3065,0.5384) and (0.3100,0.5419) .. (0.3100,0.5461) -- (0.3100,0.6248) .. controls (0.3100,0.6268) and (0.3092,0.6288) .. (0.3078,0.6302) .. controls (0.3063,0.6317) and (0.3044,0.6325) .. (0.3023,0.6325) -- (0.2140,0.6325) .. controls (0.2097,0.6325) and (0.2062,0.6290) .. (0.2062,0.6248) -- (0.2062,0.5461) .. controls (0.2062,0.5419) and (0.2097,0.5384) .. (0.2140,0.5384) (0.0923,0.5384) -- (0.1807,0.5384) .. controls (0.1849,0.5384) and (0.1883,0.5419) .. (0.1883,0.5461) -- (0.1883,0.6248) .. controls (0.1883,0.6268) and (0.1875,0.6288) .. (0.1861,0.6302) .. controls (0.1847,0.6317) and (0.1827,0.6325) .. (0.1807,0.6325) -- (0.0923,0.6325) .. controls (0.0881,0.6325) and (0.0847,0.6290) .. (0.0847,0.6248) -- (0.0847,0.5461) .. controls (0.0847,0.5419) and (0.0881,0.5384) .. (0.0924,0.5384) (0.9901,0.5879) .. controls (0.9874,0.5900) and (0.9621,0.6092) .. (0.9087,0.6092) .. controls (0.8946,0.6091) and (0.8805,0.6079) .. (0.8666,0.6055) .. controls (0.8563,0.6764) and (0.7978,0.7110) .. (0.7951,0.7125) -- (0.7808,0.7207) -- (0.7714,0.7071) .. controls (0.7595,0.6889) and (0.7510,0.6687) .. (0.7459,0.6475) .. controls (0.7363,0.6071) and (0.7421,0.5691) .. (0.7627,0.5367) .. controls (0.7379,0.5228) and (0.6981,0.5195) .. (0.6900,0.5192) -- (0.0313,0.5192) .. controls (0.0141,0.5191) and (0.0001,0.5052) .. (0.0000,0.4880) .. controls (-0.0007,0.4303) and (0.0090,0.3729) .. (0.0289,0.3187) .. controls (0.0516,0.2592) and (0.0853,0.2154) .. (0.1293,0.1886) .. controls (0.1785,0.1585) and (0.2585,0.1412) .. (0.3491,0.1412) .. controls (0.3900,0.1411) and (0.4309,0.1448) .. (0.4712,0.1523) .. controls (0.5271,0.1626) and (0.5810,0.1821) .. (0.6305,0.2102) .. controls (0.6713,0.2338) and (0.7080,0.2638) .. (0.7392,0.2992) .. controls (0.7914,0.3582) and (0.8225,0.4240) .. (0.8456,0.4825) -- (0.8548,0.4825) .. controls (0.9120,0.4825) and (0.9471,0.5054) .. (0.9665,0.5245) .. controls (0.9793,0.5367) and (0.9894,0.5516) .. (0.9959,0.5681) -- (1.0000,0.5801) -- cycle}
+\definecolor{bNext}{HTML}{000000}
+\def\OFpNext{(0.7777,0.0842) .. controls (0.6982,0.0310) and (0.6027,0.0000) .. (0.5000,0.0000) .. controls (0.2240,0.0000) and (0.0000,0.2240) .. (0.0000,0.5000) .. controls (0.0000,0.7760) and (0.2240,1.0000) .. (0.5000,1.0000) .. controls (0.7760,1.0000) and (1.0000,0.7760) .. (1.0000,0.5000) .. controls (1.0000,0.3507) and (0.9344,0.2166) .. (0.8305,0.1250) -- (0.3841,0.7000) -- (0.3000,0.7000) -- (0.3000,0.3002) -- (0.3673,0.3002) -- (0.3673,0.6145) -- (0.7777,0.0842) -- cycle (0.6389,0.4398) -- (0.7055,0.3539) -- (0.7055,0.7000) -- (0.6389,0.7000) -- (0.6389,0.4398) -- cycle}
+\definecolor{bThree}{HTML}{000000}
+\def\OFpThree{(0.0158,1.0000) .. controls (0.0124,0.9999) and (0.0092,0.9983) .. (0.0072,0.9957) .. controls (0.0051,0.9930) and (0.0044,0.9895) .. (0.0052,0.9862) -- (0.1258,0.4980) .. controls (0.1258,0.4974) and (0.1260,0.4969) .. (0.1262,0.4963) -- (0.2466,0.0085) .. controls (0.2475,0.0046) and (0.2505,0.0015) .. (0.2544,0.0004) .. controls (0.2582,-0.0007) and (0.2623,0.0004) .. (0.2652,0.0032) -- (0.9918,0.7021) .. controls (0.9946,0.7049) and (0.9958,0.7089) .. (0.9948,0.7128) .. controls (0.9939,0.7167) and (0.9909,0.7197) .. (0.9871,0.7208) -- (0.7461,0.7903) .. controls (0.7445,0.7912) and (0.7428,0.7917) .. (0.7410,0.7917) -- (0.2658,0.9285) .. controls (0.2640,0.9297) and (0.2620,0.9302) .. (0.2598,0.9302) -- (0.0190,0.9996) .. controls (0.0180,0.9999) and (0.0169,1.0000) .. (0.0158,1.0000) -- cycle (0.0314,0.9728) -- (0.2379,0.9133) -- (0.0829,0.7640) -- cycle (0.2754,0.9025) -- (0.4781,0.8442) -- (0.3260,0.6977) -- cycle (0.2537,0.8975) -- (0.3044,0.6923) -- (0.1012,0.7506) -- cycle (0.5153,0.8334) -- (0.7186,0.7749) -- (0.5660,0.6278) -- cycle (0.4937,0.8280) -- (0.5440,0.6238) -- (0.3418,0.6818) -- cycle (0.7562,0.7641) -- (0.9623,0.7048) -- (0.8075,0.5558) -- cycle (0.7343,0.7591) -- (0.7850,0.5538) -- (0.5818,0.6121) -- cycle (0.0913,0.7301) -- (0.2982,0.6707) -- (0.1429,0.5213) -- cycle (0.3353,0.6604) -- (0.5385,0.6021) -- (0.3860,0.4551) -- cycle (0.3137,0.6547) -- (0.3652,0.4457) -- (0.1584,0.5053) -- cycle (0.5751,0.5907) -- (0.7820,0.5314) -- (0.6266,0.3820) -- cycle (0.5535,0.5855) -- (0.6049,0.3766) -- (0.3983,0.4362) -- cycle (0.1522,0.4839) -- (0.3553,0.4253) -- (0.2029,0.2785) -- cycle (0.3961,0.4136) -- (0.5988,0.3551) -- (0.4468,0.2089) -- cycle (0.3736,0.4119) -- (0.4242,0.2066) -- (0.2211,0.2650) -- cycle (0.2113,0.2444) -- (0.4212,0.1843) -- (0.2636,0.0328) -- cycle}
+\definecolor{bClaude}{HTML}{D97757}
+\def\OFpClaude{(0.1964,0.3352) -- (0.3930,0.4455) -- (0.3963,0.4551) -- (0.3930,0.4604) -- (0.3834,0.4604) -- (0.3505,0.4624) -- (0.2382,0.4655) -- (0.1408,0.4695) -- (0.0464,0.4746) -- (0.0226,0.4796) -- (0.0004,0.5090) -- (0.0027,0.5237) -- (0.0226,0.5371) -- (0.0512,0.5345) -- (0.1145,0.5302) -- (0.2093,0.5237) -- (0.2781,0.5196) -- (0.3801,0.5090) -- (0.3963,0.5090) -- (0.3986,0.5156) -- (0.3930,0.5196) -- (0.3887,0.5237) -- (0.2905,0.5902) -- (0.1843,0.6605) -- (0.1286,0.7010) -- (0.0985,0.7215) -- (0.0834,0.7407) -- (0.0768,0.7827) -- (0.1041,0.8128) -- (0.1408,0.8103) -- (0.1501,0.8077) -- (0.1873,0.7792) -- (0.2668,0.7177) -- (0.3705,0.6413) -- (0.3857,0.6286) -- (0.3917,0.6329) -- (0.3925,0.6360) -- (0.3857,0.6474) -- (0.3292,0.7493) -- (0.2690,0.8530) -- (0.2422,0.8960) -- (0.2351,0.9218) .. controls (0.2326,0.9325) and (0.2308,0.9413) .. (0.2308,0.9522) -- (0.2620,0.9944) -- (0.2792,1.0000) -- (0.3206,0.9944) -- (0.3381,0.9793) -- (0.3639,0.9203) -- (0.4056,0.8275) -- (0.4704,0.7012) -- (0.4894,0.6638) -- (0.4995,0.6291) -- (0.5033,0.6185) -- (0.5099,0.6185) -- (0.5099,0.6246) -- (0.5152,0.6957) -- (0.5250,0.7829) -- (0.5347,0.8953) -- (0.5379,0.9269) -- (0.5536,0.9648) -- (0.5847,0.9853) -- (0.6090,0.9737) -- (0.6290,0.9451) -- (0.6262,0.9266) -- (0.6143,0.8495) -- (0.5911,0.7286) -- (0.5759,0.6476) -- (0.5847,0.6476) -- (0.5949,0.6577) -- (0.6358,0.7121) -- (0.7047,0.7981) -- (0.7350,0.8323) -- (0.7704,0.8700) -- (0.7932,0.8879) -- (0.8362,0.8879) -- (0.8678,0.8409) -- (0.8537,0.7923) -- (0.8094,0.7361) -- (0.7727,0.6886) -- (0.7201,0.6178) -- (0.6872,0.5611) -- (0.6902,0.5565) -- (0.6981,0.5573) -- (0.8170,0.5826) -- (0.8812,0.5942) -- (0.9579,0.6074) -- (0.9925,0.5912) -- (0.9963,0.5748) -- (0.9827,0.5411) -- (0.9007,0.5209) -- (0.8046,0.5016) -- (0.6614,0.4677) -- (0.6596,0.4665) -- (0.6617,0.4639) -- (0.7262,0.4579) -- (0.7537,0.4564) -- (0.8213,0.4564) -- (0.9470,0.4470) -- (0.9799,0.4252) -- (0.9996,0.3987) -- (0.9963,0.3784) -- (0.9457,0.3526) -- (0.8774,0.3688) -- (0.7181,0.4068) -- (0.6634,0.4204) -- (0.6558,0.4204) -- (0.6558,0.4159) -- (0.7014,0.3714) -- (0.7848,0.2960) -- (0.8893,0.1988) -- (0.8946,0.1748) -- (0.8812,0.1558) -- (0.8671,0.1579) -- (0.7752,0.2269) -- (0.7398,0.2580) -- (0.6596,0.3256) -- (0.6543,0.3256) -- (0.6543,0.3185) -- (0.6728,0.2914) -- (0.7704,0.1447) -- (0.7755,0.0997) -- (0.7684,0.0850) -- (0.7431,0.0761) -- (0.7153,0.0812) -- (0.6581,0.1614) -- (0.5992,0.2517) -- (0.5516,0.3327) -- (0.5458,0.3294) -- (0.5177,0.0271) -- (0.5046,0.0116) -- (0.4742,0.0000) -- (0.4489,0.0192) -- (0.4355,0.0503) -- (0.4489,0.1118) -- (0.4651,0.1920) -- (0.4782,0.2558) -- (0.4901,0.3349) -- (0.4972,0.3612) -- (0.4967,0.3630) -- (0.4909,0.3623) -- (0.4312,0.2803) -- (0.3404,0.1576) -- (0.2685,0.0807) -- (0.2513,0.0739) -- (0.2215,0.0893) -- (0.2243,0.1169) -- (0.2410,0.1414) -- (0.3404,0.2679) -- (0.4003,0.3463) -- (0.4390,0.3916) -- (0.4388,0.3982) -- (0.4365,0.3982) -- (0.1724,0.2267) -- (0.1253,0.2206) -- (0.1051,0.2396) -- (0.1076,0.2707) -- (0.1173,0.2808) -- (0.1967,0.3354) -- cycle}
+\definecolor{bMCP}{HTML}{000000}
+\def\OFpMCP{(0.5771,1.0000) .. controls (0.5310,1.0001) and (0.4868,0.9819) .. (0.4542,0.9493) -- (0.0607,0.5558) .. controls (0.0471,0.5423) and (0.0471,0.5202) .. (0.0607,0.5067) .. controls (0.0742,0.4931) and (0.0963,0.4931) .. (0.1098,0.5067) -- (0.5032,0.9001) .. controls (0.5227,0.9198) and (0.5493,0.9309) .. (0.5770,0.9309) .. controls (0.6047,0.9309) and (0.6313,0.9198) .. (0.6508,0.9001) .. controls (0.6705,0.8806) and (0.6816,0.8540) .. (0.6816,0.8263) .. controls (0.6816,0.7986) and (0.6705,0.7720) .. (0.6508,0.7525) -- (0.3579,0.4596) -- (0.3538,0.4554) .. controls (0.3402,0.4418) and (0.3402,0.4198) .. (0.3538,0.4062) .. controls (0.3673,0.3927) and (0.3893,0.3927) .. (0.4029,0.4062) -- (0.4071,0.4103) -- (0.7000,0.7034) .. controls (0.7195,0.7231) and (0.7461,0.7342) .. (0.7738,0.7342) .. controls (0.8015,0.7342) and (0.8281,0.7231) .. (0.8476,0.7034) -- (0.8496,0.7013) .. controls (0.8693,0.6818) and (0.8804,0.6553) .. (0.8804,0.6276) .. controls (0.8804,0.5999) and (0.8693,0.5733) .. (0.8496,0.5538) -- (0.4938,0.1980) .. controls (0.4624,0.1662) and (0.4624,0.1150) .. (0.4938,0.0832) -- (0.5668,0.0102) .. controls (0.5804,-0.0034) and (0.6024,-0.0034) .. (0.6160,0.0102) .. controls (0.6296,0.0237) and (0.6296,0.0458) .. (0.6160,0.0593) -- (0.5430,0.1324) .. controls (0.5406,0.1345) and (0.5393,0.1375) .. (0.5393,0.1406) .. controls (0.5393,0.1437) and (0.5406,0.1467) .. (0.5430,0.1488) -- (0.8988,0.5046) .. controls (0.9664,0.5726) and (0.9664,0.6824) .. (0.8988,0.7505) -- (0.8967,0.7525) .. controls (0.8641,0.7851) and (0.8199,0.8034) .. (0.7738,0.8033) .. controls (0.7655,0.8033) and (0.7571,0.8025) .. (0.7488,0.8013) .. controls (0.7568,0.8556) and (0.7387,0.9104) .. (0.7000,0.9493) .. controls (0.6674,0.9819) and (0.6232,1.0001) .. (0.5771,1.0000) (0.5771,0.8611) .. controls (0.5679,0.8611) and (0.5590,0.8574) .. (0.5525,0.8509) -- (0.2615,0.5600) .. controls (0.1938,0.4920) and (0.1938,0.3821) .. (0.2615,0.3141) .. controls (0.3295,0.2465) and (0.4393,0.2465) .. (0.5074,0.3141) -- (0.7983,0.6050) .. controls (0.8119,0.6186) and (0.8119,0.6406) .. (0.7983,0.6542) .. controls (0.7848,0.6677) and (0.7627,0.6677) .. (0.7492,0.6542) -- (0.4581,0.3632) .. controls (0.4386,0.3435) and (0.4121,0.3324) .. (0.3844,0.3324) .. controls (0.3567,0.3324) and (0.3301,0.3435) .. (0.3106,0.3632) .. controls (0.2909,0.3827) and (0.2798,0.4092) .. (0.2798,0.4369) .. controls (0.2798,0.4646) and (0.2909,0.4912) .. (0.3106,0.5107) -- (0.6016,0.8017) .. controls (0.6151,0.8153) and (0.6151,0.8373) .. (0.6016,0.8509) .. controls (0.5951,0.8574) and (0.5862,0.8611) .. (0.5770,0.8611)}
+\definecolor{bExa}{HTML}{1818EB}
+\def\OFpExa{(1.0000,0.2892) -- (0.7602,0.6696) -- (0.6106,0.9067) -- (0.5666,0.9766) -- (0.4335,0.9766) -- (0.3894,0.9067) -- (0.2399,0.6696) -- (0.2085,0.6198) -- (0.2084,0.6197) -- (0.0000,0.2892) -- (0.0397,0.1760) -- (0.2213,0.1125) -- (0.3881,0.0541) -- (0.4761,0.0234) -- (0.5240,0.0234) -- (0.6119,0.0541) -- (0.7350,0.0972) -- (0.9604,0.1760) -- (1.0000,0.2892) -- (1.0000,0.2892) -- cycle (0.7144,0.5717) -- (0.8528,0.3511) -- (0.8360,0.3302) -- (0.6983,0.3776) -- (0.6983,0.3776) -- (0.6259,0.4029) -- (0.6257,0.4022) -- (0.5455,0.4308) -- (0.5455,0.7937) -- (0.5701,0.8007) -- (0.6832,0.6213) -- (0.7145,0.5717) -- (0.7144,0.5717) -- cycle (0.3169,0.6213) -- (0.4300,0.8007) -- (0.4545,0.7937) -- (0.4545,0.4311) -- (0.3016,0.3776) -- (0.1640,0.3302) -- (0.1472,0.3511) -- (0.2856,0.5717) -- (0.3169,0.6213) -- (0.3169,0.6213) -- cycle (0.5084,0.1140) -- (0.4916,0.1140) -- (0.4182,0.1396) -- (0.1957,0.2175) -- (0.1957,0.2443) -- (0.4043,0.3174) -- (0.4913,0.3478) -- (0.5084,0.3478) -- (0.8043,0.2420) -- (0.8043,0.2175) -- (0.6359,0.1586) -- (0.5818,0.1396) -- (0.5084,0.1140) -- cycle}
+
+% ------------------------------------------------------------------ layout
+\newcommand{\ofsec}[2]{\par\vspace{16pt}%
+  {\ttfamily\color{ofblue}#1}\hspace{9pt}{\LARGE\bfseries\color{ofink}#2}\par\vspace{5pt}%
+  {\color{ofline}\rule{\linewidth}{0.8pt}}\par\vspace{9pt}}
+\setlist[itemize]{leftmargin=13pt,itemsep=4pt,topsep=3pt,label={\color{ofblue}\rule[0.25ex]{5pt}{5pt}}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newlength{\halfw}
+
+\begin{document}
+\color{ofsoft}
+\setlength{\halfw}{\dimexpr(\textwidth-1.2cm)/2\relax}
+
+% ------------------------------------------------------------------ header band (outside the text area)
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[ofblue] (current page.north west) rectangle ([yshift=-5.4cm]current page.north east);
+  \begin{scope}[shift={([xshift=2cm,yshift=-1.3cm]current page.north west)},x=1.9cm/16,y=-1.9cm/16]
+    \OFmarkdraw{ofbluedeep}{white}
+    \draw[white,line width=0.8pt] (0,0) rectangle (16,16);
+  \end{scope}
+  \node[anchor=west,inner sep=0,text=white,font=\bfseries\fontsize{46}{48}\selectfont]
+    at ([xshift=4.4cm,yshift=-2.25cm]current page.north west) {OpenFactory};
+  \node[anchor=north west,inner sep=0,text=white,font=\fontsize{22}{26}\selectfont]
+    at ([xshift=2cm,yshift=-3.6cm]current page.north west) {Your plant, connected. Your agents, in command.};
+  \node[anchor=north east,inner sep=0,text=white,font=\ttfamily\small,align=right]
+    at ([xshift=-2cm,yshift=-1.4cm]current page.north east)
+    {CLAW HACK SHENZHEN\\[3pt]DECEMBER 4--5, 2026\\[12pt]PROJECT SUMMARY};
+\end{tikzpicture}%
+\begin{adjustbox}{max totalheight=0.99\textheight,max width=\textwidth}
+\begin{minipage}{\textwidth}
+
+% ------------------------------------------------------------------ one sentence
+{\fontsize{16}{22}\selectfont\color{ofink}
+OpenFactory is the \textbf{digital twin of a car assembly plant} run by a crew of \textbf{AI agents}:
+the twin simulates the line minute by minute, the agents watch, anticipate and propose, and
+\textbf{a human approves} every action.\par}
+
+\ofsec{01}{The problem}
+\begin{tabularx}{\linewidth}{@{}Y@{\hspace{1.2cm}}Y@{}}
+\begin{itemize}
+  \item On a car assembly line, every minute of downtime costs vehicles: in the twin, one hour of
+        downtime is 60 vehicles, or \texteuro180,000.
+  \item Alarms pile up and decisions are made under pressure, often without costing the options.
+\end{itemize}
+&
+\begin{itemize}
+  \item Knowledge is scattered: breakdown history, machine sheets, spare part prices, technician
+        availability.
+  \item An AI acting alone on a plant is not acceptable: a human must stay in the loop, with a
+        full audit trail.
+\end{itemize}
+\end{tabularx}
+
+\ofsec{02}{How it works}
+\begin{tikzpicture}[
+    step/.style={rectangle,draw=ofline,fill=white,line width=0.8pt,text width=5.15cm,minimum height=3.7cm,
+                 inner sep=9pt,align=left,anchor=north west},
+    arr/.style={-{Stealth[length=7pt]},ofblue,line width=1.2pt}]
+  \foreach \sn/\st/\sd [count=\kk from 0] in {
+      1/The twin simulates/{6 stations, 20 machines, 167 variables, PLCs and Modbus; faults propagate along the line.},
+      2/Agents anticipate/{They read the plant through the MCP protocol and get early warnings before the alarm.},
+      3/They cost and propose/{The engine simulates options A, B, C: vehicles lost, cost and risk of each.},
+      4/A human approves/{Signed approval in the web app; an agent can never approve its own action.}} {
+    \node[step] (s\sn) at (\kk*6.5,0) {{\ttfamily\color{ofblue}0\sn}\\[4pt]{\Large\bfseries\color{ofink}\st}\\[6pt]\sd};
+  }
+  \foreach \fa/\fb in {1/2,2/3,3/4} \draw[arr] (s\fa.east) -- (s\fb.west);
+  \node[anchor=north west,text width=25.5cm,inner sep=0] at (0,-4.15)
+    {{\color{ofblue}\textbf{And on the shop floor.}} The approved work order goes to the technician's badge (a mobile
+     app with \emph{done / in progress / not done} buttons) and to the station's andon light (M5Stack).};
+\end{tikzpicture}
+
+\ofsec{03}{What we built}
+\begin{tabularx}{\linewidth}{@{}Y@{\hspace{1.2cm}}Y@{\hspace{1.2cm}}Y@{}}
+{\large\bfseries\color{ofink}The web app}
+\begin{itemize}
+  \item \textbf{Chat} with the agents, Exa web search and cited sources
+  \item \textbf{Supervision}: line view and live 3D, performance, history
+  \item \textbf{Console}: the twin where humans and agents work together
+  \item \textbf{Alarms} following the ISA-18.2 standard
+\end{itemize}
+&
+{\large\bfseries\color{ofink}The agent crew}
+\begin{itemize}
+  \item \textbf{ATLAS}, plant manager
+  \item \textbf{MERCURY}, procurement (web search)
+  \item \textbf{TITAN}, machine operations
+  \item \textbf{SENTINEL}, risk
+  \item \textbf{ORACLE}, continuous improvement
+  \item \textbf{MEDIC}, maintenance and technicians
+\end{itemize}
+&
+{\large\bfseries\color{ofink}The plant's memory}
+\begin{itemize}
+  \item \textbf{One simulated year of production}: 462 shifts, 390 incidents, and the decision taken
+        each time
+  \item \textbf{Three real measurement datasets} replayed on the sensors: ZeMA hydraulic rig, SKAB
+        pump, MetroPT-3 air compressor
+\end{itemize}
+\end{tabularx}
+
+\vspace{14pt}
+\begin{tikzpicture}
+  \fill[ofcanvas] (0,0) rectangle (\linewidth,2.6cm);
+  \draw[ofline,line width=0.8pt] (0,0) rectangle (\linewidth,2.6cm);
+  \foreach \kv/\kl [count=\kk from 0] in {6/production stations,20/instrumented machines,167/variables (13 safety),
+                                          23/tools for the agents,3/real datasets replayed,165/automated tests} {
+    \node[anchor=north west,inner sep=0,text width=3.6cm] at (0.7+\kk*4.2,2.15)
+      {{\fontsize{36}{38}\selectfont\color{ofink}\kv}\\[6pt]{\ttfamily\small\color{ofmuted}\kl}};
+  }
+\end{tikzpicture}
+
+% ------------------------------------------------------------------ guardrails | example
+\begin{minipage}[t]{\halfw}
+\ofsec{04}{Guardrails, not a black box}
+\begin{itemize}
+  \item \textbf{The human decides.} An agent proposes; it never approves its own work. Every approved
+        action carries the name of the person.
+  \item \textbf{The human token stays on the server}: it is never given to the agents.
+  \item \textbf{Safety is untouchable.} The 13 safety signals (emergency stop, fire, doors) are read-only.
+  \item \textbf{No invented figure.} Costs, delays and losses always come from the simulation engine,
+        never from the agent.
+  \item \textbf{Honest data}: the simulated history and the replayed real measurements are labelled as
+        such, with their source and licence.
+  \item \textbf{Read-only Modbus}: no equipment can be driven remotely.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}[t]{\halfw}
+\ofsec{05}{Example: cooling circuit wear}
+\begin{tikzpicture}[ev/.style={anchor=north west,inner sep=0,text width=10.0cm},
+                    t/.style={anchor=north west,inner sep=0,font=\ttfamily\small,text=ofblue}]
+  \draw[ofline,line width=1.2pt] (1.55,0.05) -- (1.55,-8.8);
+  \foreach \y/\tm/\txt in {
+      0/{min 5}/{\textbf{Early warning.} The body-in-white cooling water flow is dropping (6.2~L/min, $-0.35$~L/min per minute): the twin forecasts the warning threshold in 3~minutes, pauses its clock and wakes the agents.},
+      -2.3/{min 10}/{\textbf{Diagnosis.} Alarm: 4.8~L/min, welding gun at 71~°C. Inlet water stays at 20~°C, so the chiller is not the cause: the circuit is partly clogged. History shows 12 similar cases in a year; when the team waited, 55 vehicles were lost.},
+      -4.75/{options}/{\textbf{Costed by the engine.} A: stop and repair now, 10 vehicles lost, \texteuro30,000. B: run at 45 vehicles/h, then a 15-minute repair at the break, no vehicle lost, \texteuro4,000. C: do nothing, breakdown at minute 40, 40 vehicles lost, \texteuro120,000.},
+      -7.25/{decision}/{\textbf{The human decides.} ATLAS recommends B, the on-call engineer approves in the web app; the work order goes to the technician's badge.}} {
+    \fill[ofblue] (1.55,\y-0.17) circle (3.6pt);
+    \node[t] at (0,\y+0.02) {\tm};
+    \node[ev] at (2.0,\y) {\txt};
+  }
+\end{tikzpicture}
+
+{\small\color{ofmuted} Demo scenario of the twin; every figure is computed by the simulation engine.}
+\end{minipage}
+
+% ------------------------------------------------------------------ team | built with
+\begin{minipage}[t]{\halfw}
+\ofsec{06}{The team}
+\begin{tabularx}{\linewidth}{@{}Y@{\hspace{0.8cm}}Y@{}}
+{\large\bfseries\color{ofink}Ludovic}\newline Digital twin, API, MCP server, real data, history
+& {\large\bfseries\color{ofink}Mathieu}\newline Web app, 3D supervision, design\\[12pt]
+{\large\bfseries\color{ofink}Sacha}\newline Agent crew, chat, website
+& {\large\bfseries\color{ofink}Antoine}\newline Maintenance agent, technician app, ops service
+\end{tabularx}
+\end{minipage}\hfill
+\begin{minipage}[t]{\halfw}
+\ofsec{07}{Built with}
+\begin{tabularx}{\linewidth}{@{}*{4}{Y}@{}}
+\OFlogo{Python}{bPython}\hspace{7pt}Python & \OFlogo{Docker}{bDocker}\hspace{7pt}Docker & \OFlogo{Next}{bNext}\hspace{7pt}Next.js & \OFlogo{Three}{bThree}\hspace{7pt}Three.js\\[16pt]
+\OFclaw\hspace{7pt}OpenClaw & \OFlogo{Claude}{bClaude}\hspace{7pt}Claude & \OFlogo{MCP}{bMCP}\hspace{7pt}MCP & \OFlogo{Exa}{bExa}\hspace{7pt}Exa
+\end{tabularx}
+\end{minipage}
+
+\vspace{18pt}
+{\color{ofline}\rule{\linewidth}{0.8pt}}\par\vspace{5pt}
+{\scriptsize\color{ofmuted}Logos are trademarks of their owners and imply no partnership or endorsement. Drawn from Simple Icons (CC0),
+openclaw.ai/brand and exa.ai/brand. Real measurements: ZeMA (UCI, CC BY 4.0), SKAB (Skoltech, GPL-3.0), MetroPT-3 (UCI, CC BY 4.0).}
+\end{minipage}
+\end{adjustbox}
+\end{document}
