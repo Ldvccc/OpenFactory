@@ -16,6 +16,7 @@ export const AGENTS: AgentDef[] = [
   { code: "TITAN", id: "of-machines", title: "Operations Manager", mission: "Watches the machines, the stations and the production flows.", owner: "Antoine" },
   { code: "SENTINEL", id: "of-critic", title: "Risk Manager", mission: "Challenges the decisions and detects the risks.", owner: "Sacha" },
   { code: "ORACLE", id: "of-coach", title: "Continuous Improvement", mission: "Analyses incidents and turns mistakes into lessons.", owner: "Sacha" },
+  { code: "MEDIC", id: "of-maintenance", title: "Maintenance Specialist", mission: "Ranks the repairs, picks the technician and sends the work orders to the mobile app (via ATLAS).", owner: "Antoine" },
 ];
 
 export const COMING_AGENTS: AgentDef[] = [
@@ -24,7 +25,6 @@ export const COMING_AGENTS: AgentDef[] = [
   { code: "LOGOS", id: null, title: "Logistics Manager", mission: "Manages stocks, flows and deliveries." },
   { code: "NEXUS", id: null, title: "Data Analyst", mission: "Analyses the data and identifies anomalies." },
   { code: "FORGE", id: null, title: "Production Planner", mission: "Plans the orders and optimises production." },
-  { code: "MEDIC", id: null, title: "Maintenance Specialist", mission: "Anticipates breakdowns and organises maintenance." },
 ];
 
 export const agentByCode = (code: string) => AGENTS.find((a) => a.code === code);

@@ -64,7 +64,7 @@ La web app (en anglais) :
   ensemble (décision en attente, activité des agents), onglets **Planning**
   (production décrite en conversation) et **Workflows** (tests automatiques des agents) ;
 - **Agents** : ATLAS (directeur d'usine), MERCURY (achats, web Exa), TITAN (opérations machines), SENTINEL
-  (risques), ORACLE (amélioration continue) ; à venir : VIGIL, PULSE, LOGOS, NEXUS, FORGE, MEDIC.
+  (risques), ORACLE (amélioration continue), MEDIC (maintenance : ordre des dépannages et consignes vers l'appli technicien, agent `of-maintenance` d'Antoine) ; à venir : VIGIL, PULSE, LOGOS, NEXUS, FORGE.
   Noms d'affichage : les identifiants OpenClaw (`of-chief`…) ne changent pas ;
 - **Alarms** : liste ISA-18.2, acquittement ;
 - **Compte** (menu en bas à gauche) : paramètres, documentation, API & MCP.
