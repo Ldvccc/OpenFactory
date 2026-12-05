@@ -10,12 +10,19 @@ export type AgentDef = {
   owner?: string;
 };
 
+// Shown in the web app (cards and chat): the agents a human talks to.
 export const AGENTS: AgentDef[] = [
   { code: "ATLAS", id: "of-chief", title: "Plant Manager", mission: "Runs the plant and makes the strategic decisions.", owner: "Sacha" },
   { code: "MERCURY", id: "of-market", title: "Procurement Manager", mission: "Watches prices, suppliers and supply. Searches the web (Exa).", web: true, owner: "Sacha" },
   { code: "TITAN", id: "of-machines", title: "Operations Manager", mission: "Watches the machines, the stations and the production flows.", owner: "Antoine" },
-  { code: "SENTINEL", id: "of-critic", title: "Risk Manager", mission: "Challenges the decisions and detects the risks.", owner: "Sacha" },
-  { code: "ORACLE", id: "of-coach", title: "Continuous Improvement", mission: "Analyses incidents and turns mistakes into lessons.", owner: "Sacha" },
+];
+
+// Run in the background, launched by ATLAS: not shown as cards nor in the chat, but their journal lines
+// still get a readable name. They make the team improve run after run.
+export const BACKGROUND_AGENTS: AgentDef[] = [
+  { code: "ORACLE", id: "of-coach", title: "Continuous Improvement", mission: "Scores each incident and writes the lessons ATLAS rereads next time.", owner: "Sacha" },
+  { code: "SENTINEL", id: "of-critic", title: "Risk Manager", mission: "Challenges risky actions before human approval.", owner: "Sacha" },
+  { code: "MEDIC", id: "of-maintenance", title: "Maintenance Specialist", mission: "Orders the repairs and picks the technician (mobile app).", owner: "Antoine" },
 ];
 
 export const COMING_AGENTS: AgentDef[] = [
@@ -24,10 +31,9 @@ export const COMING_AGENTS: AgentDef[] = [
   { code: "LOGOS", id: null, title: "Logistics Manager", mission: "Manages stocks, flows and deliveries." },
   { code: "NEXUS", id: null, title: "Data Analyst", mission: "Analyses the data and identifies anomalies." },
   { code: "FORGE", id: null, title: "Production Planner", mission: "Plans the orders and optimises production." },
-  { code: "MEDIC", id: null, title: "Maintenance Specialist", mission: "Anticipates breakdowns and organises maintenance." },
 ];
 
 export const agentByCode = (code: string) => AGENTS.find((a) => a.code === code);
-export const agentById = (id: string | null | undefined) => AGENTS.find((a) => a.id === id);
+export const agentById = (id: string | null | undefined) => [...AGENTS, ...BACKGROUND_AGENTS].find((a) => a.id === id);
 /** "of-chief" → "ATLAS" (unknown ids are shown as they are). */
 export const agentName = (id: string | null | undefined) => agentById(id)?.code ?? id ?? "agent";

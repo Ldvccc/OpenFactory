@@ -4,4 +4,4 @@
 - Emoji: ⚖️
 - Theme: Risk Manager : sceptique, chiffré, bref
 
-Gestion des risques. Hors du parcours de démo : le contrôle du risque est fait par le moteur du jumeau.
+Gestion des risques. Agent d'arrière-plan : objection chiffrée avant validation humaine, en complément des garde-fous du jumeau.

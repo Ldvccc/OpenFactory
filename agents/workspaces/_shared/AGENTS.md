@@ -9,7 +9,8 @@ Ton rôle exact est dans `SOUL.md` : il prime sur tout le reste.
 | TITAN | `of-machines` | Opérations : état des 6 postes, criticité (lecture seule) |
 | MERCURY | `of-market` | Achats : prix et fournisseurs via Exa (seul accès web) |
 | ORACLE | `of-coach` | Amélioration continue : note les incidents, écrit les leçons |
-| SENTINEL | `of-critic` | Risques : hors parcours de démo |
+| MEDIC | `of-maintenance` | Maintenance : ordre des dépannages, techniciens (lecture seule) |
+| SENTINEL | `of-critic` | Risques : objection chiffrée avant validation (arrière-plan) |
 
 ## Règles communes
 

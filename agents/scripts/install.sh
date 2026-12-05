@@ -31,7 +31,7 @@ render() {  # replace {{PLACEHOLDERS}} in a template file, print to stdout
       -e "s#{{WS_ROOT}}#${WS_ROOT}#g" -e "s#{{REPO}}#${REPO}#g" -e "s#{{MODEL}}#${MODEL}#g" "$1"
 }
 
-AGENTS="of-chief of-market of-critic of-coach of-machines"
+AGENTS="of-chief of-market of-critic of-coach of-machines of-maintenance"
 skills_for() {
   case "$1" in
     of-chief) echo "factory-ops" ;;   # twin via MCP + factory-twin; legacy twin-api (old starter, port 8000) dropped
@@ -39,6 +39,7 @@ skills_for() {
     of-critic) echo "" ;;            # twin via MCP + factory-twin
     of-coach) echo "run-review" ;;
     of-machines) echo "etat-machines" ;;
+    of-maintenance) echo "priorisation-maintenance" ;;
   esac
 }
 
@@ -111,7 +112,7 @@ for agent in $AGENTS; do
     cp -R "$RENDER/$agent/skills/$skill" "$WS_ROOT/$agent/skills/$skill"
   done
   # Ludo's twin skill (repo openclaw/), used by the agents that read the twin through MCP.
-  case "$agent" in of-chief|of-critic|of-machines)
+  case "$agent" in of-chief|of-critic|of-machines|of-maintenance)
     rm -rf "$WS_ROOT/$agent/skills/factory-twin"
     cp -R "$REPO/openclaw" "$WS_ROOT/$agent/skills/factory-twin" ;;
   esac

@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["fastapi>=0.110", "uvicorn>=0.29", "httpx>=0.27"]
+# dependencies = ["fastapi>=0.110,<0.120", "uvicorn>=0.29", "httpx>=0.27"]
 # ///
 """Agents ops service: badges, tasks, market prices, agent memory, run scores.
 
@@ -37,14 +37,18 @@ from rubric import score_incident
 HERE = Path(__file__).parent
 PORT = int(os.getenv("OPS_PORT", "8001"))
 DB_PATH = Path(os.getenv("OPS_DB", HERE / ".data" / "ops.sqlite3"))
-TWIN_URL = os.getenv("TWIN_URL", "http://127.0.0.1:8000").rstrip("/")
+TWIN_URL = os.getenv("TWIN_URL", "http://127.0.0.1:8080").rstrip(
+    "/"
+)  # twin v1 (docker compose)
 HOOK_URL = os.getenv("OPENCLAW_HOOK_URL", "")
 HOOK_TOKEN = os.getenv("OPENCLAW_HOOK_TOKEN", "")
 HOOK_AGENT = os.getenv("OPENCLAW_AGENT_ID", "of-chief")
-# Temporary shim: wake the chief when a human approves in the twin (the twin should do it natively).
-BRIDGE_APPROVALS = os.getenv("BRIDGE_APPROVALS", "1") == "1"
-# Mirror task events into the twin journal so they show on the twin screen.
-MIRROR_TO_TWIN = os.getenv("MIRROR_TO_TWIN", "1") == "1"
+# Legacy shim for the old starter twin (/state, /events, decision_approved). Twin v1 wakes ATLAS
+# itself on action_approved (TWIN_WAKE_*), so it is off by default.
+BRIDGE_APPROVALS = os.getenv("BRIDGE_APPROVALS", "0") == "1"
+# Legacy: copy task events into the old starter journal (POST /agents/log, absent from twin v1).
+# The web app reads ops events directly (GET /events), so it is off by default.
+MIRROR_TO_TWIN = os.getenv("MIRROR_TO_TWIN", "0") == "1"
 
 BADGES: list[dict] = json.loads((HERE / "badges.json").read_text())
 MEMORY_KINDS = Literal["incident_summary", "lesson", "market_note", "proposal"]
@@ -53,7 +57,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS tasks (
   id INTEGER PRIMARY KEY AUTOINCREMENT, incident_id TEXT, badge TEXT, priority INTEGER,
   instruction TEXT, decision_id TEXT, status TEXT, ack_by TEXT, done_by TEXT, note TEXT,
-  created_at TEXT, updated_at TEXT);
+  details TEXT, created_at TEXT, updated_at TEXT);
 CREATE TABLE IF NOT EXISTS market_prices (
   id INTEGER PRIMARY KEY AUTOINCREMENT, material TEXT, value REAL, unit TEXT, currency TEXT,
   trend TEXT, source_url TEXT, published TEXT, note TEXT, created_at TEXT);
@@ -83,6 +87,10 @@ def init_db() -> None:
     with closing(db()) as conn, conn:
         conn.execute("PRAGMA journal_mode=WAL")
         conn.executescript(SCHEMA)
+        # Idempotent migration: add tasks.details to databases created before it existed.
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(tasks)")}
+        if "details" not in cols:
+            conn.execute("ALTER TABLE tasks ADD COLUMN details TEXT")
 
 
 def rows(sql: str, params: tuple = ()) -> list[dict]:
@@ -103,7 +111,15 @@ def log_event(type_: str, **data: Any) -> None:
 
 
 def task_out(r: dict) -> dict:
-    return {**r, "id": f"task-{r['id']}"}
+    out = {**r, "id": f"task-{r['id']}"}
+    # details is stored as a JSON string: return it parsed (None if absent/invalid).
+    raw = out.get("details")
+    if raw:
+        try:
+            out["details"] = json.loads(raw)
+        except (TypeError, ValueError):
+            out["details"] = None
+    return out
 
 
 def get_task(task_id: str) -> dict:
@@ -117,6 +133,21 @@ def get_task(task_id: str) -> dict:
     return found[0]
 
 
+def merge_details(task: dict, extra: dict | None) -> str | None:
+    """Merge `extra` into the task's stored details JSON. Returns the JSON string (or unchanged)."""
+    if not extra:
+        return task.get("details")
+    current: dict = {}
+    raw = task.get("details")
+    if raw:
+        try:
+            current = json.loads(raw) or {}
+        except (TypeError, ValueError):
+            current = {}
+    current.update(extra)
+    return json.dumps(current, ensure_ascii=False)
+
+
 # ------------------------------------------------------------------ models
 class TaskIn(BaseModel):
     incident_id: str
@@ -124,11 +155,18 @@ class TaskIn(BaseModel):
     priority: int = Field(2, ge=1, le=3)
     instruction: str = Field(max_length=140)
     decision_id: str | None = None
+    # Rich context shown on the badge / technician webapp: criticite, cause_probable,
+    # score, echeance, variables, etc. (the chief fills it from of-maintenance's queue).
+    # The spoken line stays in `instruction`.
+    details: dict | None = None
 
 
 class TaskUpdate(BaseModel):
     by: str | None = None
     note: str | None = Field(None, max_length=300)
+    # Optional extra fields merged into the task's `details` (e.g. the technician's
+    # `reason` when they pick a task, or `cause_confirmee`/`cause_validee` on done).
+    details: dict | None = None
 
 
 class PriceIn(BaseModel):
@@ -253,13 +291,14 @@ async def create_task(body: TaskIn):
         raise HTTPException(400, f"badge inconnu : {body.badge}. Lis GET /badges.")
     num = write(
         "INSERT INTO tasks (incident_id, badge, priority, instruction, decision_id, status, "
-        "created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'sent', ?, ?)",
+        "details, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'sent', ?, ?, ?)",
         (
             body.incident_id,
             body.badge,
             body.priority,
             body.instruction,
             body.decision_id,
+            json.dumps(body.details, ensure_ascii=False) if body.details else None,
             now(),
             now(),
         ),
@@ -270,24 +309,45 @@ async def create_task(body: TaskIn):
 
 
 @app.get("/tasks")
-def list_tasks(status: str | None = None):
+def list_tasks(status: str | None = None, badge: str | None = None):
+    clauses, params = [], []
     if status:
-        return [
-            task_out(r)
-            for r in rows("SELECT * FROM tasks WHERE status = ? ORDER BY id", (status,))
-        ]
-    return [task_out(r) for r in rows("SELECT * FROM tasks ORDER BY id")]
+        clauses.append("status = ?")
+        params.append(status)
+    # lets the chief check for an existing open task before creating a duplicate
+    if badge:
+        clauses.append("badge = ?")
+        params.append(badge)
+    where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
+    return [
+        task_out(r)
+        for r in rows(f"SELECT * FROM tasks{where} ORDER BY id", tuple(params))
+    ]
 
 
 @app.post("/tasks/{task_id}/ack")
-def ack_task(task_id: str, body: TaskUpdate | None = None):
+async def ack_task(task_id: str, body: TaskUpdate | None = None):
     task = get_task(task_id)
-    if task["status"] == "sent":
+    extra = body.details if body else None
+    if task["status"] == "sent" or extra:
         write(
-            "UPDATE tasks SET status='ack', ack_by=?, updated_at=? WHERE id=?",
-            ((body.by if body else None) or task["badge"], now(), task["id"]),
+            "UPDATE tasks SET status=CASE WHEN status='sent' THEN 'ack' ELSE status END, "
+            "ack_by=?, details=?, updated_at=? WHERE id=?",
+            (
+                (body.by if body else None) or task["badge"],
+                merge_details(task, extra),
+                now(),
+                task["id"],
+            ),
         )
         log_event("task_ack", task=task_id)
+        # A reasoned ack = the technician picked this task: wake the chief to re-rank the queue.
+        if extra and extra.get("reason"):
+            await wake_chief(
+                f"CHOIX TECHNICIEN. Tâche {task_id} (incident {task['incident_id']}) prise en priorité. "
+                f"Raison : {extra['reason']}. Réévalue l'ordre des consignes.",
+                key=f"choix-{task_id}-{uuid.uuid4().hex[:8]}",
+            )
     return task_out(get_task(task_id))
 
 
@@ -295,21 +355,73 @@ def ack_task(task_id: str, body: TaskUpdate | None = None):
 async def done_task(task_id: str, body: TaskUpdate | None = None):
     task = get_task(task_id)
     if task["status"] == "done":
-        return task_out(
-            task
-        )  # idempotent: a double button press must not wake the agent twice
+        # idempotent: a double button press must not wake the agent twice
+        return task_out(task)
     by = (body.by if body else None) or task["badge"]
     note = (body.note if body else None) or ""
+    merged = merge_details(task, body.details if body else None)
     write(
-        "UPDATE tasks SET status='done', done_by=?, note=?, updated_at=? WHERE id=?",
-        (by, note, now(), task["id"]),
+        "UPDATE tasks SET status='done', done_by=?, note=?, details=?, updated_at=? WHERE id=?",
+        (by, note, merged, now(), task["id"]),
     )
-    log_event("task_done", task=task_id, by=by)
+    # The journal (/supervision) shows which machine and the technician's confirmed cause.
+    d = json.loads(merged) if merged else {}
+    log_event(
+        "task_done",
+        task=task_id,
+        by=by,
+        machine=d.get("machine") or d.get("poste"),
+        cause_confirmee=d.get("cause_confirmee"),
+    )
     await mirror("badge", f"{task['badge']} : tâche {task_id} terminée. {note}".strip())
     await wake_chief(
         f"TACHE TERMINEE. Tâche {task_id} (incident {task['incident_id']}) terminée par {by}. "
         f"Note : {note or 'aucune'}. Mets à jour la mémoire, lance la revue, puis traite la panne suivante.",
         key=f"done-{task_id}",
+    )
+    return task_out(get_task(task_id))
+
+
+@app.post("/tasks/{task_id}/progress")
+async def progress_task(task_id: str, body: TaskUpdate | None = None):
+    """Technician started the job (EN COURS). Only from a pending status."""
+    task = get_task(task_id)
+    if task["status"] in ("sent", "ack"):
+        by = (body.by if body else None) or task["badge"]
+        write(
+            "UPDATE tasks SET status='en_cours', ack_by=?, updated_at=? WHERE id=?",
+            (by, now(), task["id"]),
+        )
+        log_event("task_progress", task=task_id, by=by)
+        await mirror("badge", f"{task['badge']} : tâche {task_id} en cours.")
+    return task_out(get_task(task_id))
+
+
+@app.post("/tasks/{task_id}/refuse")
+async def refuse_task(task_id: str, body: TaskUpdate | None = None):
+    """Technician could not do it (PAS FAIT). Wakes the chief so it escalates."""
+    task = get_task(task_id)
+    if task["status"] == "refused":
+        # idempotent: a double press must not wake the agent twice
+        return task_out(task)
+    by = (body.by if body else None) or task["badge"]
+    note = (body.note if body else None) or ""
+    write(
+        "UPDATE tasks SET status='refused', done_by=?, note=?, details=?, updated_at=? WHERE id=?",
+        (
+            by,
+            note,
+            merge_details(task, body.details if body else None),
+            now(),
+            task["id"],
+        ),
+    )
+    log_event("task_refused", task=task_id, by=by)
+    await mirror("badge", f"{task['badge']} : tâche {task_id} PAS FAIT. {note}".strip())
+    await wake_chief(
+        f"TACHE PAS FAITE. Tâche {task_id} (incident {task['incident_id']}) non réalisée par {by}. "
+        f"Note : {note or 'aucune'}. Escalade : propose une autre option (technicien, pièce, cadence).",
+        key=f"refused-{task_id}",
     )
     return task_out(get_task(task_id))
 
@@ -373,9 +485,9 @@ async def evaluate(incident_id: str, save: bool = False):
     """Score how the agents handled one incident (agents/ops/rubric.py)."""
     try:
         async with httpx.AsyncClient(timeout=5) as client:
-            events = (
-                await client.get(f"{TWIN_URL}/events", params={"since": 0})
-            ).json()
+            r = await client.get(f"{TWIN_URL}/api/v1/events", params={"limit": 100000})
+            r.raise_for_status()
+            events = r.json()["events"]
     except Exception as e:
         raise HTTPException(502, f"jumeau injoignable : {e}") from e
     tasks = rows("SELECT incident_id FROM tasks")
