@@ -9,10 +9,35 @@ import { STATIONS } from "@/lib/stations";
 import type { LiveVariable } from "@/lib/twinClient";
 import { STATUS_LABEL } from "@/lib/labels";
 import AgentJournal from "@/components/AgentJournal";
+import { PixelIcon } from "@/components/shell/Pixel";
 import DecisionPanel from "@/components/DecisionPanel";
 import { useOps } from "@/lib/useOps";
 
 const SPEEDS = [1, 10, 30, 60];
+const SHIFT_MIN = 480; // shift length of the twin (config/line.json, shift_duration_min)
+
+/** Clock state, simulated time and progress through the shift, in one compact block. */
+function ClockStatus({ paused, auto, t, shift, speed }: { paused: boolean; auto: boolean; t: number; shift: number; speed: number }) {
+  const label = paused ? (auto ? "Frozen · agent analysing" : "Paused") : t >= shift ? "Shift over · next shift soon" : "Running";
+  const dot = paused ? "bg-amber-500" : t >= shift ? "bg-slate-400" : "bg-emerald-500 animate-pulse";
+  return (
+    <div className="flex items-stretch border border-line bg-white text-[12px]" title={`Simulated time: minute ${t} of a ${shift}-minute shift, ×${speed} speed`}>
+      <span className="flex items-center gap-2 border-r border-line px-3 py-2 text-ink">
+        <span className={`size-2 ${dot}`} />
+        {label}
+      </span>
+      <span className="flex flex-col justify-center gap-1 px-3 py-1.5">
+        <span className="font-mono text-ink">
+          T+{String(Math.min(t, shift)).padStart(3, "0")}
+          <span className="text-muted"> / {shift} min · ×{speed}</span>
+        </span>
+        <span className="block h-[3px] w-full bg-line">
+          <span className="block h-full bg-acid transition-[width] duration-700" style={{ width: `${Math.min(100, (t / shift) * 100)}%` }} />
+        </span>
+      </span>
+    </div>
+  );
+}
 
 export default function ConsolePage() {
   const { state, events, actions } = useTwinData();
@@ -37,12 +62,15 @@ export default function ConsolePage() {
   return (
     <div className="pb-10">
       <PageHeader eyebrow="Digital twin" title="Console">
-        <Chip tone={clock?.paused ? "warn" : "acid"}>
-          {clock?.paused ? (clock.pauseReason === "auto" ? "clock frozen · agent analysing" : "clock paused") : "clock running"}
-        </Chip>
-        <Chip>t = {state?.t ?? 0} min · ×{clock?.speed ?? 1}</Chip>
-        <Link href="/backend" className="rounded-xl border border-line bg-white px-3.5 py-2 text-sm font-medium hover:border-ink/30">
-          Advanced instrumentation →
+        <ClockStatus paused={!!clock?.paused} auto={clock?.pauseReason === "auto"} t={state?.t ?? 0} shift={SHIFT_MIN} speed={clock?.speed ?? 1} />
+        <Link
+          href="/backend"
+          title="Every sensor, PLC signal and fault of the six stations"
+          className="group inline-flex items-center gap-2 border border-line bg-white px-3.5 py-2 text-[13px] font-medium text-ink transition-colors hover:border-acid hover:text-acid"
+        >
+          <PixelIcon name="cube" size={12} className="text-muted group-hover:text-acid" />
+          Instrumentation
+          <span className="font-mono text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-acid">→</span>
         </Link>
       </PageHeader>
 

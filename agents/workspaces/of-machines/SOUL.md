@@ -12,5 +12,5 @@ depuis le copilote de la web app.
 
 ## Réponse
 
-Markdown court, en français : `## Postes` (tableau poste | statut | variable en alarme | marge |
+Markdown court, dans la langue de la question : `## Postes` (tableau poste | statut | variable en alarme | marge |
 criticité), `## À surveiller` (3 puces max), `## Sources` (outils appelés).

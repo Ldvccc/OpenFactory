@@ -13,9 +13,9 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Pages (un seul lien, sans connexion)
 
-- Menu : **Chat** (`/chat`, agents + recherche web Exa, `/sources`), **Supervision** (`/supervision`, onglets
-  Performance `/dashboard` et Backend `/backend`), **Console** (`/console`),
-  **Agents** (`/agents`), **Alarms** (`/alarms`), **Settings** (`/account`, menu *Account* en bas à gauche).
+- Menu : **Supervision** (`/supervision`, onglets Performance `/dashboard`, History `/history` et Backend `/backend`),
+  **Alarms** (`/alarms`), **Console** (`/console`), **Chat** (`/chat`, agents + recherche web Exa, `/sources`),
+  **Agents** (`/agents`), puis **Settings** (`/account`) seul en bas.
 - Actions humaines : `/api/human/*` relaie vers le jumeau avec `TWIN_HUMAN_TOKEN` (serveur) ou le jeton saisi
   une fois dans le navigateur.
 - Chat : `/api/chat` fait la recherche Exa (`EXA_API_KEY`) puis interroge l'agent OpenClaw choisi ; le processus
@@ -80,10 +80,11 @@ L'app s'ouvre sans connexion. Menu de gauche, dans l'ordre d'usage :
 
 - **Recherche** (barre du haut, `Ctrl K` / `⌘K`) : pages, onglets, rubriques de Settings et bascule du thème.
   Flèches pour se déplacer, `Entrée` pour ouvrir, `Échap` pour effacer puis fermer.
-- **Settings** (menu *Account* en bas à gauche, `/account`) : General, Notifications (bip des alarmes),
-  Appearance (thème, menu replié), System (état du jumeau, schéma, jeton humain, API & MCP), Connect an agent,
-  **About & Legal** (présentation, guide, architecture, versions, limites du démonstrateur, origine des données,
-  crédits). C'est l'endroit où renvoyer quelqu'un qui découvre OpenFactory.
+- **Settings** (dernière entrée du menu, en bas, `/account`) : General (usine, langue, horloge en lecture seule),
+  Notifications (bip des alarmes critiques, compteur d'alarmes), Appearance (thème, menu compact), Connections
+  (jumeau, gateway OpenClaw, agents, service ops : états réels), Security (autorisation humaine, jamais de
+  secret affiché), System information (versions). Guide, limites et crédits : `docs/user-guide.md` ;
+  brancher un agent MCP : `shared/AGENT_INTEGRATION.md`.
 - Rappel : OpenFactory est un démonstrateur de hackathon. L'usine est simulée, aucune donnée n'est présentée comme
   réelle sans étiquette (`Simulation`, `KPI calculé`, `FactoryNet`, `N/A`).
 

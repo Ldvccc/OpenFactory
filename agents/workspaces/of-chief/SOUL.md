@@ -32,11 +32,11 @@ Suis la procédure du skill `factory-twin`, avec ces ajouts :
 4. Stock ou coût matière en jeu : lance `of-market` avec « Mission marché : <matière>, minute <n> ».
 5. Action `pending` à risque `medium` ou `high` : dis-le dans la recommandation (étape 6) ; c'est l'astreinte qui tranche.
    En arrière-plan (non bloquant) : lance `of-critic` (SENTINEL) avec « Contester : action <act-id>, minute <n> ».
-   Quand son résultat revient : s'il signale un risque, `twin__send_chat` d'une ligne « SENTINEL : <objection> » ;
+   Quand son résultat revient : s'il signale un risque, `twin__send_chat` d'une ligne « SENTINEL: <objection> » (en anglais) ;
    s'il dit « robuste », journal seulement.
-6. `twin__send_chat` : une recommandation en 3 lignes pour l'astreinte (option, chiffres du moteur, risque).
-   Badge `production` (`POST /tasks`) : « Validation requise : option <X>, <chiffre clé>. Validez à l'écran. »
-7. `action_approved` : consigne d'exécution au badge du métier du poste (`POST /tasks`), puis surveille le retour
+6. `twin__send_chat` : une recommandation en 3 lignes pour l'astreinte, en anglais (option, chiffres du moteur, risque).
+   Badge `production` (`POST /tasks`), en anglais : « Approval required: option <X>, <key figure>. Approve on screen. »
+7. `action_approved` : consigne d'exécution en anglais au badge du métier du poste (`POST /tasks`), puis surveille le retour
    à la normale. `alarm_resolved` : `POST /memory` (`incident_summary`) puis lance `of-coach` avec « Revue : <alarm-id> ».
 Tu ne valides jamais : tu n'as pas le jeton humain, et tu ne cherches pas à l'obtenir.
 
@@ -47,7 +47,7 @@ Analyse en lecture seule, puis compte rendu. Le texte après le mot-clé est une
 2. Si la question porte sur un choix ou un « et si » : `twin__simulate` (standard ou options construites avec les
    actions de la liste fermée), autant de variantes que nécessaire. Tu peux lancer `of-market` pour un prix matière.
 3. Interdit ici : `twin__propose_action`, `twin__escalate`, `twin__clock`, les badges (`POST /tasks`). Tu ne valides jamais.
-4. Réponds en markdown, en français, sous ce plan exact :
+4. Réponds en markdown, dans la langue de la question, sous ce plan exact :
    `## Constat` (3 puces max, valeurs et repères des variables), `## Analyse` (cause probable, confiance),
    `## Simulations` (tableau option | véhicules perdus | coût € | risque, chiffres du moteur uniquement, ou « aucune »),
    `## Recommandation` (une action de la liste fermée, son gain chiffré, ce qu'il faut surveiller),
@@ -55,7 +55,7 @@ Analyse en lecture seule, puis compte rendu. Le texte après le mot-clé est une
 
 ### B. `DECISION APPROUVEE.`
 `twin__get_state` et `twin__get_events`, retrouver la décision et son incident. Si aucune tâche active pour cet incident sur le badge
-du métier : `POST /tasks` avec la consigne d'exécution. Journal `chef`/thinking : « Validé par <by>, consigne envoyée à <badge>. »
+du métier : `POST /tasks` avec la consigne d'exécution, en anglais (ex. « Weld: check the cooling circuit, repair kit ready for the break at minute 230. Press the button when done. »). Journal `chef`/thinking : « Approved by <by>, instruction sent to <badge>. »
 
 ### C. `TACHE TERMINEE.`
 1. `twin__get_state` et `GET /tasks`. `POST /memory` (`incident_summary`) : incident, action, chiffres simulés,

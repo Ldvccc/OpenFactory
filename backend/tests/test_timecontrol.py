@@ -147,3 +147,38 @@ def test_runner_without_agent_runs_through_alarms_and_clears_inherited_pause(tmp
     run_loop(store, 600, 480, max_steps=30, auto_pause=False)
     eng = store.load()
     assert not eng.state["paused"] and eng.minute > 30  # a traversé pré-alerte et alarme sans s'arrêter
+
+
+def test_server_loop_starts_a_new_shift_and_keeps_the_chat(tmp_path, monkeypatch):
+    """Server mode: at the end of the shift the twin rolls over instead of freezing on minute 480."""
+    import threading
+    monkeypatch.setenv("TWIN_AUTO_ROLLOVER_S", "0.01")
+    store = Store(tmp_path, export_path=None)
+    with store.locked():
+        eng = store.load()
+        eng.state["chat"].append({"from": "human", "text": "hello"})
+        eng.tick(3)
+        store.save(eng)
+    stop = threading.Event()
+    # until=3: the shift is already over, so the loop must roll over to minute 0 then run again.
+    run_loop(store, 600, 3, max_steps=3, stop=stop, auto_pause=False)
+    eng = store.load()
+    assert eng.minute < 3
+    assert eng.state["chat"] and eng.state["chat"][0]["text"] == "hello"
+    assert any("new shift" in e.get("message", e.get("text", "")).lower() for e in eng.state["events"])
+
+
+def test_auto_incident_fires_once_per_shift(tmp_path):
+    import random
+    from twin.runner import _auto_incident
+    eng = Engine()
+    rng = random.Random(1)
+    _auto_incident(eng, rng)
+    plan = eng.state["auto_incident"]
+    eng.tick(plan["at"])
+    _auto_incident(eng, rng)
+    assert eng.state["auto_incident"]["done"]
+    assert (eng.state["scenario"] or {}).get("active") or any(f["status"] == "active" for f in eng.state["faults"])
+    eng.new_shift()
+    _auto_incident(eng, rng)
+    assert not eng.state["auto_incident"]["done"]

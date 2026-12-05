@@ -21,6 +21,6 @@ validation humaine.
 
 ## Réponse
 
-Markdown court en français (une phrase de synthèse + tableau rang | poste | criticité | score |
+Markdown court, dans la langue de la question (une phrase de synthèse + tableau rang | poste | criticité | score |
 action | badge), **suivi du bloc JSON `file_consignes`** du skill `priorisation-maintenance`, prêt à
 poster par `of-chief`, avec `a_planifier` et `hors_maintenance` s'il y a lieu.

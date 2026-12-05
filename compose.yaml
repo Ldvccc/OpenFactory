@@ -14,6 +14,8 @@ services:
       TWIN_WAKE_AGENT: "${TWIN_WAKE_AGENT:-}"      # id de l'agent OpenClaw à réveiller (agentId)
       TWIN_AUTO_PAUSE: "${TWIN_AUTO_PAUSE:-auto}"  # auto : pause auto seulement si un agent est branché
       TWIN_PLANNING_ASSISTANT: "${TWIN_PLANNING_ASSISTANT:-auto}"  # planification : auto (agent si réveil configuré), agent, builtin
+      TWIN_AUTO_ROLLOVER_S: "${TWIN_AUTO_ROLLOVER_S:-30}"   # fin de poste : nouveau poste après 30 s réelles (0 = attendre un reset)
+      TWIN_AUTO_INCIDENTS: "${TWIN_AUTO_INCIDENTS:-1}"     # démo vivante : un incident tiré au hasard par poste (0 = aucun)
       TWIN_CORS_ORIGINS: "${TWIN_CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}"  # front Next.js (front-viz) en développement
     volumes:
       - twin-data:/data          # état persisté + empreinte du jeton humain

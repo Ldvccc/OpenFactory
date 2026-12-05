@@ -532,8 +532,8 @@ def incidents(path: Path, station: str | None = None, machine: str | None = None
         where.append("date <= ?")
         args.append(until)
     if q:
-        where.append("(cause LIKE ? OR outcome LIKE ? OR machine_label LIKE ?)")
-        args += [f"%{q}%"] * 3
+        where.append("(cause LIKE ? OR outcome LIKE ? OR machine_label LIKE ? OR station_name LIKE ? OR kind_label LIKE ?)")
+        args += [f"%{q}%"] * 5
     sql = "SELECT * FROM incidents" + (" WHERE " + " AND ".join(where) if where else "") + " ORDER BY start_ts DESC LIMIT ?"
     out = _rows(db.execute(sql, args + [max(1, min(500, int(limit)))]))
     db.close()

@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTwinData } from "@/lib/TwinProvider";
 import { COMPANY, isActive, NAV_SECTIONS } from "./nav";
 import { LogoMark, PixelIcon } from "./Pixel";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3002";
 const COLLAPSE_KEY = "of.sidebar.collapsed";
+const COUNTER_KEY = "of.alarms.counter"; // Settings > Notifications; "0" hides the counter
 
 export default function Sidebar() {
   const pathname = usePathname();
@@ -17,8 +17,7 @@ export default function Sidebar() {
   const unacked: number = raw?.alarm_counts?.unacknowledged ?? 0;
   const criticalActive: number = raw?.alarm_counts?.critical_active ?? 0;
   const [collapsed, setCollapsed] = useState(false);
-  const [menu, setMenu] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
+  const [showCounter, setShowCounter] = useState(true);
 
   useEffect(() => {
     let saved = false;
@@ -26,22 +25,21 @@ export default function Sidebar() {
       saved = localStorage.getItem(COLLAPSE_KEY) === "1";
     } catch {}
     if (saved) setTimeout(() => setCollapsed(true), 0);
-    // Settings page changed the preference: apply it at once.
+    // Settings page changed a preference: apply it at once.
     const sync = () => {
       try {
         setCollapsed(localStorage.getItem(COLLAPSE_KEY) === "1");
+        setShowCounter(localStorage.getItem(COUNTER_KEY) !== "0");
       } catch {}
     };
+    setTimeout(sync, 0);
     window.addEventListener("of-sidebar", sync);
-    return () => window.removeEventListener("of-sidebar", sync);
+    window.addEventListener("of-prefs", sync);
+    return () => {
+      window.removeEventListener("of-sidebar", sync);
+      window.removeEventListener("of-prefs", sync);
+    };
   }, []);
-
-  useEffect(() => {
-    if (!menu) return;
-    const close = (e: MouseEvent) => menuRef.current && !menuRef.current.contains(e.target as Node) && setMenu(false);
-    window.addEventListener("mousedown", close);
-    return () => window.removeEventListener("mousedown", close);
-  }, [menu]);
 
   const toggle = () => {
     const next = !collapsed;
@@ -55,7 +53,7 @@ export default function Sidebar() {
   return (
     <aside className={`hidden shrink-0 flex-col border-r border-line bg-paper transition-[width] md:flex ${collapsed ? "w-[60px]" : "w-[232px]"}`}>
       <div className={`flex h-14 items-center border-b border-line ${collapsed ? "justify-center" : "gap-2.5 px-5"}`}>
-        <Link href="/chat" className="flex items-center gap-2.5" title="OpenFactory">
+        <Link href="/supervision" className="flex items-center gap-2.5" title="OpenFactory">
           <LogoMark size={26} />
           {!collapsed && <span className="text-[15px] font-semibold tracking-tight">OpenFactory</span>}
         </Link>
@@ -81,7 +79,7 @@ export default function Sidebar() {
                   {active && <span className="absolute inset-y-1 left-0 w-0.5 bg-acid" />}
                   <PixelIcon name={n.icon} size={15} className={active ? "text-acid" : "text-muted group-hover:text-ink"} />
                   {!collapsed && <span className="flex-1">{n.label}</span>}
-                  {n.href === "/alarms" && unacked > 0 && (
+                  {n.href === "/alarms" && showCounter && unacked > 0 && (
                     <span
                       className={`px-1.5 font-mono text-[10px] font-semibold text-white ${collapsed ? "absolute right-0.5 top-0.5" : ""} ${criticalActive > 0 ? "animate-pulse bg-red-600" : "bg-amber-500"}`}
                       title={`${unacked} unacknowledged alarm${unacked > 1 ? "s" : ""}`}
@@ -107,48 +105,29 @@ export default function Sidebar() {
         {!collapsed && "Collapse menu"}
       </button>
 
-      {/* Account: click = Settings, About & Legal, Documentation, API */}
-      <div ref={menuRef} className="relative border-t border-line">
-        {menu && (
-          <div className="absolute bottom-full left-2 z-50 mb-1 w-56 border border-line bg-paper py-1 shadow-2xl">
-            <MenuLink href="/account" icon="settings" label="Settings" onPick={() => setMenu(false)} />
-            <MenuLink href="/account#about" icon="info" label="About & Legal" onPick={() => setMenu(false)} />
-            <MenuLink href={`${SITE_URL}/docs`} icon="book" label="Documentation" external onPick={() => setMenu(false)} />
-            <MenuLink href="/account#api" icon="plug" label="API & MCP" onPick={() => setMenu(false)} />
-          </div>
-        )}
-        <button
-          type="button"
-          onClick={() => setMenu((m) => !m)}
-          aria-expanded={menu}
-          className={`flex w-full items-center gap-3 py-3 text-left hover:bg-white/60 ${collapsed ? "justify-center px-0" : "px-4"}`}
-          title="Account"
+      {/* Settings: always the last entry, apart from the operational pages. */}
+      <div className={`border-t border-line py-2 ${collapsed ? "px-2" : "px-3"}`}>
+        <Link
+          href="/account"
+          aria-current={isActive(pathname, { href: "/account" }) ? "page" : undefined}
+          title={collapsed ? `Settings · twin ${live ? "live" : "offline"}` : undefined}
+          className={`group relative flex items-center gap-3 py-2.5 text-[14px] transition-colors ${collapsed ? "justify-center px-0" : "px-2.5"} ${
+            isActive(pathname, { href: "/account" }) ? "bg-white text-ink" : "text-ink-soft hover:bg-white/60 hover:text-ink"
+          }`}
         >
-          <span className="relative grid size-8 shrink-0 place-items-center bg-acid font-mono text-[11px] font-semibold text-on-acid">
-            <PixelIcon name="agents" size={13} />
-            <span className={`absolute -bottom-0.5 -right-0.5 size-2 border border-paper ${live ? "bg-emerald-500" : "bg-slate-400"}`} title={live ? "Twin live" : "Twin offline"} />
+          {isActive(pathname, { href: "/account" }) && <span className="absolute inset-y-1 left-0 w-0.5 bg-acid" />}
+          <span className="relative">
+            <PixelIcon name="settings" size={15} className={isActive(pathname, { href: "/account" }) ? "text-acid" : "text-muted group-hover:text-ink"} />
+            <span className={`absolute -bottom-1 -right-1 size-1.5 border border-paper ${live ? "bg-emerald-500" : "bg-slate-400"}`} />
           </span>
           {!collapsed && (
-            <span className="min-w-0 flex-1 leading-tight">
-              <span className="block truncate text-[13px] font-medium">Account</span>
-              <span className="block truncate font-mono text-[10px] text-muted">{live ? "twin live" : "twin offline"}</span>
-            </span>
+            <>
+              <span className="flex-1">Settings</span>
+              <span className="font-mono text-[10px] text-muted">{live ? "twin live" : "twin offline"}</span>
+            </>
           )}
-        </button>
+        </Link>
       </div>
     </aside>
-  );
-}
-
-function MenuLink({ href, icon, label, external, onPick }: { href: string; icon: "settings" | "info" | "book" | "plug"; label: string; external?: boolean; onPick: () => void }) {
-  const cls = "flex items-center gap-2.5 px-3 py-2 text-[13px] text-ink-soft hover:bg-white hover:text-ink";
-  return external ? (
-    <a href={href} target="_blank" rel="noreferrer" className={cls} onClick={onPick}>
-      <PixelIcon name={icon} size={12} /> {label} <span className="ml-auto font-mono text-[10px] text-muted">↗</span>
-    </a>
-  ) : (
-    <Link href={href} className={cls} onClick={onPick}>
-      <PixelIcon name={icon} size={12} /> {label}
-    </Link>
   );
 }

@@ -73,6 +73,23 @@ l'assistant de démonstration. `TWIN_PLANNING_ASSISTANT=agent|builtin|auto` forc
 Dès que `TWIN_WAKE_URL` est renseigné, la pause automatique s'active (`TWIN_AUTO_PAUSE=auto`) :
 l'horloge se fige pendant que l'agent analyse. Sans agent branché, elle ne se fige jamais.
 
+### Autres clients MCP (Claude Code, tout client HTTP)
+
+Même serveur, même clé agent (jamais le jeton humain) :
+
+```bash
+# Claude Code
+claude mcp add --transport http twin http://127.0.0.1:8080/mcp \
+  --header "Authorization: Bearer $TWIN_AGENT_KEY"
+```
+
+```json
+{ "mcpServers": { "twin": { "type": "http", "url": "http://127.0.0.1:8080/mcp",
+  "headers": { "Authorization": "Bearer ${TWIN_AGENT_KEY}" } } } }
+```
+
+Ces exemples étaient dans la page Settings de la web app (« Connect an agent ») ; ils vivent désormais ici.
+
 **Ne jamais donner `TWIN_HUMAN_TOKEN` à OpenClaw.** Si un client ne sait parler que stdio,
 `openclaw/twin_mcp.py` relaie stdio vers `/mcp` (mêmes variables `TWIN_URL` et
 `TWIN_AGENT_KEY`).
