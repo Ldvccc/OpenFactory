@@ -99,7 +99,6 @@ export default function ConnectAgent() {
             <ul className="mt-2 flex flex-col gap-2 text-[12.5px] text-ink-soft">
               <li className="flex gap-2"><PixelIcon name="check" size={12} className="mt-0.5 shrink-0 text-acid" />The twin wakes your agent on alarm (webhook <code className="font-mono text-[11px]">/hooks/wake</code>).</li>
               <li className="flex gap-2"><PixelIcon name="check" size={12} className="mt-0.5 shrink-0 text-acid" />Its proposals land here, awaiting human approval.</li>
-              <li className="flex gap-2"><PixelIcon name="check" size={12} className="mt-0.5 shrink-0 text-acid" />Test it with the scenarios of the Workflows page.</li>
             </ul>
           </div>
         </div>

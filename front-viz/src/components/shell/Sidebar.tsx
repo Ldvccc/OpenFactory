@@ -26,6 +26,14 @@ export default function Sidebar() {
       saved = localStorage.getItem(COLLAPSE_KEY) === "1";
     } catch {}
     if (saved) setTimeout(() => setCollapsed(true), 0);
+    // Settings page changed the preference: apply it at once.
+    const sync = () => {
+      try {
+        setCollapsed(localStorage.getItem(COLLAPSE_KEY) === "1");
+      } catch {}
+    };
+    window.addEventListener("of-sidebar", sync);
+    return () => window.removeEventListener("of-sidebar", sync);
   }, []);
 
   useEffect(() => {
@@ -99,11 +107,12 @@ export default function Sidebar() {
         {!collapsed && "Collapse menu"}
       </button>
 
-      {/* Account: click = Parameters, Documentation, API */}
+      {/* Account: click = Settings, About & Legal, Documentation, API */}
       <div ref={menuRef} className="relative border-t border-line">
         {menu && (
           <div className="absolute bottom-full left-2 z-50 mb-1 w-56 border border-line bg-paper py-1 shadow-2xl">
-            <MenuLink href="/account" icon="console" label="Parameters" onPick={() => setMenu(false)} />
+            <MenuLink href="/account" icon="settings" label="Settings" onPick={() => setMenu(false)} />
+            <MenuLink href="/account#about" icon="info" label="About & Legal" onPick={() => setMenu(false)} />
             <MenuLink href={`${SITE_URL}/docs`} icon="book" label="Documentation" external onPick={() => setMenu(false)} />
             <MenuLink href="/account#api" icon="plug" label="API & MCP" onPick={() => setMenu(false)} />
           </div>
@@ -131,7 +140,7 @@ export default function Sidebar() {
   );
 }
 
-function MenuLink({ href, icon, label, external, onPick }: { href: string; icon: "console" | "book" | "plug"; label: string; external?: boolean; onPick: () => void }) {
+function MenuLink({ href, icon, label, external, onPick }: { href: string; icon: "settings" | "info" | "book" | "plug"; label: string; external?: boolean; onPick: () => void }) {
   const cls = "flex items-center gap-2.5 px-3 py-2 text-[13px] text-ink-soft hover:bg-white hover:text-ink";
   return external ? (
     <a href={href} target="_blank" rel="noreferrer" className={cls} onClick={onPick}>

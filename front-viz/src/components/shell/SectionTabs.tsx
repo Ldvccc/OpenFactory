@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { isActive, SECTION_TABS } from "./nav";
 
-/** Tabs of the current section (Supervision, Console), shown under the top bar. */
+/** Tabs of the current section (Supervision), shown under the top bar. */
 export default function SectionTabs() {
   const pathname = usePathname();
   const group = SECTION_TABS.find((g) => g.match.some((m) => pathname === m || pathname.startsWith(`${m}/`)));
