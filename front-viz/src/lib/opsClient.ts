@@ -2,7 +2,7 @@
 // Lecture seule : l'écran n'accuse jamais réception et ne termine jamais une tâche à la place
 // d'un badge (POST /tasks/{id}/ack|done restent réservés au hardware).
 
-const OPS_URL = (process.env.NEXT_PUBLIC_OPS_URL ?? "http://127.0.0.1:8001").replace(/\/$/, "");
+export const OPS_URL = (process.env.NEXT_PUBLIC_OPS_URL ?? "http://127.0.0.1:8001").replace(/\/$/, "");
 
 export interface MarketPrice {
   id: number;
@@ -53,23 +53,28 @@ export interface OpsSnapshot {
   tasks: OpsTask[];
 }
 
+// The ops service is optional. When it does not answer, wait before trying again instead of polling it
+// every few seconds (each refused connection is logged as an error in the browser console).
+const RETRY_AFTER_MS = 30_000;
+let downUntil = 0;
+
 async function get<T>(path: string): Promise<T | null> {
+  if (Date.now() < downUntil) return null;
   try {
     const res = await fetch(`${OPS_URL}${path}`, { cache: "no-store", signal: AbortSignal.timeout(2000) });
     if (!res.ok) return null;
     return (await res.json()) as T;
   } catch {
+    downUntil = Date.now() + RETRY_AFTER_MS;
     return null;
   }
 }
 
 /** Prix marché, badges et tâches. `reachable: false` si le service ops ne répond pas. */
 export async function fetchOps(): Promise<OpsSnapshot> {
-  const [prices, badges, tasks] = await Promise.all([
-    get<MarketPrice[]>("/market/prices"),
-    get<Badge[]>("/badges"),
-    get<OpsTask[]>("/tasks"),
-  ]);
+  // One request first: if the service is down, the other two are not sent at all.
+  const prices = await get<MarketPrice[]>("/market/prices");
+  const [badges, tasks] = await Promise.all([get<Badge[]>("/badges"), get<OpsTask[]>("/tasks")]);
   return {
     reachable: prices != null || badges != null || tasks != null,
     prices: prices ?? [],
