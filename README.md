@@ -32,7 +32,7 @@ Détails : [`docs/architecture.md`](docs/architecture.md). Contrats : [`shared/`
 | [`shared/`](shared) | Contrats : API, schéma de l'état, guide d'intégration des agents, exemples réels | Ludo |
 | [`openclaw/`](openclaw) | Skill `factory-twin` : procédure de base d'un agent branché sur le jumeau | Ludo |
 | [`agents/`](agents) | Équipe d'agents OpenClaw (marché, machine, CEO, critique, coach), service ops, banc d'essai | Sacha, Antoine |
-| [`site/`](site) | Site vitrine : accueil en direct, docs, équipe d'agents, contact | Sacha |
+| [`site/`](site) | Site vitrine : accueil en direct, sign-in, docs, équipe | Sacha |
 | [`hardware/`](hardware) | Badges opérateurs, voyant andon | Ludo |
 | [`data/`](data) | Plan de la ligne et stocks d'origine (référence de conception) | Antoine |
 | [`docs/`](docs) | Vision, architecture, rôles et conventions, design | Équipe |
@@ -44,17 +44,24 @@ docker compose up -d --build                        # jumeau (API interne 8080, 
 agents/scripts/install.sh --apply                   # agents OpenClaw (une fois ; macOS, Linux, Windows Git Bash)
 openclaw gateway                                    # gateway OpenClaw : garde les agents chauds (réponses en ~1 min)
 python agents/ops/server.py                         # service ops :8001 (dépendances : fastapi, uvicorn, httpx ; uv run le fait seul)
-cd front-viz && npm ci && npm run dev               # web app : http://localhost:3000
-cd site && npm ci && npm run dev                    # site vitrine : http://localhost:3002
-# ou tout en Docker (jumeau + web app) : docker compose --profile front up -d --build
+cd site && npm ci && npm run dev                    # site vitrine (servi via :3000, écoute sur :3002)
+cd front-viz && npm ci && npm run dev               # web app : http://localhost:3000, l'unique adresse
+# ou tout en Docker (jumeau + site + web app) : docker compose --profile front up -d --build
 ```
+
+Une seule adresse, http://localhost:3000 : `/` est l'accueil du site vitrine, `/docs` et `/team` aussi
+(Next.js multi-zones, voir `front-viz/next.config.ts`). **Sign in** (`/signin`) demande un email, pose le cookie
+`of_session` et ouvre la web app sur `/chat`. Sans ce cookie, `front-viz/src/proxy.ts` renvoie les pages de l'app
+vers `/signin` et ses routes `/api/*` répondent 401. **Sign out** (menu ou page Profile) efface le cookie.
+C'est une porte légère de démonstrateur, pas un vrai compte : pas de mot de passe, l'email est seulement noté
+dans `site/.data/signups.jsonl` (ignoré par git).
 
 Secrets, jamais dans git : `ANTHROPIC_API_KEY`, `EXA_API_KEY` et `TWIN_AGENT_KEY` (clé agent du jumeau) dans
 `~/.openclaw/.env` ; `TWIN_HUMAN_TOKEN`, `EXA_API_KEY` et `OPENCLAW_COPILOT=1` dans `front-viz/.env.local`.
 La page **API & Connections** de la web app vérifie chaque liaison en vrai (jumeau, MCP, OpenClaw, Claude, Exa,
 service ops) et lance un test réel par agent.
 
-Pas de connexion : l'app s'ouvre directement. Les actions humaines (validation, acquittement, pannes,
+Les actions humaines (validation, acquittement, pannes,
 horloge) passent par le relais `/api/human` du serveur Next : jeton humain lu dans `TWIN_HUMAN_TOKEN`
 (`front-viz/.env.local`, côté serveur) ou demandé une fois dans le navigateur. Voir `front-viz/.env.local.example`
 (`EXA_API_KEY` pour la recherche web du Chat, `OPENCLAW_COPILOT=1` pour parler aux agents).
@@ -75,15 +82,15 @@ Settings, Profile.
   à risque) tournent **en arrière-plan** : ATLAS les appelle lui-même (`sessions_send`, voir
   `agents/workspaces/of-chief/SOUL.md`) ; leur état et leur test sont sur **API & Connections**. Identifiants
   OpenClaw inchangés ;
-- **Docs** (liens vers GitHub), **API & Connections** (vérifications réelles), **Settings** (préférences,
+- **Docs** (la documentation du site), **API & Connections** (vérifications réelles), **Settings** (préférences,
   notifications, accès et sécurité, versions), **Profile** (le nom signe vos actions dans le journal d'audit ;
-  pas de mot de passe : la connexion a été retirée).
+  bouton Sign out).
 
 Quand le jumeau ne répond plus, l'app garde les dernières valeurs reçues en les signalant comme telles ; elle
 n'invente jamais de données.
 
-Le site vitrine (port 3002) est en anglais par défaut (FR / 中文 via l'icône planète), avec des compteurs lus en direct
-sur le jumeau, une page **`/docs`** et une page **Open the app** qui présente l'équipe d'agents et ouvre la web app.
+Le site vitrine est en anglais par défaut (FR / 中文 via l'icône planète), avec des compteurs lus en direct
+sur le jumeau, une page **`/docs`**, une page **`/team`** et la page **Sign in** qui ouvre la web app.
 
 Le serveur Next.js relaie l'API (`/api/v1`) vers le jumeau : le navigateur ne parle qu'au port 3000.
 Jetons (une fois) : voir `backend/README.md` (`init-token`, `init-agent-key`). Agents : `agents/README.md`.

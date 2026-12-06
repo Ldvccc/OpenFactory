@@ -1,6 +1,7 @@
 # site/ : site vitrine OpenFactory
 
-Le site public du projet, sur le port **3002** (la web app `front-viz` reste sur 3000). Fidèle aux
+Le site public du projet. Il écoute sur le port **3002**, mais on le visite sur **http://localhost:3000** : la web app
+(`front-viz`) sert ses pages à la même adresse (Next.js multi-zones, `assetPrefix: "/site-static"`). Fidèle aux
 maquettes Figma de l'équipe (`docs/design/`) : bleu saturé, titres à empattement, angles droits, accueil
 sans scroll. Anglais par défaut, français et chinois via le sélecteur de langue.
 
@@ -8,19 +9,18 @@ sans scroll. Anglais par défaut, français et chinois via le sélecteur de lang
 | --- | --- |
 | `/` | « The factory your AI agents can read. », l'usine isométrique et 4 compteurs **en direct** lus dans le jumeau |
 | `/docs` | Démarrage, architecture, les agents (ATLAS, TITAN, MERCURY ; MEDIC, SENTINEL, ORACLE en arrière-plan), MCP, KPI, sécurité |
-| `/signin` | « Open the app » : présente l'équipe d'agents et ouvre la web app (pas de compte : l'appli n'en a plus) |
-| `/contact` | Formulaire de demande de démo |
+| `/team` | L'équipe et les photos du hackathon |
+| `/signin` | « Sign in » : un email, sans mot de passe. `POST /api/signin` pose le cookie `of_session` et ouvre `/chat` |
 
 ## Lancer en local
 
 ```bash
 cd site
 npm install
-npm run dev        # http://localhost:3002
+npm run dev        # :3002, à ouvrir via la web app sur http://localhost:3000
 ```
 
-Variables (facultatives, voir `.env.example`) : `APP_URL` (web app, défaut `http://localhost:3000`) et
-`TWIN_API_URL` (jumeau, défaut `http://127.0.0.1:8080`). Build de vérification : `npm run build`.
+Variable (facultative, voir `.env.example`) : `TWIN_API_URL` (jumeau, défaut `http://127.0.0.1:8080`). Build de vérification : `npm run build`.
 
 ## Choix techniques
 
@@ -29,8 +29,8 @@ Variables (facultatives, voir `.env.example`) : `APP_URL` (web app, défaut `htt
   (lecture publique, aucune clé), au plus une lecture toutes les 2 s quel que soit le nombre de visiteurs.
   Jumeau éteint ou en erreur : `{ live: false }`, la page affiche des tirets, jamais « live ».
 - **Polices embarquées** (`geist`, `@fontsource-variable/newsreader`) : aucun appel à Google Fonts.
-- **Formulaire de contact** : Server Action `src/app/contact/actions.ts`, validation côté serveur, champ
-  piège anti-robot, stockage local dans `site/.data/leads.jsonl` (ignoré par git).
+- **Sign in** : `src/app/api/signin/route.ts` valide l'email côté serveur, le note dans `site/.data/signups.jsonl`
+  (ignoré par git, volume `site-data` en Docker) et redirige vers `/chat`. Porte légère de démonstrateur, pas un compte.
 
 ## Règles de contenu
 
