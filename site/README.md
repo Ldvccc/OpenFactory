@@ -20,6 +20,9 @@ npm install
 npm run dev        # :3002, à ouvrir via la web app sur http://localhost:3000
 ```
 
+Ouvert directement sur :3002, le site renvoie vers la même page sur :3000 (`src/proxy.ts`) : seule la web app
+connaît `/chat`. `APP_PORT` change ce port si besoin.
+
 Variable (facultative, voir `.env.example`) : `TWIN_API_URL` (jumeau, défaut `http://127.0.0.1:8080`). Build de vérification : `npm run build`.
 
 ## Choix techniques
