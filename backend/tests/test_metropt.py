@@ -1,8 +1,6 @@
 """Rejeu de mesures réelles (compresseur d'air MetroPT-3, CC BY 4.0) sur l'air comprimé de la peinture."""
 import pytest
-
-from twin import Engine
-from twin import replay
+from twin import Engine, replay
 from twin.config import load_config
 
 CFG = load_config()

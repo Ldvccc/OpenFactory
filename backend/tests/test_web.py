@@ -8,7 +8,6 @@ import urllib.request
 from pathlib import Path
 
 import pytest
-
 from twin import auth
 from twin.store import Store
 from twin.web import serve

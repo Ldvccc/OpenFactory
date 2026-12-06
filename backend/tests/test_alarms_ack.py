@@ -1,10 +1,7 @@
 """Acquittement des alarmes (ISA-18.2) : réservé à l'humain, ne résout rien, une alarme non vue reste affichée."""
 import pytest
-
-from twin import Engine, TwinError
-from twin import alarms
+from twin import Engine, TwinError, alarms
 from twin.export import alarm_counts, build
-
 
 TOKEN = "jeton-astreinte-demo"
 

@@ -2,9 +2,7 @@
 import copy
 
 import pytest
-
-from twin import Engine
-from twin import archive, replay
+from twin import Engine, archive, replay
 from twin.config import load_config
 
 CFG = load_config()

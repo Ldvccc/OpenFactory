@@ -146,8 +146,7 @@ def _record_run(self, engine: Engine) -> None:
     new_events = [e for e in s["events"] if e["seq"] > exp["seq"]]
     if new_events:
         with open(folder / "journal.jsonl", "a", encoding="utf-8", newline="\n") as f:
-            for e in new_events:
-                f.write(json.dumps(e, ensure_ascii=False) + "\n")
+            f.writelines(json.dumps(e, ensure_ascii=False) + "\n" for e in new_events)
         exp["seq"] = new_events[-1]["seq"]
     if s["minute"] > exp["minute"]:
         ids = list(engine.cfg["variable_defs"])
@@ -169,7 +168,7 @@ def _record_run(self, engine: Engine) -> None:
         exp["minute"] = s["minute"]
 
 
-def run_folder(store: "Store", run_id: str | None = None):
+def run_folder(store: Store, run_id: str | None = None):
     runs = store.home / "runs"
     if run_id:
         return runs / run_id

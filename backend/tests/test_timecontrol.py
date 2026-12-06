@@ -6,7 +6,6 @@ import urllib.error
 import urllib.request
 
 import pytest
-
 from twin import Engine, TwinError, auth
 from twin.runner import run_loop
 from twin.store import Store

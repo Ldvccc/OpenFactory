@@ -1,7 +1,6 @@
 import copy
 
 import pytest
-
 from conftest import run_shift
 from twin import Engine
 from twin.config import load_config

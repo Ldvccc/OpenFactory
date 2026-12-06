@@ -2,9 +2,7 @@
 import copy
 
 import pytest
-
-from twin import Engine, TwinError
-from twin import archive
+from twin import Engine, TwinError, archive
 
 
 @pytest.fixture(scope="module")

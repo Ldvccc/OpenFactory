@@ -85,7 +85,7 @@ class Waker:
             wake_webhook(self.url, self.token, message)
 
 
-def auto_pause_enabled(waker: "Waker | None") -> bool:
+def auto_pause_enabled(waker: Waker | None) -> bool:
     """Pause automatique : utile seulement si un agent est réveillé pour analyser.
 
     TWIN_AUTO_PAUSE = auto (défaut : active si un réveil d'agent est configuré) | on | off.

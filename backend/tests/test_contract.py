@@ -5,7 +5,6 @@ import threading
 from pathlib import Path
 
 import pytest
-
 from conftest import run_shift
 from twin import Engine, auth
 from twin import export as export_mod

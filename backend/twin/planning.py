@@ -123,7 +123,8 @@ def physical_value(spec_station: dict, pct: float) -> float:
 
 def evaluate(engine, order: dict, params: dict | None = None, label: str | None = None) -> dict:
     """Joue l'ordre avec un réglage sur une usine neuve. Ne modifie jamais l'état réel."""
-    from .engine import Engine  # import local : engine importe déjà ce module indirectement
+    # import local : engine importe déjà ce module indirectement
+    from .engine import Engine
 
     cfg = engine.cfg
     spec = _spec(cfg)
@@ -356,4 +357,4 @@ def record(engine, kind: str, order: dict, results: list[dict], by: str, best_id
     return study
 
 
-__all__ = ["catalog", "evaluate", "optimize", "record", "normalize_order", "normalize_params", "mix_factors"]
+__all__ = ["catalog", "evaluate", "mix_factors", "normalize_order", "normalize_params", "optimize", "record"]

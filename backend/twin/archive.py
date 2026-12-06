@@ -468,7 +468,7 @@ def build(path: Path, cfg: dict, seed: int = 42, workers: int | None = None, pro
             db.execute("INSERT INTO maintenance VALUES (?,?,?,?,?,?)",
                        (d.isoformat(), sid, "preventive", pm["duration_min"], pm["cost_eur"], "Planned preventive maintenance"))
             week += 1
-    meta = {"version": VERSION, "seed": seed, "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+    meta = {"version": VERSION, "seed": seed, "generated_at": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
             "start": plans[0]["date"] if plans else None, "end": plans[-1]["date"] if plans else None,
             "shifts": len(plans), "build_s": round(time.time() - started, 1), "workers": workers,
             "note": "Simulated history (digital twin), demo assumptions in config/archive.json. Not measured data."}
@@ -609,4 +609,4 @@ def maintenance(path: Path, station: str | None = None) -> list[dict]:
     return out
 
 
-__all__ = ["plan_year", "run_shift", "build", "summary", "machines", "incidents", "incident", "similar", "maintenance"]
+__all__ = ["build", "incident", "incidents", "machines", "maintenance", "plan_year", "run_shift", "similar", "summary"]

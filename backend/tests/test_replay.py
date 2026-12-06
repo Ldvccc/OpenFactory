@@ -1,8 +1,6 @@
 """Rejeu de mesures réelles (banc hydraulique ZeMA, CC BY 4.0) sur l'élévateur du mariage."""
 import pytest
-
-from twin import Engine, TwinError
-from twin import replay
+from twin import Engine, TwinError, replay
 from twin.config import load_config
 
 CFG = load_config()

@@ -2,9 +2,7 @@
 import json
 
 import pytest
-
-from twin import Engine, TwinError
-from twin import planning
+from twin import Engine, TwinError, planning
 from twin.assistant import parse_request
 from twin.store import Store
 from twin.web import TwinAPI

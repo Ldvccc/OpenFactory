@@ -339,12 +339,11 @@ class TwinAPI:
                 study_id = None
                 if payload.get("study"):
                     st = payload["study"]
-                    _, rec = self.mutate(lambda e: planning_mod.record(e, st["kind"], payload["order"], st["results"],
-                                                                       "assistant", st["best_id"]))
+                    _, rec = self.mutate(lambda e, st=st, p=payload: planning_mod.record(
+                        e, st["kind"], p["order"], st["results"], "assistant", st["best_id"]))
                     study_id = rec["id"]
-                self.threads_mutate(lambda d: assistant.finish_reply(
-                    d, cfg, tid, "builtin", payload["text"], payload.get("proposal"), payload.get("alternatives"),
-                    payload.get("order"), study_id))
+                self.threads_mutate(lambda d, p=payload, sid=study_id: assistant.finish_reply(
+                    d, cfg, tid, "builtin", p["text"], p.get("proposal"), p.get("alternatives"), p.get("order"), sid))
         except Exception as e:  # une erreur de l'assistant ne doit jamais laisser le fil bloqué
             msg = f"The demo assistant hit an error: {e}"
             try:
@@ -857,7 +856,7 @@ def make_handler(api: TwinAPI, routes: list | None = None):
                     return self._error(500, f"{type(e).__name__} : {e}")
             self._error(405 if allowed else 404, "Method not allowed." if allowed else "Unknown route.")
 
-        def _headers_raw(self, raw: "RawResponse"):
+        def _headers_raw(self, raw: RawResponse):
             self.send_response(200)
             self.send_header("Content-Type", raw.content_type)
             self.send_header("Content-Length", str(len(raw.data)))
@@ -939,7 +938,7 @@ def make_handler(api: TwinAPI, routes: list | None = None):
     return Handler
 
 
-def _maybe_build_archive(api: "TwinAPI") -> None:
+def _maybe_build_archive(api: TwinAPI) -> None:
     """Pas encore d'historique : on le génère en arrière-plan (quelques minutes), le service reste disponible."""
     if os.environ.get("TWIN_ARCHIVE_AUTO", "0") != "1" or api.archive_path.exists():
         return

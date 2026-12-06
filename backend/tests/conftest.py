@@ -7,7 +7,7 @@ BACKEND = Path(__file__).resolve().parents[1]
 if str(BACKEND) not in sys.path:
     sys.path.insert(0, str(BACKEND))
 
-from twin import Engine  # noqa: E402
+from twin import Engine
 
 
 @pytest.fixture
