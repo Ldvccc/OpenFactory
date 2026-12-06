@@ -596,8 +596,8 @@ export function readProfile(): Profile {
   }
 }
 
-// Where "Sign out" lands: the marketing site's sign-in page (site/, port 3002 in dev).
-export const SIGNIN_URL = process.env.NEXT_PUBLIC_SIGNIN_URL ?? "http://localhost:3002/signin";
+// Where "Sign out" lands: the marketing site's sign-in page, served on this same address (see next.config.ts).
+export const SIGNIN_URL = process.env.NEXT_PUBLIC_SIGNIN_URL ?? "/signin";
 
 /** Sign out: there is no server session, so forget everything personal kept in this browser
  *  (profile, human token, chat history) and leave for the sign-in page. Theme and layout stay. */
@@ -606,6 +606,7 @@ export function signOut(): void {
     window.localStorage.removeItem(PROFILE_KEY);
     window.localStorage.removeItem("of.chat.conversations");
     window.sessionStorage.removeItem(TOKEN_KEY);
+    document.cookie = "of_session=; Max-Age=0; path=/"; // set by /api/signin, checked by src/proxy.ts
   } catch {}
   window.dispatchEvent(new Event("of-profile"));
   window.location.assign(SIGNIN_URL);

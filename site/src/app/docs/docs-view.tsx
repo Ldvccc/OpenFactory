@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight } from "@/components/icons";
 import { GITHUB_URL } from "@/components/site-header";
 import { useT } from "@/lib/i18n";
@@ -8,9 +8,22 @@ import { useT } from "@/lib/i18n";
 type L = { fr: string; en: string; zh: string };
 
 function Code({ children, title }: { children: string; title?: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(children);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1400);
+    } catch {}
+  };
   return (
-    <div className="corners my-4 border border-line bg-paper">
-      {title && <p className="border-b border-line px-4 py-2 font-mono text-[0.64rem] text-muted">{title}</p>}
+    <div className="group/code my-4 border border-line bg-paper">
+      <div className="flex items-center justify-between border-b border-line px-4 py-2">
+        <span className="font-mono text-[0.64rem] text-muted">{title ?? "shell"}</span>
+        <button type="button" onClick={copy} className="font-mono text-[0.64rem] uppercase tracking-[0.12em] text-muted transition-colors hover:text-acid">
+          {copied ? "Copied ✓" : "Copy"}
+        </button>
+      </div>
       <pre className="overflow-x-auto p-4 font-mono text-[0.78rem] leading-relaxed text-ink-soft">{children}</pre>
     </div>
   );
@@ -20,7 +33,12 @@ function Section({ id, n, title, children }: { id: string; n: string; title: str
   return (
     <section id={id} className="scroll-mt-24 border-b border-line py-12 first:pt-0">
       <p className="eyebrow">{n}</p>
-      <h2 className="mt-2 text-[1.7rem] font-light tracking-tight">{title}</h2>
+      <h2 className="group mt-2 text-[1.7rem] font-light tracking-tight">
+        <a href={`#${id}`} className="hover:text-ink">
+          {title}
+          <span className="ml-2 text-acid opacity-0 transition-opacity group-hover:opacity-100">#</span>
+        </a>
+      </h2>
       <div className="mt-4 space-y-3 text-[0.95rem] leading-relaxed text-ink-soft">{children}</div>
     </section>
   );
@@ -65,26 +83,102 @@ export function DocsView() {
     { id: "security", label: s({ fr: "Sécurité", en: "Security", zh: "安全" }) },
   ];
 
+  const groups = [
+    { label: s({ fr: "Démarrer", en: "Get started", zh: "入门" }), ids: ["start", "architecture"] },
+    { label: s({ fr: "Construire", en: "Build", zh: "构建" }), ids: ["agents", "mcp", "workflows"] },
+    { label: s({ fr: "Référence", en: "Reference", zh: "参考" }), ids: ["kpis", "security"] },
+  ];
+  const label = (id: string) => toc.find((x) => x.id === id)?.label ?? id;
+
+  // Scrollspy: highlight the section being read.
+  const [active, setActive] = useState("start");
+  useEffect(() => {
+    const io = new IntersectionObserver(
+      (entries) => {
+        const top = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (top) setActive(top.target.id);
+      },
+      { rootMargin: "-20% 0px -70% 0px" },
+    );
+    document.querySelectorAll("article section[id]").forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+
+  // Search: filters the menu, Cmd/Ctrl+K focuses it, Enter jumps to the first match.
+  const [query, setQuery] = useState("");
+  const search = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        search.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+  const match = (id: string) => label(id).toLowerCase().includes(query.trim().toLowerCase());
+  const firstMatch = toc.find((x) => match(x.id));
+
+  const repo = (path: string) => `${GITHUB_URL}/blob/main/${path}`;
+  const sources = [
+    { path: "README.md", label: s({ fr: "Vue d'ensemble du projet", en: "Project overview", zh: "项目概览" }) },
+    { path: "shared/API.md", label: s({ fr: "API du jumeau", en: "Twin API", zh: "孪生 API" }) },
+    { path: "shared/AGENT_INTEGRATION.md", label: s({ fr: "Brancher un agent", en: "Agent integration", zh: "智能体接入" }) },
+    { path: "docs/architecture.md", label: s({ fr: "Architecture détaillée", en: "Detailed architecture", zh: "详细架构" }) },
+  ];
+
   return (
-    <div className="mx-auto grid max-w-[1240px] grid-cols-1 gap-12 px-6 py-14 lg:grid-cols-[220px_minmax(0,1fr)]">
+    <div className="mx-auto grid max-w-[1320px] grid-cols-1 gap-10 px-6 py-12 lg:grid-cols-[230px_minmax(0,1fr)] xl:grid-cols-[230px_minmax(0,1fr)_220px]">
+      {/* left: search + grouped menu */}
       <aside className="lg:sticky lg:top-24 lg:self-start">
-        <p className="eyebrow">Documentation</p>
-        <ul className="mt-4 space-y-1 border-l border-line">
-          {toc.map((x) => (
-            <li key={x.id}>
-              <a href={`#${x.id}`} className="-ml-px block border-l border-transparent py-1.5 pl-4 text-[0.88rem] text-ink-soft hover:border-acid hover:text-ink">
-                {x.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-        <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="mt-6 flex items-center gap-1 font-mono text-[0.7rem] text-muted hover:text-ink">
-          GitHub <ArrowUpRight className="size-3" />
-        </a>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (firstMatch) document.getElementById(firstMatch.id)?.scrollIntoView({ behavior: "smooth" });
+          }}
+          className="flex items-center gap-2 border border-line bg-paper px-3 py-2 focus-within:border-acid"
+        >
+          <input
+            ref={search}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={s({ fr: "Rechercher…", en: "Search…", zh: "搜索…" })}
+            className="w-full bg-transparent text-[0.85rem] outline-none placeholder:text-muted"
+          />
+          <kbd className="border border-line px-1.5 font-mono text-[0.6rem] text-muted">⌘K</kbd>
+        </form>
+        <nav className="mt-6 space-y-6">
+          {groups.map((g) => {
+            const ids = g.ids.filter(match);
+            if (!ids.length) return null;
+            return (
+              <div key={g.label}>
+                <p className="eyebrow">{g.label}</p>
+                <ul className="mt-2 border-l border-line">
+                  {ids.map((id) => (
+                    <li key={id}>
+                      <a
+                        href={`#${id}`}
+                        className={`-ml-px block border-l py-1.5 pl-4 text-[0.88rem] transition-colors ${active === id ? "border-acid text-ink" : "border-transparent text-ink-soft hover:border-line hover:text-ink"}`}
+                      >
+                        {label(id)}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+          {!firstMatch && <p className="text-[0.85rem] text-muted">{s({ fr: "Aucun résultat.", en: "No results.", zh: "无结果。" })}</p>}
+        </nav>
       </aside>
 
       <article className="min-w-0 max-w-[780px]">
-        <h1 className="display text-[clamp(2.4rem,5vw,4rem)]">{s({ fr: "Documentation", en: "Documentation", zh: "文档" })}</h1>
+        <p className="font-mono text-[0.7rem] text-muted">
+          Docs <span className="mx-1">/</span> <span className="text-ink">{label(active)}</span>
+        </p>
+        <h1 className="display mt-4 text-[clamp(2.4rem,5vw,4rem)]">{s({ fr: "Documentation", en: "Documentation", zh: "文档" })}</h1>
         <p className="mt-4 mb-12 max-w-[60ch] text-[1.05rem] text-ink-soft">
           {s({
             fr: "Tout pour faire tourner OpenFactory en local, brancher vos agents et lire les indicateurs.",
@@ -110,8 +204,10 @@ python agents/ops/server.py                                                # :80
 # 4. web app (Next.js): chat, console, supervision, agents
 cd front-viz && cp .env.local.example .env.local && npm i && npm run dev   # :3000
 
-# 5. this site (optional)
-cd site && npm i && npm run dev                                            # :3002`}</Code>
+# 5. this site: landing, sign-in, docs (the web app serves it on :3000)
+cd site && npm i && npm run dev                                            # :3002
+
+# then open http://localhost:3000 (sign in with any email)`}</Code>
         </Section>
 
         <Section id="architecture" n="02" title={toc[1].label}>
@@ -215,6 +311,24 @@ OpenClaw gateway ── ATLAS ─┬─ TITAN    (stations, live)       crew: yo
           </ul>
         </Section>
       </article>
+
+      {/* right: source files in the repo */}
+      <aside className="hidden xl:sticky xl:top-24 xl:block xl:self-start">
+        <p className="eyebrow">{s({ fr: "Dans le dépôt", en: "In the repo", zh: "仓库中" })}</p>
+        <ul className="mt-3 space-y-3">
+          {sources.map((f) => (
+            <li key={f.path}>
+              <a href={repo(f.path)} target="_blank" rel="noreferrer" className="group block">
+                <span className="block font-mono text-[0.72rem] text-ink group-hover:text-acid">{f.path}</span>
+                <span className="block text-[0.8rem] text-muted">{f.label}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <a href={repo("site/src/app/docs/docs-view.tsx")} target="_blank" rel="noreferrer" className="mt-8 flex items-center gap-1 border-t border-line pt-4 font-mono text-[0.7rem] text-muted hover:text-ink">
+          {s({ fr: "Modifier cette page", en: "Edit this page", zh: "编辑此页" })} <ArrowUpRight className="size-3" />
+        </a>
+      </aside>
     </div>
   );
 }

@@ -138,12 +138,23 @@ body {
 }
 
 /* Isometric factory: cars move along the line (transform set per car in CSS vars). */
+/* Each car drops onto the belt and fades in, rides at constant speed, then fades out at the end. */
 @keyframes iso-move {
-  from {
-    transform: translate(0, 0);
+  0% {
+    transform: translate(0, -14px);
+    opacity: 0;
   }
-  to {
+  8% {
+    transform: translate(calc(var(--dx) * 0.08), calc(var(--dy) * 0.08));
+    opacity: 1;
+  }
+  88% {
+    transform: translate(calc(var(--dx) * 0.88), calc(var(--dy) * 0.88));
+    opacity: 1;
+  }
+  100% {
     transform: translate(var(--dx), var(--dy));
+    opacity: 0;
   }
 }
 .iso-car {
@@ -176,4 +187,44 @@ body {
   .pulse-ring {
     animation: none;
   }
+}
+
+/* ---- Motion (CSS only, inspired by Magic UI / Aceternity patterns) ---- */
+/* Fade + blur in from below. Stagger with style={{ "--d": "120ms" }}. */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+.rise {
+  animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+/* Pixels switching on one by one (logo, avatars). */
+@keyframes px-in {
+  from { opacity: 0; }
+}
+.px-in rect {
+  animation: px-in 0.25s steps(2) both;
+  animation-delay: var(--d, 0ms);
+}
+/* Infinite vertical photo wall (team page). Content is duplicated, so -50% loops seamlessly. */
+@keyframes marquee-up {
+  to { transform: translateY(-50%); }
+}
+.marquee-up {
+  animation: marquee-up var(--speed, 40s) linear infinite;
+}
+.marquee-down {
+  animation: marquee-up var(--speed, 40s) linear infinite reverse;
+}
+.marquee-pause:hover .marquee-up,
+.marquee-pause:hover .marquee-down {
+  animation-play-state: paused;
+}
+.fade-y {
+  mask-image: linear-gradient(to bottom, transparent, black 12%, black 88%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise, .px-in rect, .marquee-up, .marquee-down { animation: none; }
+  .iso-packet { display: none; }
 }
