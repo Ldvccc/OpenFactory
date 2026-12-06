@@ -145,9 +145,17 @@ for agent in $AGENTS; do
 done
 
 echo "== 9. Local .env files for the twin and the ops service (gitignored)"
+AI_OFF_MARK="#ai-off# "  # written by agents/scripts/ai-mode.sh off
 set_env() {  # set_env FILE KEY VALUE : replace or append, keep other lines (portable: no sed -i)
   local file="$1" key="$2" value="$3"
   touch "$file"
+  # AI mode is off for this key: update the value but keep the line commented, so a re-install never
+  # silently turns paid AI calls back on. "ai-mode.sh on" re-enables it.
+  if grep -q "^${AI_OFF_MARK}${key}=" "$file"; then
+    awk -v p="${AI_OFF_MARK}${key}=" -v v="$value" 'index($0, p) == 1 { print p v; next } { print }' "$file" > "$file.tmp" && mv "$file.tmp" "$file"
+    echo "  note: ${key} kept off in ${file#"$REPO"/} (AI mode off). Run agents/scripts/ai-mode.sh on to enable it." >&2
+    return
+  fi
   if grep -q "^${key}=" "$file"; then
     sed "s#^${key}=.*#${key}=${value}#" "$file" > "$file.tmp" && mv "$file.tmp" "$file"
   else
