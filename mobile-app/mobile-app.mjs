@@ -311,7 +311,13 @@ async function handleApi(req, res, url) {
     const rows = await readJournalTail(100000);
     rows.reverse(); // ordre chronologique dans l'export
     const header = 'horodatage,consigne_id,statut,technicien,source,commentaire';
-    const esc = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    // Texte libre saisi sur le téléphone : une valeur commençant par = + - @ (ou tab/CR) serait exécutée
+    // comme formule par Excel. On la préfixe d'une apostrophe (injection CSV).
+    const esc = (v) => {
+      let s = String(v == null ? '' : v);
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return '"' + s.replace(/"/g, '""') + '"';
+    };
     const lines = rows.map((r) => {
       // Les entrées « choix_technicien » n'ont pas de consigne_id/statut :
       // on les projette proprement sur les colonnes existantes.

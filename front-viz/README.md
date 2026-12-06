@@ -1,98 +1,58 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# front-viz/ : web app OpenFactory
 
-## Jumeau numérique — vue 3D et repli 2D
-
-- `npm run dev` puis http://localhost:3000. Le jumeau est attendu sur `NEXT_PUBLIC_TWIN_URL` (`.env.local`) ;
-  sans lui, le front passe en **mode démo** (badge orange, données générées localement, aucune décision ni journal).
-- **Vue 3D** par défaut. Bouton « Vue 2D (repli) » en haut à droite : le choix est mémorisé dans le navigateur.
-- Forcer une vue par l'URL (utile pour tester le repli avant la démo) : `/?view=2d` ou `/?view=3d`.
-- Repli automatique en 2D si WebGL est absent ou si le contexte WebGL est perdu.
-- Toujours visibles, quelle que soit la vue : barre de KPI (dont « pertes depuis l'incident »),
-  panneau « Décision en cours » (options A/B/C, Valider / Refuser) et journal des agents (`GET /events`).
-- `next.config.ts` contient un correctif pour Node 24.18 (`turbopackPluginRuntimeStrategy`) : ne pas le retirer.
-
-## Pages (un seul lien, sans connexion)
-
-- Menu : **Chat** (`/chat`, agents + recherche web Exa, `/sources`), **Supervision** (`/supervision`, onglets
-  Performance `/dashboard` et Backend `/backend`), **Console** (`/console`),
-  **Agents** (`/agents`), **Alarms** (`/alarms`), **Settings** (`/account`, menu *Account* en bas à gauche).
-- Actions humaines : `/api/human/*` relaie vers le jumeau avec `TWIN_HUMAN_TOKEN` (serveur) ou le jeton saisi
-  une fois dans le navigateur.
-- Chat : `/api/chat` fait la recherche Exa (`EXA_API_KEY`) puis interroge l'agent OpenClaw choisi ; le processus
-  OpenClaw ne reçoit aucun secret de la web app (`src/lib/openclaw.ts`).
-- `next.config.ts` relaie `/api/v1/*` vers le jumeau (`TWIN_API_URL`, par défaut `http://127.0.0.1:8080` ;
-  `http://twin:8000` dans docker compose) : le navigateur n'appelle que le port 3000, sans CORS.
-- Image Docker : `docker compose --profile front up -d --build` (service `front`).
-- Vignettes des équipements (`public/machines/*.png`) : générées depuis les modèles 3D du synoptique par
-  `python scripts/machine_thumbs.py` (serveur de dev lancé, Pillow, Edge ou Chrome) ; à relancer si un modèle change.
-
-## Branché sur le jumeau réel (backend v1)
-
-- Le client `src/lib/twinClient.ts` lit l'API v1 du conteneur `twin` (voir `shared/API.md`) :
-  `GET /api/v1/state?view=all` (postes, KPI, variables, alarmes, actions, options A/B/C, prévisions),
-  `GET /api/v1/events?since=` (journal, y compris les traces de l'agent OpenClaw) et
-  `POST /api/v1/actions/{id}/approve|reject` (décision humaine).
-- Par défaut, même origine (relais Next.js). `NEXT_PUBLIC_TWIN_URL` dans `front-viz/.env.local` permet de viser
-  directement un jumeau (voir `.env.local.example`).
-- **Valider / Refuser** demande le jeton humain de l'astreinte au premier clic. Il est gardé pour la session du
-  navigateur, jamais dans le code ni dans un fichier `.env`.
-- Correspondances : alarmes du jumeau -> incidents (dérive process, casse, verrouillage automate, demande de cadence,
-  pré-alerte) ; propositions de l'agent -> décisions ; état de l'automate -> statut visuel du poste ;
-  variables réelles groupées par machine dans la fiche poste (repère ISA, valeur, seuils).
-- Sans jumeau joignable, le mode démo d'origine reste disponible.
-
-## Palier 3 — usine 3D, fiches machines, supervision des agents
-
-- **Navigation** usine → poste → machine : clic sur un poste ou une machine (3D, étiquette ou bouton « Fiche → »
-  de la fiche poste), fil d'Ariane en haut à gauche, `Échap` remonte d'un niveau.
-- **Fiche machine** : variables du jumeau pour cet équipement (`stations[].machines`), historique 60 min
-  (`GET /api/v1/history/{variable}`), alarmes et pré-alertes, impact sur le poste.
-- **Origine des données** toujours indiquée : `Simulation` (jumeau), `FactoryNet` (enregistrement réel rejoué),
-  `KPI calculé`, `N/A`, `Démo` / `Illustratif` (mode démo uniquement).
-- **Centre de supervision** (colonne droite, repliable) : agents A · Marché, B · Santé machines, C · Superviseur,
-  et dispositif hardware (badges, voyant andon). Service ops des agents attendu sur `NEXT_PUBLIC_OPS_URL`
-  (défaut `http://127.0.0.1:8001`) ; s'il ne répond pas, ces données sont affichées N/A.
-- **Timeline des échanges** : journal du jumeau + événements du service ops, avec acteur et destinataire explicite.
-- Référence FactoryNet : `public/factorynet/` (provenance et licence dans son README).
-- Interfaces backend manquantes (identité des agents, état de connexion des badges…) : `docs/BACKEND_NEEDS.md`.
-- Qualité 3D adaptative : ombres coupées et résolution réduite si la machine peine (drei `PerformanceMonitor`).
-
-## Palier 4 — vue extérieure (écran d'entrée)
-
-- L'app s'ouvre sur la **vue extérieure** du site (bâtiment, quais et camions, parking, route, panneau,
-  arbres) : orbite douce, zoom borné, pas de translation. `?scene=interior` entre directement dans l'usine.
-- Clic sur le bâtiment ou bouton « Entrer dans l'usine » : transition caméra (~0,9 s, easing doux) pendant
-  que murs, toit et abords s'estompent. « Vue extérieure » en tête du fil d'Ariane pour revenir.
-- Surimpression : production, statut général et alarmes actives, repris des données déjà affichées.
-- En repli 2D, la vue extérieure n'existe pas : le synoptique reste affiché.
-
-## Guide utilisateur (première prise en main)
-
-L'app s'ouvre sans connexion. Menu de gauche, dans l'ordre d'usage :
-
-1. **Supervision** : la ligne en un coup d'œil (synoptique et usine 3D). Cliquer un poste, puis une machine,
-   ouvre sa fiche en temps réel. Onglets Performance (TRS, production, fiabilité), History (un an simulé), Backend.
-2. **Alarms** : liste ISA-18.2. Acquitter confirme qu'on a vu l'alarme : cela ne l'efface pas et n'exécute rien.
-   Le bouton **Sound on / off** active un bip à chaque nouvelle alarme critique.
-3. **Console** : le jumeau au travail et la décision en attente : l'agent propose, l'humain valide ou refuse.
-4. **Chat** : poser une question aux agents ; avec la recherche web, les sources sont citées.
-5. **Agents** : l'équipe d'agents OpenClaw et le rôle de chacun.
-
-- **Recherche** (barre du haut, `Ctrl K` / `⌘K`) : pages, onglets, rubriques de Settings et bascule du thème.
-  Flèches pour se déplacer, `Entrée` pour ouvrir, `Échap` pour effacer puis fermer.
-- **Settings** (menu *Account* en bas à gauche, `/account`) : General, Notifications (bip des alarmes),
-  Appearance (thème, menu replié), System (état du jumeau, schéma, jeton humain, API & MCP), Connect an agent,
-  **About & Legal** (présentation, guide, architecture, versions, limites du démonstrateur, origine des données,
-  crédits). C'est l'endroit où renvoyer quelqu'un qui découvre OpenFactory.
-- Rappel : OpenFactory est un démonstrateur de hackathon. L'usine est simulée, aucune donnée n'est présentée comme
-  réelle sans étiquette (`Simulation`, `KPI calculé`, `FactoryNet`, `N/A`).
+L'écran de l'usine (Next.js 16, Tailwind 4, three.js), en anglais. C'est **l'unique adresse** du projet :
+http://localhost:3000. Elle sert aussi les pages du site vitrine (`/`, `/signin`, `/docs`, `/team`) grâce aux
+rewrites de `next.config.ts` (Next.js multi-zones), et relaie l'API du jumeau (`/api/v1`) : le navigateur ne parle
+qu'au port 3000, sans CORS.
 
 ## Lancer en local
 
 ```bash
 npm ci
-npm run dev        # http://localhost:3000
+npm run dev        # http://localhost:3000 (le site doit tourner sur :3002 et le jumeau sur :8080)
 ```
 
-Sous Windows avec Node 24, si `next dev` plante (erreur de segmentation de Turbopack au chargement des polices),
-lancer `npm run dev -- --webpack` : la configuration PostCSS de Tailwind doit alors être présente.
+Configuration : copier `.env.local.example` en `.env.local` (jamais commité). Image Docker :
+`docker compose --profile front up -d --build` depuis la racine (services `front` et `site`).
+
+Sous Windows avec Node 24, si `next dev` plante (segfault de Turbopack), lancer `npm run dev -- --webpack`.
+Le correctif `turbopackPluginRuntimeStrategy` de `next.config.ts` ne doit pas être retiré.
+
+## Connexion
+
+`/signin` (site vitrine) pose le cookie `of_session`. `src/proxy.ts` renvoie les pages de l'app vers `/signin`
+tant que ce cookie manque, et ses routes `/api/*` répondent 401 (celles qui utilisent les secrets du serveur).
+**Sign out** (menu ou page Profile) efface le cookie, le profil local et le chat. Porte légère de démonstrateur :
+pas de mot de passe.
+
+## Pages
+
+| Menu | Route | Contenu |
+| --- | --- | --- |
+| Chat | `/chat` | Une conversation par agent, recherche web Exa avec sources, commandes `/sources`, `/web`, `/help` |
+| Console | `/console` | Le jumeau au travail : horloge, scénarios, décision en attente (l'agent propose, l'humain valide) |
+| Supervision | `/supervision` | Ligne et usine 3D ; onglets Performance (`/dashboard`), Alarms (`/alarms`, ISA-18.2), History (`/history`, un an simulé), Instrumentation (`/backend`) |
+| Agents | `/agents` | L'équipe OpenClaw, rôle et test en direct de chaque agent |
+| Docs | `/docs` | Documentation publique (servie par le site) |
+| API & Connections | `/connections` | Vérifications réelles : jumeau, MCP, OpenClaw, Claude, Exa, service ops |
+| Settings | `/settings` | Préférences, notifications, accès et sécurité, à propos |
+| Profile | `/profile` | Nom qui signe vos actions dans le journal d'audit, Sign out |
+
+Recherche globale : `Ctrl K` / `⌘K`.
+
+## Routes serveur
+
+- `/api/human/*` : actions humaines relayées au jumeau avec `TWIN_HUMAN_TOKEN` (serveur) ou le jeton saisi une fois
+  dans le navigateur. Jamais donné à un agent.
+- `/api/chat` : recherche Exa (`EXA_API_KEY`) puis réponse de l'agent OpenClaw choisi (`OPENCLAW_COPILOT=1`). Le
+  processus OpenClaw ne reçoit aucun secret de la web app (`src/lib/openclaw.ts`).
+- `/api/status`, `/api/status/test`, `/api/gateway` : santé des liaisons et tests à la demande.
+- Toutes refusent les requêtes venant d'un autre site (`src/lib/sameOrigin.ts`).
+
+## Données
+
+- `src/lib/twinClient.ts` lit l'API v1 du jumeau (voir `shared/API.md`) : état, événements, historique, décisions.
+- Origine toujours affichée : `Simulation`, `FactoryNet` (mesure réelle rejouée), `KPI calculé`, `N/A`. Si le
+  jumeau ne répond plus, l'app garde les dernières valeurs en le signalant : elle n'invente jamais de données.
+- Vignettes des machines (`public/machines/*.png`) : `python scripts/machine_thumbs.py`, à relancer si un modèle 3D change.
+- Besoins encore ouverts côté backend : `docs/BACKEND_NEEDS.md`.

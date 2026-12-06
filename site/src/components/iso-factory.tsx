@@ -120,10 +120,23 @@ export function IsoFactory({ live }: { live: Live | null }) {
           const [ax, ay] = iso(i * PITCH + W / 2, D / 2, s.h + 1.3);
           return <line key={i} x1={agent[0]} y1={agent[1]} x2={ax} y2={ay} stroke="var(--iso-stroke)" strokeOpacity={0.45} strokeWidth={0.8} strokeDasharray="1 4" />;
         })}
+        {/* data packets: each station streams its readings up to ATLAS (staggered, fade in and out) */}
+        {live?.live &&
+          STATIONS.map((s, i) => {
+            const [ax, ay] = iso(i * PITCH + W / 2, D / 2, s.h + 1.3);
+            const dur = 2.6;
+            const begin = `${-((i * 0.9) % dur)}s`;
+            return (
+              <rect key={`p${i}`} className="iso-packet" x={-2.5} y={-2.5} width={5} height={5} fill="var(--iso-stroke)">
+                <animateMotion dur={`${dur}s`} begin={begin} repeatCount="indefinite" path={`M${ax},${ay} L${agent[0]},${agent[1]}`} />
+                <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.15;0.8;1" dur={`${dur}s`} begin={begin} repeatCount="indefinite" />
+              </rect>
+            );
+          })}
         <rect x={agent[0] - 5} y={agent[1] - 5} width={10} height={10} fill="var(--iso-stroke)" />
         <rect x={agent[0] - 10} y={agent[1] - 10} width={20} height={20} fill="none" stroke="var(--iso-stroke)" strokeOpacity={0.5} strokeWidth={0.7} />
         <text x={agent[0] + 18} y={agent[1] - 2} className="fill-ink font-mono" fontSize={10.5} letterSpacing="0.06em">
-          OF-CHIEF · MCP
+          ATLAS · MCP
         </text>
         <text x={agent[0] + 18} y={agent[1] + 12} className="fill-muted font-mono" fontSize={9.5}>
           {live?.live ? t({ fr: "lit le jumeau en direct", en: "reading the live twin", zh: "实时读取孪生" }) : t({ fr: "en attente du jumeau", en: "waiting for the twin", zh: "等待孪生" })}

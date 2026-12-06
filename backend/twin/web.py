@@ -60,6 +60,11 @@ class TwinAPI:
 
     # ------------------------------------------------------------ accès à l'état
     def read(self) -> Engine:
+        # Lectures sans verrou (state.json est écrit atomiquement) : elles ne font plus la queue derrière
+        # l'horloge. Le verrou ne sert qu'au tout premier démarrage, quand l'état n'existe pas encore.
+        eng = self.store.load_unlocked(auto_pause=self.auto_pause)
+        if eng is not None:
+            return eng
         with self.store.locked():
             eng = self.store.load(auto_pause=self.auto_pause)
             if not self.store.state_path.exists():
@@ -159,15 +164,24 @@ class TwinAPI:
         eng = self.read()
         run_id = (eng.state.get("export") or {}).get("run_id")
         folder = run_folder(self.store, run_id) if run_id else None
-        events = []
-        if folder and (folder / "journal.jsonl").exists():
-            with open(folder / "journal.jsonl", encoding="utf-8") as f:
+        recent = eng.state["events"]
+        journal = folder / "journal.jsonl" if folder else None
+        # Cas courant (le front demande les nouveautés chaque seconde) : tout est encore dans l'état en
+        # mémoire, pas besoin de relire le journal complet de la répétition.
+        if (recent and since >= recent[0]["seq"] - 1) or not (journal and journal.exists()):
+            events = [e for e in recent if e["seq"] > since][: limit + 1]
+        else:
+            events = []
+            with open(journal, encoding="utf-8") as f:
                 for line in f:
-                    ev = json.loads(line)
+                    try:
+                        ev = json.loads(line)
+                    except ValueError:  # dernière ligne en cours d'écriture par l'horloge
+                        break
                     if ev["seq"] > since:
                         events.append(ev)
-        else:
-            events = [e for e in eng.state["events"] if e["seq"] > since]
+                        if len(events) > limit:
+                            break
         return {"run_id": run_id, "events": events[:limit], "last_seq": eng.state["seq"]["event"],
                 "truncated": len(events) > limit}
 
@@ -325,12 +339,11 @@ class TwinAPI:
                 study_id = None
                 if payload.get("study"):
                     st = payload["study"]
-                    _, rec = self.mutate(lambda e: planning_mod.record(e, st["kind"], payload["order"], st["results"],
-                                                                       "assistant", st["best_id"]))
+                    _, rec = self.mutate(lambda e, st=st, p=payload: planning_mod.record(
+                        e, st["kind"], p["order"], st["results"], "assistant", st["best_id"]))
                     study_id = rec["id"]
-                self.threads_mutate(lambda d: assistant.finish_reply(
-                    d, cfg, tid, "builtin", payload["text"], payload.get("proposal"), payload.get("alternatives"),
-                    payload.get("order"), study_id))
+                self.threads_mutate(lambda d, p=payload, sid=study_id: assistant.finish_reply(
+                    d, cfg, tid, "builtin", p["text"], p.get("proposal"), p.get("alternatives"), p.get("order"), sid))
         except Exception as e:  # une erreur de l'assistant ne doit jamais laisser le fil bloqué
             msg = f"The demo assistant hit an error: {e}"
             try:
@@ -843,7 +856,7 @@ def make_handler(api: TwinAPI, routes: list | None = None):
                     return self._error(500, f"{type(e).__name__} : {e}")
             self._error(405 if allowed else 404, "Method not allowed." if allowed else "Unknown route.")
 
-        def _headers_raw(self, raw: "RawResponse"):
+        def _headers_raw(self, raw: RawResponse):
             self.send_response(200)
             self.send_header("Content-Type", raw.content_type)
             self.send_header("Content-Length", str(len(raw.data)))
@@ -925,7 +938,7 @@ def make_handler(api: TwinAPI, routes: list | None = None):
     return Handler
 
 
-def _maybe_build_archive(api: "TwinAPI") -> None:
+def _maybe_build_archive(api: TwinAPI) -> None:
     """Pas encore d'historique : on le génère en arrière-plan (quelques minutes), le service reste disponible."""
     if os.environ.get("TWIN_ARCHIVE_AUTO", "0") != "1" or api.archive_path.exists():
         return

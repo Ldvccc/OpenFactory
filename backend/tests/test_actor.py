@@ -4,7 +4,6 @@ import threading
 import urllib.request
 
 import pytest
-
 from twin import auth
 from twin.store import Store
 from twin.web import serve

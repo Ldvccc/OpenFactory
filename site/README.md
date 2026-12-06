@@ -1,45 +1,41 @@
 # site/ : site vitrine OpenFactory
 
-Trois pages, fidèles aux maquettes Figma de l'équipe (`docs/design/`) : un bleu saturé, des titres à
-empattement, des angles droits, aucun scroll sur la page d'accueil. Textes en français.
+Le site public du projet. Il écoute sur le port **3002**, mais on le visite sur **http://localhost:3000** : la web app
+(`front-viz`) sert ses pages à la même adresse (Next.js multi-zones, `assetPrefix: "/site-static"`). Fidèle aux
+maquettes Figma de l'équipe (`docs/design/`) : bleu saturé, titres à empattement, angles droits, accueil
+sans scroll. Anglais par défaut, français et chinois via le sélecteur de langue.
 
 | Route | Contenu |
 | --- | --- |
-| `/` | « Votre usine, connectée. Vos agents, aux commandes. » et l'aperçu du produit (scénario simulé, étiqueté) |
-| `/contact` | Formulaire de demande de démo + « Be the first to join us » |
-| `/signin` | Connexion e-mail, mot de passe ou SSO. Pas encore branchée : rien ne quitte le navigateur, accès sur invitation |
+| `/` | « The factory your AI agents can read. », l'usine isométrique et 4 compteurs **en direct** lus dans le jumeau |
+| `/docs` | Démarrage, architecture, les agents (ATLAS, TITAN, MERCURY ; MEDIC, SENTINEL, ORACLE en arrière-plan), MCP, KPI, sécurité |
+| `/team` | L'équipe et les photos du hackathon |
+| `/signin` | « Sign in » : un email, sans mot de passe. `POST /api/signin` pose le cookie `of_session` et ouvre `/chat` |
 
 ## Lancer en local
 
 ```bash
 cd site
 npm install
-npm run dev        # http://localhost:3000
+npm run dev        # :3002, à ouvrir via la web app sur http://localhost:3000
 ```
 
-Build de vérification : `npm run build` (typage + lint inclus via `npm run lint`).
+Ouvert directement sur :3002, le site renvoie vers la même page sur :3000 (`src/proxy.ts`) : seule la web app
+connaît `/chat`. `APP_PORT` change ce port si besoin.
+
+Variable (facultative, voir `.env.example`) : `TWIN_API_URL` (jumeau, défaut `http://127.0.0.1:8080`). Build de vérification : `npm run build`.
 
 ## Choix techniques
 
-- **Next.js 16 + Tailwind 4**, même stack que `frontend/` pour pouvoir partager des composants.
-- **Polices embarquées** (`geist`, `@fontsource-variable/newsreader`) : aucun appel à Google Fonts,
-  donc le build marche aussi sans VPN en Chine.
-- **Formulaire de contact** : Server Action `src/app/contact/actions.ts`, validation côté serveur, anti-robot
-  (champ piège), stockage local dans `site/.data/leads.jsonl` (ignoré par git).
-  TODO : brancher sur l'API de l'équipe ou un CRM quand le contrat d'API sera écrit.
-- **Connexion** : interface seulement. TODO : authentification (voir la future doc sécurité).
+- **Next.js 16 + Tailwind 4**, même stack que `front-viz/`.
+- **Compteurs en direct** : `src/app/api/live/route.ts` lit `GET /api/v1/state?view=summary` côté serveur
+  (lecture publique, aucune clé), au plus une lecture toutes les 2 s quel que soit le nombre de visiteurs.
+  Jumeau éteint ou en erreur : `{ live: false }`, la page affiche des tirets, jamais « live ».
+- **Polices embarquées** (`geist`, `@fontsource-variable/newsreader`) : aucun appel à Google Fonts.
+- **Sign in** : `src/app/api/signin/route.ts` valide l'email côté serveur, le note dans `site/.data/signups.jsonl`
+  (ignoré par git, volume `site-data` en Docker) et redirige vers `/chat`. Porte légère de démonstrateur, pas un compte.
 
 ## Règles de contenu
 
-- Aucun témoignage, logo client ou chiffre inventé. L'aperçu produit est marqué « Scénario simulé ».
-- Deux boutons dans l'en-tête, pas plus : « Sign in » et « Contact sales » (sur les autres pages : « Retour au site »).
-
-## Fichiers
-
-```
-src/app/page.tsx                 accueil (une seule hauteur d'écran)
-src/app/contact/                 page, formulaire client, Server Action
-src/app/signin/                  page et formulaire
-src/components/                  en-tête, logo, icônes, aperçu produit
-src/app/globals.css              tokens de design (couleurs, polices, grille de points)
-```
+- Aucun témoignage, logo client ou chiffre inventé : les chiffres affichés viennent du jumeau ou ne sont pas affichés.
+- Noms et couleurs des agents identiques à `front-viz/src/lib/agentRoster.ts`.

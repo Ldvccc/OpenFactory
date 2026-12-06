@@ -8,9 +8,9 @@ import time
 from . import actions as actions_mod
 from . import alarms as alarms_mod
 from . import auth as auth_mod
-from . import line as line_mod
 from . import faults as faults_mod
 from . import forecast as forecast_mod
+from . import line as line_mod
 from . import plc as plc_mod
 from . import replay as replay_mod
 from . import scenarios as scenarios_mod
@@ -502,7 +502,7 @@ class Engine:
         }
 
     # ================================================================== divers
-    def clone(self, light: bool = True) -> "Engine":
+    def clone(self, light: bool = True) -> Engine:
         return Engine(copy.deepcopy(self.state), self.cfg, light=light)
 
     def reset(self) -> None:

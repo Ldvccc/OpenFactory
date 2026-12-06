@@ -11,7 +11,6 @@ import urllib.request
 from pathlib import Path
 
 import pytest
-
 from twin import auth
 from twin.store import Store
 from twin.web import serve
@@ -170,7 +169,7 @@ def test_journal_jsonl_and_timeseries_csv(base):
     minutes = [int(r[0]) for r in rows[1:]]
     _, st, _ = http(base, "/api/v1/state", key=None)
     end = st["state"]["clock"]["sim_minute"]  # 13 : la pause auto arrête le tick à l'alarme de la minute 10
-    assert end == 14 and minutes == list(range(0, end + 1))  # une ligne par minute, sans trou ni doublon
+    assert end == 14 and minutes == list(range(end + 1))  # une ligne par minute, sans trou ni doublon
     flow = rows[0].index("weld.water_flow")
     assert float(rows[11][flow]) == pytest.approx(4.8)  # minute 10
     code, raw, headers = http(base, "/api/v1/export/journal.jsonl", key=None, raw=True)

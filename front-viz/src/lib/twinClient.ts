@@ -484,37 +484,43 @@ function toState(raw: Raw): LiveTwinState {
   };
 }
 
-let lastOptions: Raw[] = [];
-
-/** Current twin state, or null when the twin does not answer (never a generated state). */
-export async function fetchTwinState(): Promise<LiveTwinState | null> {
+/**
+ * One read of the whole twin (`view=all`), or null when it does not answer (never a generated state).
+ * The app polls it once (useTwin) and derives everything from it: mapped state, raw state, option catalogue.
+ */
+export async function fetchRawState(): Promise<Raw | null> {
   try {
     const res = await fetch(`${API}/state?view=all`, { cache: "no-store", signal: AbortSignal.timeout(2500) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) return null;
     const body = await res.json();
-    lastOptions = body.state?.agent?.options ?? [];
-    return toState(body.state);
+    return body.state ?? null;
   } catch {
     return null;
   }
 }
 
-/** Catalogue des options comparées par le moteur (A/B/C) : libellé, risque, coût engagé. */
-export async function fetchActions(): Promise<ActionCatalogue | null> {
-  try {
-    const res = await fetch(`${API}/state`, { cache: "no-store", signal: AbortSignal.timeout(2500) });
-    if (!res.ok) return null;
-    const body = await res.json();
-    const options: Raw[] = body.state?.agent?.options ?? lastOptions;
-    const scenario = body.state?.scenario?.id ?? "";
-    const catalogue: ActionCatalogue = {};
-    for (const o of options) {
-      catalogue[o.id] = { label: o.label, risk: riskLevel(o.risk), cost: o.extra_cost_eur ?? 0, fixes: scenario };
-    }
-    return Object.keys(catalogue).length ? catalogue : null;
-  } catch {
-    return null;
+/** Current twin state, or null when the twin does not answer. */
+export async function fetchTwinState(): Promise<LiveTwinState | null> {
+  const raw = await fetchRawState();
+  return raw ? toState(raw) : null;
+}
+
+export { toState };
+
+/** Options compared by the engine (A/B/C) in a raw state: label, risk, committed cost. */
+export function catalogueFrom(raw: Raw): ActionCatalogue | null {
+  const options: Raw[] = raw?.agent?.options ?? [];
+  const scenario = raw?.scenario?.id ?? "";
+  const catalogue: ActionCatalogue = {};
+  for (const o of options) {
+    catalogue[o.id] = { label: o.label, risk: riskLevel(o.risk), cost: o.extra_cost_eur ?? 0, fixes: scenario };
   }
+  return Object.keys(catalogue).length ? catalogue : null;
+}
+
+/** Highest journal sequence number visible in a raw state (its last events), 0 if none. */
+export function lastEventSeq(raw: Raw): number {
+  return Math.max(0, ...((raw?.events ?? []) as Raw[]).map((e) => Number(e.seq) || 0));
 }
 
 // ------------------------------------------------------------------ historique d'une variable
@@ -588,6 +594,22 @@ export function readProfile(): Profile {
   } catch {
     return { name: "", email: "" };
   }
+}
+
+// Where "Sign out" lands: the marketing site's sign-in page, served on this same address (see next.config.ts).
+export const SIGNIN_URL = process.env.NEXT_PUBLIC_SIGNIN_URL ?? "/signin";
+
+/** Sign out: there is no server session, so forget everything personal kept in this browser
+ *  (profile, human token, chat history) and leave for the sign-in page. Theme and layout stay. */
+export function signOut(): void {
+  try {
+    window.localStorage.removeItem(PROFILE_KEY);
+    window.localStorage.removeItem("of.chat.conversations");
+    window.sessionStorage.removeItem(TOKEN_KEY);
+    document.cookie = "of_session=; Max-Age=0; path=/"; // set by /api/signin, checked by src/proxy.ts
+  } catch {}
+  window.dispatchEvent(new Event("of-profile"));
+  window.location.assign(SIGNIN_URL);
 }
 
 function readToken(): string {

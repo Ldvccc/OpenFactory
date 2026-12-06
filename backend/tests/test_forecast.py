@@ -1,6 +1,5 @@
 """Anticipation : prévisions du moteur, pré-alertes, points de veille, hystérésis des alarmes."""
 import pytest
-
 from conftest import run_shift
 from twin import Engine
 

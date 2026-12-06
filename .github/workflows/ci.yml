@@ -22,6 +22,34 @@ jobs:
       - run: npm run lint
       - run: npm run build
 
+  front-viz:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: front-viz
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: front-viz/package-lock.json
+      - run: npm ci
+      - run: npx eslint .
+      - run: npm run build   # next build also type-checks
+
+  twin:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+      - run: uv run --with pytest python -m pytest -q tests
+
   agents:
     runs-on: ubuntu-latest
     steps:

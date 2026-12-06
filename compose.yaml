@@ -23,19 +23,39 @@ services:
     restart: unless-stopped
 
   front:
-    # Écran superviseur (synoptique + backend) : http://localhost:3000, un seul lien.
-    # Optionnel : docker compose --profile front up -d --build (sinon : cd front-viz && npm run dev).
+    # Web app, the single entry point: http://localhost:3000 (also serves the site pages below).
+    # Optional: docker compose --profile front up -d --build (otherwise: cd front-viz && npm run dev).
     profiles: ["front"]
     build:
       context: ./front-viz
       args:
         TWIN_API_URL: http://twin:8000
+        SITE_URL: http://site:3002
     image: openfactory-front
+    environment:
+      TWIN_API_URL: http://twin:8000   # server routes (human relay, status) read it at runtime
+      TWIN_HUMAN_TOKEN: "${TWIN_HUMAN_TOKEN:-}"
     ports:
       - "127.0.0.1:${FRONT_PORT:-3000}:3000"
+    depends_on:
+      - twin
+      - site
+    restart: unless-stopped
+
+  site:
+    # Landing page, sign-in, docs and team page. Not published: reached through the web app on :3000.
+    profiles: ["front"]
+    build:
+      context: ./site
+    image: openfactory-site
+    environment:
+      TWIN_API_URL: http://twin:8000   # live counters on the landing page
+    volumes:
+      - site-data:/app/.data           # sign-up emails (signups.jsonl), kept across rebuilds
     depends_on:
       - twin
     restart: unless-stopped
 
 volumes:
   twin-data:
+  site-data:

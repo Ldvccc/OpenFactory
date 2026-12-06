@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { AGENTS } from "@/lib/agentRoster";
+import { CREW } from "@/lib/agentRoster";
 import { exaConfigured, exaSearch, type Source } from "@/lib/exa";
 import { recordActivity } from "@/lib/health";
 import { runAgent } from "@/lib/openclaw";
+import { rejectCrossSite } from "@/lib/sameOrigin";
 
 // Chat: optional web search (Exa, server side) then the chosen OpenClaw agent answers, citing the sources.
 // Read-only: the agent cannot approve anything; human actions go through the console and the twin.
@@ -11,10 +12,12 @@ const MAX_QUESTION = 2000;
 type Body = { question?: string; agent?: string; web?: boolean; searchOnly?: boolean; session?: string };
 
 export async function POST(req: Request) {
+  const refused = rejectCrossSite(req);
+  if (refused) return refused;
   const body = (await req.json().catch(() => ({}))) as Body;
   const question = String(body.question ?? "").trim().slice(0, MAX_QUESTION);
   if (!question) return Response.json({ ok: false, error: "Empty question." }, { status: 400 });
-  const agent = AGENTS.find((a) => a.code === body.agent) ?? AGENTS[0];
+  const agent = CREW.find((a) => a.code === body.agent) ?? CREW[0];
   const session = typeof body.session === "string" && /^[a-z0-9-]{4,64}$/i.test(body.session) ? body.session : randomUUID();
 
   let sources: Source[] = [];

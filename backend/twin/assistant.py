@@ -47,7 +47,7 @@ def resolve_mode(cfg: dict, agent_available: bool) -> str:
 
 
 def _now() -> str:
-    return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    return dt.datetime.now(dt.UTC).isoformat(timespec="seconds")
 
 
 def _n(x: float, d: int = 0) -> str:
@@ -545,5 +545,16 @@ def wake_text(thread: dict) -> str:
             "(skill factory-twin, section Planification).")
 
 
-__all__ = ["resolve_mode", "post_user_message", "open_reply", "add_step", "finish_reply", "parse_request",
-           "builtin_answer", "get_thread", "thread_summary", "wake_text", "empty_doc"]
+__all__ = [
+    "add_step",
+    "builtin_answer",
+    "empty_doc",
+    "finish_reply",
+    "get_thread",
+    "open_reply",
+    "parse_request",
+    "post_user_message",
+    "resolve_mode",
+    "thread_summary",
+    "wake_text",
+]

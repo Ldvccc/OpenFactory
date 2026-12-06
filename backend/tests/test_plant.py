@@ -2,10 +2,7 @@
 import threading
 
 import pytest
-
-from conftest import run_shift
-from twin import Engine, TwinError
-from twin import modbus
+from twin import Engine, modbus
 from twin.replay import available as replay_available
 from twin.store import Store
 

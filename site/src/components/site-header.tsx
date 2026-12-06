@@ -15,6 +15,7 @@ export function SiteHeader() {
   const path = usePathname();
   const links = [
     { href: "/docs", label: t({ fr: "Docs", en: "Docs", zh: "文档" }) },
+    { href: "/team", label: t({ fr: "Équipe", en: "Team", zh: "团队" }) },
     { href: GITHUB_URL, label: "GitHub", external: true },
   ];
   return (
@@ -39,8 +40,8 @@ export function SiteHeader() {
         <div className="ml-auto flex items-center gap-2 text-[0.88rem]">
           <LangSwitch />
           <ThemeToggle />
-          <Link href="/signin" className="flex items-center gap-1.5 bg-acid px-4 py-2.5 font-medium text-white transition-colors hover:bg-acid/85">
-            {t({ fr: "Ouvrir la démo", en: "Open the demo", zh: "打开演示" })} <ArrowUpRight className="size-3.5" />
+          <Link href="/signin" className="group flex items-center gap-1.5 bg-acid px-4 py-2.5 font-medium text-white transition-colors hover:bg-acid/85">
+            {t({ fr: "Se connecter", en: "Sign in", zh: "登录" })} <ArrowUpRight className="size-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
           </Link>
         </div>
       </nav>

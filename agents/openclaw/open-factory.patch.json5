@@ -1,22 +1,23 @@
 // Open Factory: OpenClaw config patch (merged by agents/scripts/install.sh).
-// {{HOME}} and {{WS_ROOT}} are replaced at install time. Arrays replace, objects merge.
+// {{HOME}}, {{WS_ROOT}} and {{MODEL}} are replaced at install time (MODEL: OF_MODEL, default anthropic/claude-sonnet-5-5). Arrays replace, objects merge.
 // Apply manually: openclaw config patch --file <rendered file> --dry-run
 {
   agents: {
     entries: {
       "of-chief": {
         name: "of-chief",
-        description: "Open Factory : chef d'usine, orchestre incidents, simulations, décisions et badges",
+        description: "Open Factory · ATLAS : chef d'usine, orchestre incidents, simulations, décisions et badges",
         workspace: "{{WS_ROOT}}/of-chief",
-        identity: { name: "Chef d'usine", emoji: "🏭", theme: "factuel, chiffré, bref" },
-        model: "anthropic/claude-sonnet-5-5",
-        skills: ["factory-twin", "twin-api", "factory-ops"],
-        subagents: { allowAgents: ["of-market", "of-critic", "of-coach", "of-machines", "of-maintenance"] },
+        identity: { name: "ATLAS", emoji: "🏭", theme: "Plant Manager : factuel, chiffré, bref" },
+        model: "{{MODEL}}",
+        thinkingDefault: "medium", // token budget: Sonnet 5.5 defaults to high
+        skills: ["factory-twin", "factory-ops"],
+        subagents: { allowAgents: ["of-machines", "of-market", "of-coach", "of-critic", "of-maintenance"] }, // ORACLE, SENTINEL, MEDIC run in background
         tools: {
           // Only allowlisted binaries (curl) run; anything else is denied without prompting.
           exec: { security: "allowlist", ask: "off" },
           // OpenFactory agents may message each other (sessions_send), and only each other.
-          agentToAgent: { send: ["of-chief", "of-market", "of-critic", "of-coach", "of-machines", "of-maintenance"] },
+          agentToAgent: { send: ["of-chief", "of-market", "of-machines", "of-coach", "of-critic", "of-maintenance"] },
           deny: [
             "browser", "canvas", "computer", "mobile_ui", "nodes", "gateway", "automations",
             "github_publish", "openclaw", "plugins", "secrets", "message", "conversations_send",
@@ -27,16 +28,17 @@
       },
       "of-market": {
         name: "of-market",
-        description: "Open Factory : analyste marché, prix des matières premières et fournisseurs via Exa",
+        description: "Open Factory · MERCURY : achats, prix des matières premières et fournisseurs via Exa",
         workspace: "{{WS_ROOT}}/of-market",
-        identity: { name: "Analyste marché", emoji: "📈", theme: "sourcé, prudent, bref" },
-        model: "anthropic/claude-sonnet-5-5",
+        identity: { name: "MERCURY", emoji: "📈", theme: "Procurement Manager : sourcé, prudent, bref" },
+        model: "{{MODEL}}",
+        thinkingDefault: "low", // token budget: Sonnet 5.5 defaults to high
         skills: ["market-data"],
         subagents: { allowAgents: [] },
         tools: {
           exec: { security: "allowlist", ask: "off" },
           // OpenFactory agents may message each other (sessions_send), and only each other.
-          agentToAgent: { send: ["of-chief", "of-market", "of-critic", "of-coach", "of-machines", "of-maintenance"] },
+          agentToAgent: { send: ["of-chief", "of-market", "of-machines", "of-coach", "of-critic", "of-maintenance"] },
           deny: [
             "browser", "canvas", "computer", "mobile_ui", "nodes", "gateway", "automations",
             "github_publish", "openclaw", "plugins", "secrets", "message", "conversations_send",
@@ -47,16 +49,17 @@
       },
       "of-critic": {
         name: "of-critic",
-        description: "Open Factory : avocat du diable, conteste les décisions à risque avant validation",
+        description: "Open Factory · SENTINEL (arrière-plan) : avocat du diable, conteste les décisions à risque avant validation",
         workspace: "{{WS_ROOT}}/of-critic",
-        identity: { name: "Avocat du diable", emoji: "⚖️", theme: "sceptique, chiffré, bref" },
-        model: "anthropic/claude-sonnet-5-5",
-        skills: ["factory-twin", "twin-api"],
+        identity: { name: "SENTINEL", emoji: "⚖️", theme: "Risk Manager : sceptique, chiffré, bref" },
+        model: "{{MODEL}}",
+        thinkingDefault: "low", // token budget: Sonnet 5.5 defaults to high
+        skills: ["factory-twin"],
         subagents: { allowAgents: [] },
         tools: {
           exec: { security: "allowlist", ask: "off" },
           // OpenFactory agents may message each other (sessions_send), and only each other.
-          agentToAgent: { send: ["of-chief", "of-market", "of-critic", "of-coach", "of-machines", "of-maintenance"] },
+          agentToAgent: { send: ["of-chief", "of-market", "of-machines", "of-coach", "of-critic", "of-maintenance"] },
           deny: [
             "browser", "canvas", "computer", "mobile_ui", "nodes", "gateway", "automations",
             "github_publish", "openclaw", "plugins", "secrets", "message", "conversations_send",
@@ -67,16 +70,17 @@
       },
       "of-machines": {
         name: "of-machines",
-        description: "Open Factory : agent Machines, surveille l'état live des 6 postes et qualifie la criticité dynamique (lecture et diagnostic seulement)",
+        description: "Open Factory · TITAN : opérations machines, surveille l'état live des 6 postes et qualifie la criticité dynamique (lecture et diagnostic seulement)",
         workspace: "{{WS_ROOT}}/of-machines",
-        identity: { name: "Agent Machines", emoji: "👁️", theme: "factuel, chiffré, bref" },
-        model: "anthropic/claude-sonnet-5-5",
+        identity: { name: "TITAN", emoji: "👁️", theme: "Operations Manager : factuel, chiffré, bref" },
+        model: "{{MODEL}}",
+        thinkingDefault: "low", // token budget: Sonnet 5.5 defaults to high
         skills: ["factory-twin", "etat-machines"],
         subagents: { allowAgents: [] },
         tools: {
           exec: { security: "allowlist", ask: "off" },
           // OpenFactory agents may message each other (sessions_send), and only each other.
-          agentToAgent: { send: ["of-chief", "of-market", "of-critic", "of-coach", "of-machines", "of-maintenance"] },
+          agentToAgent: { send: ["of-chief", "of-market", "of-machines", "of-coach", "of-critic", "of-maintenance"] },
           deny: [
             "browser", "canvas", "computer", "mobile_ui", "nodes", "gateway", "automations",
             "github_publish", "openclaw", "plugins", "secrets", "message", "conversations_send",
@@ -87,16 +91,17 @@
       },
       "of-maintenance": {
         name: "of-maintenance",
-        description: "Open Factory : agent Maintenance, priorise les dépannages (score urgence/impact/historique), affecte un technicien, propose une cause probable et émet la file de consignes aux badges via le service ops",
+        description: "Open Factory · MEDIC (Antoine) : maintenance, priorise les dépannages (score urgence/impact/historique), affecte un technicien, propose une cause probable et émet la file de consignes aux badges via le service ops",
         workspace: "{{WS_ROOT}}/of-maintenance",
-        identity: { name: "Agent Maintenance", emoji: "🛠️", theme: "factuel, chiffré, bref" },
-        model: "anthropic/claude-sonnet-5-5",
+        identity: { name: "MEDIC", emoji: "🛠️", theme: "Maintenance Specialist : factuel, chiffré, bref" },
+        model: "{{MODEL}}",
+        thinkingDefault: "low", // token budget: Sonnet 5.5 defaults to high
         skills: ["factory-twin", "priorisation-maintenance"],
         subagents: { allowAgents: [] },
         tools: {
           exec: { security: "allowlist", ask: "off" },
           // OpenFactory agents may message each other (sessions_send), and only each other.
-          agentToAgent: { send: ["of-chief", "of-market", "of-critic", "of-coach", "of-machines", "of-maintenance"] },
+          agentToAgent: { send: ["of-chief", "of-market", "of-machines", "of-coach", "of-critic", "of-maintenance"] },
           deny: [
             "browser", "canvas", "computer", "mobile_ui", "nodes", "gateway", "automations",
             "github_publish", "openclaw", "plugins", "secrets", "message", "conversations_send",
@@ -107,16 +112,17 @@
       },
       "of-coach": {
         name: "of-coach",
-        description: "Open Factory : coach, note chaque incident et écrit des leçons pour le chef",
+        description: "Open Factory · ORACLE : amélioration continue, note chaque incident et écrit des leçons pour le chef",
         workspace: "{{WS_ROOT}}/of-coach",
-        identity: { name: "Coach", emoji: "🧭", theme: "exigeant, factuel, bref" },
-        model: "anthropic/claude-sonnet-5-5",
+        identity: { name: "ORACLE", emoji: "🧭", theme: "Continuous Improvement : exigeant, factuel, bref" },
+        model: "{{MODEL}}",
+        thinkingDefault: "low", // token budget: Sonnet 5.5 defaults to high
         skills: ["run-review"],
         subagents: { allowAgents: [] },
         tools: {
           exec: { security: "allowlist", ask: "off" },
           // OpenFactory agents may message each other (sessions_send), and only each other.
-          agentToAgent: { send: ["of-chief", "of-market", "of-critic", "of-coach", "of-machines", "of-maintenance"] },
+          agentToAgent: { send: ["of-chief", "of-market", "of-machines", "of-coach", "of-critic", "of-maintenance"] },
           deny: [
             "browser", "canvas", "computer", "mobile_ui", "nodes", "gateway", "automations",
             "github_publish", "openclaw", "plugins", "secrets", "message", "conversations_send",

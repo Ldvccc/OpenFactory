@@ -140,7 +140,7 @@ de `|`, `>`, `&&` ni `$VARIABLE` ; apostrophe typographique.
       "incident_id": "weld-cooling",
       "badge": "B-MAINT-1",
       "priority": 2,
-      "instruction": "Ferrage, debit eau 4,8 L/min et pince 71 degres en hausse. Controle le circuit de refroidissement. Critique dans 19 minutes.",
+      "instruction": "Weld: water flow 4.8 L/min and gun at 71 C, rising. Check the cooling circuit. Critical in 19 minutes.",
       "details": {
         "rang": 1, "criticite": "court_terme", "score": 27, "poste": "weld",
         "fault_id": "pan-001",
@@ -163,7 +163,7 @@ Règles de correspondance :
 - `badge` : maintenance = `B-MAINT-1` ; chronique/logistique → `B-LOG-1` ; qualité → `B-QUAL-1` ;
   validation à l'écran → `B-PROD-1` (badges connus : `GET {{OPS_URL}}/badges`).
 - `priority` (1–3) = fonction de l'urgence : U3→1, U2→2, U≤1→3.
-- `instruction` : **≤ 140 caractères**, phrase parlée (ton `texte_vocal`), chiffres avec unités, sans
+- `instruction` : **en anglais**, **≤ 140 caractères**, phrase parlée (ton `texte_vocal`), chiffres avec unités, sans
   formule d'ouverture, sans apostrophe droite.
 - `details` : `rang`, `criticite` (`bloquante_immediate` | `court_terme` | `non_bloquante`), `score`,
   `poste`, `machine`, `probleme` (≤ 12 mots), `variables`, `cause_probable` (sans `?`),

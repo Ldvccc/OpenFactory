@@ -5,7 +5,6 @@ import urllib.error
 import urllib.request
 
 import pytest
-
 from twin import Engine, TwinError, auth
 from twin.store import Store
 from twin.web import serve

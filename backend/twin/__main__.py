@@ -272,7 +272,7 @@ def cmd_export_example(store: Store, args) -> dict:
 def cmd_export(store: Store, args) -> dict:
     with store.locked():
         eng = store.load()
-        store.save(eng)
+        store.save(eng, force_export=True)
     return {"export": str(store.export_path) if store.export_path else None}
 
 

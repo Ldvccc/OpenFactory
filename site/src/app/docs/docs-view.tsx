@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight } from "@/components/icons";
 import { GITHUB_URL } from "@/components/site-header";
 import { useT } from "@/lib/i18n";
@@ -8,9 +8,22 @@ import { useT } from "@/lib/i18n";
 type L = { fr: string; en: string; zh: string };
 
 function Code({ children, title }: { children: string; title?: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(children);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1400);
+    } catch {}
+  };
   return (
-    <div className="corners my-4 border border-line bg-paper">
-      {title && <p className="border-b border-line px-4 py-2 font-mono text-[0.64rem] text-muted">{title}</p>}
+    <div className="group/code my-4 border border-line bg-paper">
+      <div className="flex items-center justify-between border-b border-line px-4 py-2">
+        <span className="font-mono text-[0.64rem] text-muted">{title ?? "shell"}</span>
+        <button type="button" onClick={copy} className="font-mono text-[0.64rem] uppercase tracking-[0.12em] text-muted transition-colors hover:text-acid">
+          {copied ? "Copied ✓" : "Copy"}
+        </button>
+      </div>
       <pre className="overflow-x-auto p-4 font-mono text-[0.78rem] leading-relaxed text-ink-soft">{children}</pre>
     </div>
   );
@@ -20,7 +33,12 @@ function Section({ id, n, title, children }: { id: string; n: string; title: str
   return (
     <section id={id} className="scroll-mt-24 border-b border-line py-12 first:pt-0">
       <p className="eyebrow">{n}</p>
-      <h2 className="mt-2 text-[1.7rem] font-light tracking-tight">{title}</h2>
+      <h2 className="group mt-2 text-[1.7rem] font-light tracking-tight">
+        <a href={`#${id}`} className="hover:text-ink">
+          {title}
+          <span className="ml-2 text-acid opacity-0 transition-opacity group-hover:opacity-100">#</span>
+        </a>
+      </h2>
       <div className="mt-4 space-y-3 text-[0.95rem] leading-relaxed text-ink-soft">{children}</div>
     </section>
   );
@@ -60,31 +78,107 @@ export function DocsView() {
     { id: "architecture", label: s({ fr: "Architecture", en: "Architecture", zh: "架构" }) },
     { id: "agents", label: s({ fr: "Agents", en: "Agents", zh: "智能体" }) },
     { id: "mcp", label: s({ fr: "Connecter un agent (MCP)", en: "Connect an agent (MCP)", zh: "接入智能体（MCP）" }) },
-    { id: "workflows", label: s({ fr: "Copilote et workflows", en: "Copilot and workflows", zh: "副驾驶与工作流" }) },
+    { id: "workflows", label: s({ fr: "Chat et console", en: "Chat and console", zh: "对话与控制台" }) },
     { id: "kpis", label: s({ fr: "Indicateurs métier", en: "Business KPIs", zh: "业务指标" }) },
     { id: "security", label: s({ fr: "Sécurité", en: "Security", zh: "安全" }) },
   ];
 
+  const groups = [
+    { label: s({ fr: "Démarrer", en: "Get started", zh: "入门" }), ids: ["start", "architecture"] },
+    { label: s({ fr: "Construire", en: "Build", zh: "构建" }), ids: ["agents", "mcp", "workflows"] },
+    { label: s({ fr: "Référence", en: "Reference", zh: "参考" }), ids: ["kpis", "security"] },
+  ];
+  const label = (id: string) => toc.find((x) => x.id === id)?.label ?? id;
+
+  // Scrollspy: highlight the section being read.
+  const [active, setActive] = useState("start");
+  useEffect(() => {
+    const io = new IntersectionObserver(
+      (entries) => {
+        const top = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (top) setActive(top.target.id);
+      },
+      { rootMargin: "-20% 0px -70% 0px" },
+    );
+    document.querySelectorAll("article section[id]").forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+
+  // Search: filters the menu, Cmd/Ctrl+K focuses it, Enter jumps to the first match.
+  const [query, setQuery] = useState("");
+  const search = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        search.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+  const match = (id: string) => label(id).toLowerCase().includes(query.trim().toLowerCase());
+  const firstMatch = toc.find((x) => match(x.id));
+
+  const repo = (path: string) => `${GITHUB_URL}/blob/main/${path}`;
+  const sources = [
+    { path: "README.md", label: s({ fr: "Vue d'ensemble du projet", en: "Project overview", zh: "项目概览" }) },
+    { path: "shared/API.md", label: s({ fr: "API du jumeau", en: "Twin API", zh: "孪生 API" }) },
+    { path: "shared/AGENT_INTEGRATION.md", label: s({ fr: "Brancher un agent", en: "Agent integration", zh: "智能体接入" }) },
+    { path: "docs/architecture.md", label: s({ fr: "Architecture détaillée", en: "Detailed architecture", zh: "详细架构" }) },
+  ];
+
   return (
-    <div className="mx-auto grid max-w-[1240px] grid-cols-1 gap-12 px-6 py-14 lg:grid-cols-[220px_minmax(0,1fr)]">
+    <div className="mx-auto grid max-w-[1320px] grid-cols-1 gap-10 px-6 py-12 lg:grid-cols-[230px_minmax(0,1fr)] xl:grid-cols-[230px_minmax(0,1fr)_220px]">
+      {/* left: search + grouped menu */}
       <aside className="lg:sticky lg:top-24 lg:self-start">
-        <p className="eyebrow">Documentation</p>
-        <ul className="mt-4 space-y-1 border-l border-line">
-          {toc.map((x) => (
-            <li key={x.id}>
-              <a href={`#${x.id}`} className="-ml-px block border-l border-transparent py-1.5 pl-4 text-[0.88rem] text-ink-soft hover:border-acid hover:text-ink">
-                {x.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-        <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="mt-6 flex items-center gap-1 font-mono text-[0.7rem] text-muted hover:text-ink">
-          GitHub <ArrowUpRight className="size-3" />
-        </a>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (firstMatch) document.getElementById(firstMatch.id)?.scrollIntoView({ behavior: "smooth" });
+          }}
+          className="flex items-center gap-2 border border-line bg-paper px-3 py-2 focus-within:border-acid"
+        >
+          <input
+            ref={search}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={s({ fr: "Rechercher…", en: "Search…", zh: "搜索…" })}
+            className="w-full bg-transparent text-[0.85rem] outline-none placeholder:text-muted"
+          />
+          <kbd className="border border-line px-1.5 font-mono text-[0.6rem] text-muted">⌘K</kbd>
+        </form>
+        <nav className="mt-6 space-y-6">
+          {groups.map((g) => {
+            const ids = g.ids.filter(match);
+            if (!ids.length) return null;
+            return (
+              <div key={g.label}>
+                <p className="eyebrow">{g.label}</p>
+                <ul className="mt-2 border-l border-line">
+                  {ids.map((id) => (
+                    <li key={id}>
+                      <a
+                        href={`#${id}`}
+                        className={`-ml-px block border-l py-1.5 pl-4 text-[0.88rem] transition-colors ${active === id ? "border-acid text-ink" : "border-transparent text-ink-soft hover:border-line hover:text-ink"}`}
+                      >
+                        {label(id)}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+          {!firstMatch && <p className="text-[0.85rem] text-muted">{s({ fr: "Aucun résultat.", en: "No results.", zh: "无结果。" })}</p>}
+        </nav>
       </aside>
 
       <article className="min-w-0 max-w-[780px]">
-        <h1 className="display text-[clamp(2.4rem,5vw,4rem)]">{s({ fr: "Documentation", en: "Documentation", zh: "文档" })}</h1>
+        <p className="font-mono text-[0.7rem] text-muted">
+          Docs <span className="mx-1">/</span> <span className="text-ink">{label(active)}</span>
+        </p>
+        <h1 className="display mt-4 text-[clamp(2.4rem,5vw,4rem)]">{s({ fr: "Documentation", en: "Documentation", zh: "文档" })}</h1>
         <p className="mt-4 mb-12 max-w-[60ch] text-[1.05rem] text-ink-soft">
           {s({
             fr: "Tout pour faire tourner OpenFactory en local, brancher vos agents et lire les indicateurs.",
@@ -94,17 +188,26 @@ export function DocsView() {
         </p>
 
         <Section id="start" n="01" title={toc[0].label}>
-          <p>{s({ fr: "Trois services, un seul lien (la web app relaie l'API du jumeau).", en: "Three services, one link (the web app proxies the twin API).", zh: "三个服务，一个入口（网页应用代理孪生 API）。" })}</p>
+          <p>{s({ fr: "Le jumeau, la web app et les agents. La web app relaie l'API du jumeau : un seul lien.", en: "The twin, the web app and the agents. The web app proxies the twin API: one link.", zh: "孪生、网页应用与智能体。网页应用代理孪生 API：一个入口。" })}</p>
           <Code title="terminal">{`git clone ${GITHUB_URL}.git && cd OpenFactory
 
-# 1. digital twin (Python stdlib): API, MCP, Modbus
-cd backend && python -m twin web --port 8080 --live --speed 60
+# 1. digital twin (Python stdlib): API, MCP, Modbus, one year of history
+docker compose up -d --build twin                                          # :8080
 
-# 2. web app (Next.js): dashboard, supervision, copilot, workflows
+# 2. OpenClaw agents: installs the 6 agents, then starts the gateway
+TWIN_URL=http://127.0.0.1:8080 agents/scripts/install.sh --apply
+openclaw gateway
+
+# 3. ops service (badges, work orders, crew memory)
+python agents/ops/server.py                                                # :8001
+
+# 4. web app (Next.js): chat, console, supervision, agents
 cd front-viz && cp .env.local.example .env.local && npm i && npm run dev   # :3000
 
-# 3. OpenClaw agents (optional): installs of-chief, of-machines, ...
-TWIN_URL=http://127.0.0.1:8080 agents/scripts/install.sh --apply`}</Code>
+# 5. this site: landing, sign-in, docs (the web app serves it on :3000)
+cd site && npm i && npm run dev                                            # :3002
+
+# then open http://localhost:3000 (sign in with any email)`}</Code>
         </Section>
 
         <Section id="architecture" n="02" title={toc[1].label}>
@@ -117,21 +220,25 @@ TWIN_URL=http://127.0.0.1:8080 agents/scripts/install.sh --apply`}</Code>
           </p>
           <Code>{`twin (backend/) ──state, events──▶ web app (front-viz/)  ◀── human approves
    │  ▲                                     │
- webhook  MCP /mcp                      /api/copilot
+ webhook  MCP /mcp                      /api/chat
    ▼  │                                     ▼
-OpenClaw gateway ── of-chief ─┬─ of-machines   of-critic
-                              └─ of-market     of-coach ──▶ ops (badges, memory)`}</Code>
+OpenClaw gateway ── ATLAS ─┬─ TITAN    (stations, live)       crew: you chat with them
+                           └─ MERCURY  (suppliers, Exa)
+                    ATLAS ─┬─ MEDIC    (repair queue)          background: ATLAS calls them
+                           ├─ SENTINEL (challenges risky actions)
+                           └─ ORACLE   (reviews, lessons) ──▶ ops (badges, memory)`}</Code>
         </Section>
 
         <Section id="agents" n="03" title={toc[2].label}>
           <Table
             head={["agent", s({ fr: "rôle", en: "role", zh: "职责" }), s({ fr: "outils", en: "tools", zh: "工具" })]}
             rows={[
-              ["of-chief", s({ fr: "Diagnostique, simule, propose, rédige les comptes rendus", en: "Diagnoses, simulates, proposes, writes reports", zh: "诊断、模拟、建议、撰写报告" }), "twin MCP, ops"],
-              ["of-machines", s({ fr: "État des 6 postes, criticité par les tampons (Antoine)", en: "State of the 6 stations, buffer-based criticality", zh: "6 个工位状态，基于缓存的严重度" }), "twin MCP, data/"],
-              ["of-market", s({ fr: "Prix matières et fournisseurs, sourcés", en: "Sourced material prices and suppliers", zh: "有来源的原材料价格与供应商" }), "Exa"],
-              ["of-critic", s({ fr: "Conteste les décisions à risque", en: "Challenges risky decisions", zh: "质疑高风险决策" }), "twin MCP"],
-              ["of-coach", s({ fr: "Note chaque incident, écrit des leçons", en: "Scores each incident, writes lessons", zh: "为每次事件评分并总结经验" }), "ops memory"],
+              ["ATLAS · of-chief", s({ fr: "Directeur d'usine : diagnostique, simule, propose, une personne valide", en: "Plant manager: diagnoses, simulates, proposes, a human approves", zh: "厂长：诊断、模拟、建议，由人批准" }), "twin MCP, ops"],
+              ["TITAN · of-machines", s({ fr: "Opérations : état des 6 postes, criticité par les tampons", en: "Operations: state of the 6 stations, buffer-based criticality", zh: "运营：6 个工位状态，基于缓存的严重度" }), "twin MCP"],
+              ["MERCURY · of-market", s({ fr: "Achats : prix matières et fournisseurs, sourcés", en: "Procurement: sourced material prices and suppliers", zh: "采购：有来源的原材料价格与供应商" }), "Exa"],
+              ["MEDIC · of-maintenance", s({ fr: "Arrière-plan : classe les dépannages, prépare les ordres de travail", en: "Background: ranks repairs, prepares the work orders", zh: "后台：排序维修并准备工单" }), "twin MCP, archive"],
+              ["SENTINEL · of-critic", s({ fr: "Arrière-plan : conteste les actions à risque avant validation", en: "Background: challenges risky actions before approval", zh: "后台：在批准前质疑高风险操作" }), "twin MCP"],
+              ["ORACLE · of-coach", s({ fr: "Arrière-plan : note chaque incident, écrit des leçons", en: "Background: scores each incident, writes lessons", zh: "后台：为每次事件评分并总结经验" }), "ops memory"],
             ]}
           />
         </Section>
@@ -156,16 +263,16 @@ OpenClaw gateway ── of-chief ─┬─ of-machines   of-critic
         <Section id="workflows" n="05" title={toc[4].label}>
           <p>
             {s({
-              fr: "Copilote : posez une question, l'agent lit le jumeau et la mémoire, lance des simulations et rend un compte rendu (Constat, Analyse, Simulations, Recommandation, Sources). Mode lecture seule.",
-              en: "Copilot: ask a question, the agent reads the twin and memory, runs simulations and returns a report (Findings, Analysis, Simulations, Recommendation, Sources). Read-only mode.",
-              zh: "副驾驶：提出问题，智能体读取孪生与记忆、运行模拟并返回报告（现状、分析、模拟、建议、来源）。只读模式。",
+              fr: "Chat : parlez à ATLAS, MERCURY ou TITAN. Chaque agent a ses questions suggérées et ses actions en un clic ; MERCURY cherche sur le web avec Exa et cite ses sources. Les réponses viennent du vrai agent OpenClaw, avec les outils MCP du jumeau.",
+              en: "Chat: talk to ATLAS, MERCURY or TITAN. Each agent has its suggested questions and one-click actions; MERCURY searches the web with Exa and cites its sources. Answers come from the real OpenClaw agent, with the twin's MCP tools.",
+              zh: "对话：与 ATLAS、MERCURY 或 TITAN 交流。每个智能体都有推荐问题和一键操作；MERCURY 用 Exa 搜索网络并注明来源。回答来自真实的 OpenClaw 智能体，并使用孪生的 MCP 工具。",
             })}
           </p>
           <p>
             {s({
-              fr: "Workflows : chaînes d'étapes pour tester vos agents automatiquement. Réinitialiser, injecter un scénario, attendre la proposition, noter (délai de réaction, option choisie contre meilleure option simulée), puis demander un rapport si une condition est vraie.",
-              en: "Workflows: step chains to test your agents automatically. Reset, inject a scenario, wait for the proposal, score it (reaction time, chosen vs best simulated option), then ask for a report when a condition holds.",
-              zh: "工作流：自动测试智能体的步骤链。重置、注入场景、等待提议、评分（响应时间、所选方案与最佳模拟方案对比），满足条件时再请求报告。",
+              fr: "Console : l'horloge, les scénarios, la décision en attente à valider ou refuser, et l'activité des agents. Chaque validation est signée avec le nom de votre profil dans le journal d'audit du jumeau.",
+              en: "Console: the clock, the scenarios, the pending decision to approve or reject, and the agents' activity. Every approval is signed with your profile name in the twin's audit log.",
+              zh: "控制台：时钟、场景、待批准或拒绝的决策以及智能体活动。每次批准都会以您的个人资料姓名记录在孪生的审计日志中。",
             })}
           </p>
         </Section>
@@ -204,6 +311,24 @@ OpenClaw gateway ── of-chief ─┬─ of-machines   of-critic
           </ul>
         </Section>
       </article>
+
+      {/* right: source files in the repo */}
+      <aside className="hidden xl:sticky xl:top-24 xl:block xl:self-start">
+        <p className="eyebrow">{s({ fr: "Dans le dépôt", en: "In the repo", zh: "仓库中" })}</p>
+        <ul className="mt-3 space-y-3">
+          {sources.map((f) => (
+            <li key={f.path}>
+              <a href={repo(f.path)} target="_blank" rel="noreferrer" className="group block">
+                <span className="block font-mono text-[0.72rem] text-ink group-hover:text-acid">{f.path}</span>
+                <span className="block text-[0.8rem] text-muted">{f.label}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <a href={repo("site/src/app/docs/docs-view.tsx")} target="_blank" rel="noreferrer" className="mt-8 flex items-center gap-1 border-t border-line pt-4 font-mono text-[0.7rem] text-muted hover:text-ink">
+          {s({ fr: "Modifier cette page", en: "Edit this page", zh: "编辑此页" })} <ArrowUpRight className="size-3" />
+        </a>
+      </aside>
     </div>
   );
 }

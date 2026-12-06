@@ -1,12 +1,10 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { API } from "./twinClient";
-import { useTwin } from "./useTwin";
+import { useTwin, type RawState } from "./useTwin";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 /** Raw twin state (contract shared/schema/factory_state.schema.json), read as is. */
-export type RawState = Record<string, any>;
+export type { RawState };
 
 /** One sample per simulated minute, for business charts. */
 export type Sample = { t: number; vph: number; oee: number | null; produced: number | null; reference: number | null; lostEur: number | null };
@@ -15,7 +13,6 @@ export type Sample = { t: number; vph: number; oee: number | null; produced: num
 export type LinkStatus = { status: "live" | "stale" | "offline" | "connecting"; since: number | null };
 
 type TwinData = ReturnType<typeof useTwin> & {
-  raw: RawState | null;
   samples: Sample[];
   /** Line throughput history (veh/h), kept for the small sparkline. */
   history: number[];
@@ -27,10 +24,10 @@ const OFFLINE_AFTER_MS = 6000;
 const TwinContext = createContext<TwinData | null>(null);
 const MAX_SAMPLES = 480;
 
-/** One poll of the twin for the whole app: every page reads the same state. */
+/** One poll of the twin for the whole app (useTwin): every page reads the same state. */
 export function TwinProvider({ children }: { children: ReactNode }) {
   const twin = useTwin();
-  const [raw, setRaw] = useState<RawState | null>(null);
+  const { raw } = twin;
   const [samples, setSamples] = useState<Sample[]>([]);
   const lastT = useRef(-1);
   const lastOk = useRef<number | null>(null);
@@ -60,45 +57,28 @@ export function TwinProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(id);
   }, []);
 
+  // Samples and freshness, derived from each new raw state received by useTwin.
   useEffect(() => {
-    let active = true;
-    const load = async () => {
-      try {
-        const res = await fetch(`${API}/state?view=summary`, { cache: "no-store", signal: AbortSignal.timeout(2500) });
-        if (!res.ok) return;
-        const body = await res.json();
-        if (!active || !body.state) return;
-        const s = body.state;
-        setRaw(s);
-        const now = Date.now();
-        lastOk.current = now;
-        const t = s.clock?.sim_minute ?? 0;
-        clockRef.current = { paused: !!s.clock?.paused, speed: s.clock?.speed ?? 60, ended: t >= (s.clock?.shift_duration_min ?? Infinity) };
-        if (lastT.current >= 0 && t > lastT.current) sawAdvance.current = true;
-        if (t < lastT.current) sawAdvance.current = false; // reset: wait for the clock to move again
-        if (t !== lastT.current || lastChange.current == null || s.clock?.paused) lastChange.current = now;
-        if (t < lastT.current) setSamples([]);
-        if (t !== lastT.current) {
-          const k = s.kpis ?? {};
-          setSamples((prev) =>
-            [...prev, { t, vph: k.throughput_vph ?? 0, oee: k.oee_pct ?? null, produced: k.vehicles_produced ?? null, reference: k.reference_veh ?? null, lostEur: k.lost_value_eur ?? null }].slice(-MAX_SAMPLES),
-          );
-        }
-        lastT.current = t;
-      } catch {
-        /* twin unreachable: pages fall back to the mapped state */
-      }
-    };
-    load();
-    const id = setInterval(load, 2000);
-    return () => {
-      active = false;
-      clearInterval(id);
-    };
-  }, []);
+    const s = raw;
+    if (!s) return;
+    const now = Date.now();
+    lastOk.current = now;
+    const t = s.clock?.sim_minute ?? 0;
+    clockRef.current = { paused: !!s.clock?.paused, speed: s.clock?.speed ?? 60, ended: t >= (s.clock?.shift_duration_min ?? Infinity) };
+    if (lastT.current >= 0 && t > lastT.current) sawAdvance.current = true;
+    if (t < lastT.current) sawAdvance.current = false; // reset: wait for the clock to move again
+    if (t !== lastT.current || lastChange.current == null || s.clock?.paused) lastChange.current = now;
+    if (t !== lastT.current) {
+      const k = s.kpis ?? {};
+      const sample = { t, vph: k.throughput_vph ?? 0, oee: k.oee_pct ?? null, produced: k.vehicles_produced ?? null, reference: k.reference_veh ?? null, lostEur: k.lost_value_eur ?? null };
+      const restart = t < lastT.current;
+      setSamples((prev) => (restart ? [sample] : [...prev, sample].slice(-MAX_SAMPLES)));
+    }
+    lastT.current = t;
+  }, [raw]);
 
   const history = samples.map((s) => s.vph);
-  return <TwinContext.Provider value={{ ...twin, raw, samples, history, link }}>{children}</TwinContext.Provider>;
+  return <TwinContext.Provider value={{ ...twin, samples, history, link }}>{children}</TwinContext.Provider>;
 }
 
 export function useTwinData(): TwinData {

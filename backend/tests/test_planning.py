@@ -1,8 +1,6 @@
 """Planification de production : ordre (modèles x quantités, délai) chiffré par le moteur."""
 import pytest
-
-from twin import Engine, TwinError
-from twin import planning
+from twin import Engine, TwinError, planning
 
 MIXED = {"lines": [{"model": "city", "qty": 300}, {"model": "suv", "qty": 250}, {"model": "ev", "qty": 200}], "days": 1}
 CITY = {"lines": [{"model": "city", "qty": 400}], "days": 1}

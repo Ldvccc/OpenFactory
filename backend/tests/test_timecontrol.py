@@ -6,7 +6,6 @@ import urllib.error
 import urllib.request
 
 import pytest
-
 from twin import Engine, TwinError, auth
 from twin.runner import run_loop
 from twin.store import Store
@@ -147,3 +146,34 @@ def test_runner_without_agent_runs_through_alarms_and_clears_inherited_pause(tmp
     run_loop(store, 600, 480, max_steps=30, auto_pause=False)
     eng = store.load()
     assert not eng.state["paused"] and eng.minute > 30  # a traversé pré-alerte et alarme sans s'arrêter
+
+
+def test_server_runner_honours_slow_speeds(tmp_path):
+    """Mode serveur (stop) : à x10, une minute simulée toutes les 6 s, même si la boucle se réveille chaque seconde."""
+    store = Store(tmp_path, export_path=None)
+    store.save(Engine())
+    stop = threading.Event()
+    th = threading.Thread(target=run_loop, args=(store, 10, 480), kwargs={"stop": stop, "auto_pause": False}, daemon=True)
+    th.start()
+    time.sleep(3.5)
+    stop.set()
+    th.join(5)
+    assert store.load().minute == 1  # première minute immédiate, la suivante seulement après 6 s
+
+
+def test_export_is_throttled_but_caught_up(tmp_path, monkeypatch):
+    """L'export complet est écrit au plus toutes les EXPORT_MIN_S secondes ; un export reporté est rattrapé."""
+    import twin.store as store_mod
+    monkeypatch.setattr(store_mod, "EXPORT_MIN_S", 0.3)
+    out = tmp_path / "factory_state.json"
+    store = Store(tmp_path / "home", export_path=out)
+    eng = Engine()
+    store.save(eng)
+    first = out.stat().st_mtime_ns
+    eng.tick(1)
+    store.save(eng)  # trop tôt : reporté
+    assert out.stat().st_mtime_ns == first and not store.export_stale
+    time.sleep(0.35)
+    assert store.export_stale
+    store.save(eng)
+    assert json.loads(out.read_text(encoding="utf-8"))["clock"]["sim_minute"] == 1

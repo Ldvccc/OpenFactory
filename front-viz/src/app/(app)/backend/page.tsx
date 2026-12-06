@@ -6,6 +6,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { humanApi, twinApi } from "@/lib/twinClient";
+import { useTwinData } from "@/lib/TwinProvider";
 import { EquipmentCard, RealDataBadge } from "@/components/EquipmentCard";
 import { IconChart } from "@/components/icons";
 import { reasonLabel } from "@/lib/labels";
@@ -69,7 +70,10 @@ function Card({ title, children, extra }: { title: string; children: React.React
 }
 
 export default function BackendPage() {
-  const [state, setState] = useState<Raw | null>(null);
+  // State from the app's single poll (TwinProvider). Right after an action, one immediate read is shown
+  // until the next poll brings it, so the console reacts at once without polling on its own.
+  const { raw, state: live } = useTwinData();
+  const [fresh, setFresh] = useState<Raw | null>(null);
   const [error, setError] = useState<string>("");
   const [speed, setSpeed] = useState(60);
   const [x, setX] = useState(10);
@@ -84,24 +88,20 @@ export default function BackendPage() {
   const [busy, setBusy] = useState("");
   const [reason, setReason] = useState("");
 
+  const state: Raw | null = fresh ?? raw;
+  const offline = live?.source === "offline";
+  useEffect(() => {
+    setFresh(null); // eslint-disable-line react-hooks/set-state-in-effect -- the shared poll has caught up
+  }, [raw]);
+
   const refresh = useCallback(async () => {
     try {
       const data = await twinApi<{ state: Raw }>("/state?view=all");
-      setState(data.state);
-      setError("");
-    } catch (e) {
-      setError(`Twin unreachable: ${e instanceof Error ? e.message : e}`);
+      setFresh(data.state);
+    } catch {
+      /* the shared poll reports the twin as offline */
     }
   }, []);
-
-  useEffect(() => {
-    const first = setTimeout(refresh, 0);
-    const id = setInterval(refresh, 1000);
-    return () => {
-      clearTimeout(first);
-      clearInterval(id);
-    };
-  }, [refresh]);
 
   const act = useCallback(
     async (label: string, path: string, body: unknown = {}) => {
@@ -131,7 +131,7 @@ export default function BackendPage() {
     return (
       <div className="flex min-h-full flex-col bg-canvas">
         <Header state={null} />
-        <p className="p-6 text-sm text-slate-500">{error || "Connecting to the twin…"}</p>
+        <p className="p-6 text-sm text-slate-500">{error || (offline ? "Twin unreachable." : "Connecting to the twin…")}</p>
       </div>
     );
   }
@@ -172,7 +172,7 @@ export default function BackendPage() {
           {busy && <span className="text-slate-400">{busy}…</span>}
         </span>
       </div>
-      {error && <p className="bg-red-50 px-4 py-1.5 text-xs text-red-700">{error}</p>}
+      {(error || offline) && <p className="bg-red-50 px-4 py-1.5 text-xs text-red-700">{error || "Twin unreachable: last values received, not live."}</p>}
 
       {/* KPI du poste en cours */}
       <div className="grid grid-cols-2 gap-2 px-4 pt-3 sm:grid-cols-4">

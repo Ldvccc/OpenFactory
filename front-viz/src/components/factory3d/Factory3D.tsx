@@ -131,7 +131,8 @@ export default function Factory3D({
   return (
     <div className="relative h-full w-full">
       <Canvas
-        shadows={!lowQuality}
+        // "percentage" = PCFShadowMap: three r187 dropped PCFSoftShadowMap (what `shadows` alone asks for).
+        shadows={lowQuality ? false : "percentage"}
         camera={{ position: [SCENE_CENTER_X, 30, 50], fov: 38, near: 0.5, far: 500 }}
         dpr={lowQuality ? 1 : [1, 1.5]}
         onCreated={({ gl }) => {
