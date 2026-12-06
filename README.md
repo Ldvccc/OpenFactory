@@ -1,117 +1,149 @@
+<div align="center">
+
+<img src="site/src/app/icon.svg" width="72" alt="OpenFactory logo" />
+
 # OpenFactory
 
-**Votre usine, connectée. Vos agents, aux commandes.**
+**The factory your AI agents can read.**<br/>
+A real-time digital twin of a car assembly line, run by a crew of OpenClaw agents.<br/>
+The twin simulates, the agents propose, a human decides.
 
-Jumeau numérique d'usine automobile piloté par des agents OpenClaw : le jumeau simule, les agents proposent,
-un humain valide. Projet construit pendant le Claw Hack Shenzhen (4 et 5 décembre 2026).
+[![CI](https://github.com/Ldvccc/OpenFactory/actions/workflows/ci.yml/badge.svg)](https://github.com/Ldvccc/OpenFactory/actions/workflows/ci.yml)
+![Next.js 16](https://img.shields.io/badge/Next.js-16-000?logo=nextdotjs)
+![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
+![MCP](https://img.shields.io/badge/agents-MCP-1c1de6)
+![Built at ClawHack Shenzhen](https://img.shields.io/badge/built%20at-ClawHack%20Shenzhen%202026-e5484d)
 
-## Architecture
+[Quick start](#quick-start) · [How it works](#how-it-works) · [The agents](#the-agents) · [API](shared/API.md) · [Docs](#documentation)
 
-```mermaid
-flowchart TD
-    site["Site vitrine<br/><code>site/</code>"] --> web
-    subgraph produit["Produit"]
-        web["Web app (front)<br/><code>front-viz/</code>"] <-->|"API v1 + SSE"| twin["Jumeau (back)<br/><code>backend/</code>"]
-    end
-    twin <-->|"MCP + webhook"| market["Agent A · Marché<br/><code>agents/</code>"]
-    twin <-->|"MCP + webhook"| machine["Agent B · Machine<br/><code>agents/</code>"]
-    market --> ceo["Agent C · CEO<br/><code>agents/</code>"]
-    machine --> ceo
-    ceo --> hw["Hardware (badges, andon)<br/><code>hardware/</code>"]
-    machine --> hw
-```
+<br/>
 
-Détails : [`docs/architecture.md`](docs/architecture.md). Contrats : [`shared/`](shared).
+<img src="docs/screenshots/landing.jpg" alt="OpenFactory landing page: an isometric assembly line with live counters read from the digital twin" />
 
-## Le dépôt
+</div>
 
-| Dossier | Contenu | Responsable |
+## What's inside
+
+One repository, four building blocks that talk through a single contract: the twin is the only source of truth.
+
+| Block | What it does | Folder |
 | --- | --- | --- |
-| [`backend/`](backend) | Jumeau : moteur de simulation, API HTTP v1 à rôles, serveur MCP, Modbus, CLI `python -m twin` | Ludo |
-| [`front-viz/`](front-viz) | Web app Next.js : dashboard, console, supervision 3D, agents et alertes | Matthieu |
-| [`shared/`](shared) | Contrats : API, schéma de l'état, guide d'intégration des agents, exemples réels | Ludo |
-| [`openclaw/`](openclaw) | Skill `factory-twin` : procédure de base d'un agent branché sur le jumeau | Ludo |
-| [`agents/`](agents) | Équipe d'agents OpenClaw (marché, machine, CEO, critique, coach), service ops, banc d'essai | Sacha, Antoine |
-| [`site/`](site) | Site vitrine : accueil en direct, sign-in, docs, équipe | Sacha |
-| [`hardware/`](hardware) | Badges opérateurs, voyant andon | Ludo |
-| [`data/`](data) | Plan de la ligne et stocks d'origine (référence de conception) | Antoine |
-| [`docs/`](docs) | Vision, architecture, rôles et conventions, design | Équipe |
+| **Digital twin** | Simulates 6 stations and 160 sensors minute by minute, with faults, wear and alarms. Serves an HTTP API with roles, a live event stream, an MCP server for agents and Modbus for industrial clients. Replays real sensor recordings and holds one simulated year of history. | [`backend/`](backend) |
+| **Web app** | The operator's screen: chat with the agents, a console to drive the twin, line synoptic and 3D plant, performance, alarms (ISA-18.2), history and instrumentation. | [`front-viz/`](front-viz) |
+| **Agents** | A crew of OpenClaw agents running on Claude. They read the twin, search the web, weigh options and propose actions that a human approves. | [`agents/`](agents) |
+| **Website** | Landing page with live counters, sign-in, docs and team page, served on the same address as the app. | [`site/`](site) |
 
-## Lancer l'ensemble : un seul lien, http://localhost:3000
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/plant3d.jpg" alt="3D view of the plant" /><p align="center"><b>3D plant</b>: click the building to enter, then a station, then a machine</p></td>
+    <td width="50%"><img src="docs/screenshots/supervision.jpg" alt="Line synoptic" /><p align="center"><b>Line synoptic</b>: throughput, load, health and buffers per station</p></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/chat.jpg" alt="Chat with an agent" /><p align="center"><b>Chat</b>: one conversation per agent, live plant context</p></td>
+    <td><img src="docs/screenshots/console.jpg" alt="Twin console" /><p align="center"><b>Console</b>: scenarios, clock and the live event stream</p></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/history.jpg" alt="One simulated year of history" /><p align="center"><b>History</b>: one simulated year, reliability and past decisions</p></td>
+    <td><img src="docs/screenshots/agents.jpg" alt="The agent crew" /><p align="center"><b>Agents</b>: who does what, with real status and live tests</p></td>
+  </tr>
+</table>
+
+## Quick start
+
+You need Docker, Node 22+ and [uv](https://docs.astral.sh/uv/). Everything opens on **one address: http://localhost:3000**.
 
 ```bash
-docker compose up -d --build                        # jumeau (API interne 8080, Modbus 5020)
-agents/scripts/install.sh --apply                   # agents OpenClaw (une fois ; macOS, Linux, Windows Git Bash)
-openclaw gateway                                    # gateway OpenClaw : garde les agents chauds (réponses en ~1 min)
-python agents/ops/server.py                         # service ops :8001 (dépendances : fastapi, uvicorn, httpx ; uv run le fait seul)
-cd site && npm ci && npm run dev                    # site vitrine (servi via :3000, écoute sur :3002)
-cd front-viz && npm ci && npm run dev               # web app : http://localhost:3000, l'unique adresse
-# ou tout en Docker (jumeau + site + web app) : docker compose --profile front up -d --build
+git clone https://github.com/Ldvccc/OpenFactory.git && cd OpenFactory
+docker compose --profile front up -d --build    # twin + website + web app
 ```
 
-Une seule adresse, http://localhost:3000 : `/` est l'accueil du site vitrine, `/docs` et `/team` aussi
-(Next.js multi-zones, voir `front-viz/next.config.ts`). **Sign in** (`/signin`) demande un email, pose le cookie
-`of_session` et ouvre la web app sur `/chat`. Sans ce cookie, `front-viz/src/proxy.ts` renvoie les pages de l'app
-vers `/signin` et ses routes `/api/*` répondent 401. **Sign out** (menu ou page Profile) efface le cookie.
-C'est une porte légère de démonstrateur, pas un vrai compte : pas de mot de passe, l'email est seulement noté
-dans `site/.data/signups.jsonl` (ignoré par git).
+Open http://localhost:3000, click **Sign in**, enter any email and you are in the app.
 
-Secrets, jamais dans git : `ANTHROPIC_API_KEY`, `EXA_API_KEY` et `TWIN_AGENT_KEY` (clé agent du jumeau) dans
-`~/.openclaw/.env` ; `TWIN_HUMAN_TOKEN`, `EXA_API_KEY` et `OPENCLAW_COPILOT=1` dans `front-viz/.env.local`.
-La page **API & Connections** de la web app vérifie chaque liaison en vrai (jumeau, MCP, OpenClaw, Claude, Exa,
-service ops) et lance un test réel par agent.
+<details>
+<summary><b>Run without Docker, or with the agents</b></summary>
 
-Les actions humaines (validation, acquittement, pannes,
-horloge) passent par le relais `/api/human` du serveur Next : jeton humain lu dans `TWIN_HUMAN_TOKEN`
-(`front-viz/.env.local`, côté serveur) ou demandé une fois dans le navigateur. Voir `front-viz/.env.local.example`
-(`EXA_API_KEY` pour la recherche web du Chat, `OPENCLAW_COPILOT=1` pour parler aux agents).
+```bash
+docker compose up -d --build                  # twin only (API on :8080, Modbus on :5020)
+cd site && npm ci && npm run dev              # website, served through :3000 (listens on :3002)
+cd front-viz && npm ci && npm run dev         # web app: http://localhost:3000
 
-La web app (en anglais). Menu du haut : Chat, Console, Supervision, Agents ; en bas : Docs, API & Connections,
-Settings, Profile.
-- **Chat** : une conversation par agent, chacun avec ses questions suggérées et ses actions en un clic (MERCURY
-  cherche sur le web avec Exa, sources citées) ; conversations gardées dans le navigateur, avec recherche ;
-  commandes `/sources`, `/web <requête>`, `/help` ;
-- **Console** : le jumeau numérique (horloge, scénarios, décision en attente, activité des agents) ;
-- **Supervision** : ligne et vue 3D en temps réel, onglets **Performance**, **Alarms** (ISA-18.2, acquittement),
-  **History** (un an de production simulé : bilan mensuel, fiabilité MTBF/MTTR, incidents passés avec la décision
-  prise et les mesures autour ; mémoire des agents, outils MCP `archive_*`) et **Instrumentation** (chaque machine,
-  capteurs, pannes) ;
-- **Agents** : l'équipe avec qui l'on parle, ATLAS (directeur d'usine), MERCURY (achats, Exa) et TITAN (opérations
-  machines) ; un clic ouvre la fiche (rôle, outils, limites, état réel dans OpenClaw, test en direct). ORACLE
-  (revue des incidents, leçons), MEDIC (ordre des dépannages, agent d'Antoine) et SENTINEL (contestation des actions
-  à risque) tournent **en arrière-plan** : ATLAS les appelle lui-même (`sessions_send`, voir
-  `agents/workspaces/of-chief/SOUL.md`) ; leur état et leur test sont sur **API & Connections**. Identifiants
-  OpenClaw inchangés ;
-- **Docs** (la documentation du site), **API & Connections** (vérifications réelles), **Settings** (préférences,
-  notifications, accès et sécurité, versions), **Profile** (le nom signe vos actions dans le journal d'audit ;
-  bouton Sign out).
+# Agents (optional, once): installs the OpenClaw crew and wires it to the twin
+agents/scripts/install.sh --apply
+openclaw gateway                              # keeps the agents warm
+uv run agents/ops/server.py                   # ops service on :8001 (badges, tasks, market prices)
+```
 
-Quand le jumeau ne répond plus, l'app garde les dernières valeurs reçues en les signalant comme telles ; elle
-n'invente jamais de données.
+Secrets never go in git. `ANTHROPIC_API_KEY`, `EXA_API_KEY` and `TWIN_AGENT_KEY` live in `~/.openclaw/.env`;
+`TWIN_HUMAN_TOKEN`, `EXA_API_KEY` and `OPENCLAW_COPILOT=1` in `front-viz/.env.local` (see
+[`.env.local.example`](front-viz/.env.local.example)). Tokens are created once with `python -m twin init-token` and
+`init-agent-key` (see [`backend/README.md`](backend/README.md)). The **API & Connections** page checks every link for real.
 
-Le site vitrine est en anglais par défaut (FR / 中文 via l'icône planète), avec des compteurs lus en direct
-sur le jumeau, une page **`/docs`**, une page **`/team`** et la page **Sign in** qui ouvre la web app.
+`agents/scripts/ai-mode.sh off` switches off every paid AI call without deleting any key.
 
-Le serveur Next.js relaie l'API (`/api/v1`) vers le jumeau : le navigateur ne parle qu'au port 3000.
-Jetons (une fois) : voir `backend/README.md` (`init-token`, `init-agent-key`). Agents : `agents/README.md`.
+</details>
+
+## How it works
+
+```mermaid
+flowchart LR
+    site["Website<br/><code>site/</code>"] -->|Sign in| web
+    web["Web app<br/><code>front-viz/</code>"] <-->|"API v1 + SSE"| twin["Digital twin<br/><code>backend/</code>"]
+    twin <-->|"MCP + webhook"| crew["OpenClaw agents<br/><code>agents/</code>"]
+    crew -->|"proposal"| web
+    crew --> hw["Badges and andon<br/><code>hardware/</code>"]
+```
+
+1. **The twin detects** a drift, a breakdown or a rate request and raises an alarm.
+2. **It wakes the agents.** They read the plant through MCP, compare options A, B and C on a copy of the twin and check prices on the web.
+3. **They propose** one option with its cost and risk. Nothing changes on its own.
+4. **A human approves or rejects** in the console. Only the human token can act, and it is never given to an agent.
+
+Every number on screen says where it comes from: `Simulation`, `Computed KPI`, `FactoryNet` (a real recording replayed) or `N/A`. When the twin stops answering, the app keeps the last values and says so. It never invents data.
+
+## The agents
+
+| Agent | Role | What it does |
+| --- | --- | --- |
+| **ATLAS** | Plant manager | Oversees the plant, weighs the options and makes the call, always for a human to approve |
+| **MERCURY** | Procurement | Finds suppliers and prices on the web with Exa, and always cites its sources |
+| **TITAN** | Operations | Watches the 6 stations, the machines and the flow, and qualifies how serious an anomaly is |
+| ORACLE | Continuous improvement | Reviews past incidents and keeps the lessons (background, called by ATLAS) |
+| MEDIC | Maintenance | Orders repairs by priority (background) |
+| SENTINEL | Risk | Challenges risky actions before they reach a human (background) |
+
+Details, prompts and skills: [`agents/README.md`](agents/README.md).
+
+## Built with
+
+**Twin**: Python 3.11, standard library only (HTTP server, SQLite, MCP, Modbus). **Web**: Next.js 16, React, Tailwind 4, three.js. **Agents**: OpenClaw, Claude, Exa web search. **Ops**: FastAPI. **CI**: GitHub Actions runs the 167 twin tests, ESLint and a production build of both web projects, and ruff on the agents.
 
 ## Documentation
 
-- `shared/AGENT_INTEGRATION.md` : brancher un agent OpenClaw (serveur MCP, réveil, formats, exemples réels dans `shared/samples/`)
-- `shared/API.md` : API HTTP v1 (rôles, routes, flux SSE, journal JSONL, export CSV), à lire avant de brancher un front
-- `shared/REFERENCES.md` : réalisme des variables (valeurs, sources industrielles, statut de chaque valeur)
-- `shared/schema/factory_state.schema.json` : contrat de l'état (v2.1) et `shared/factory_state.example.json`
-- `openclaw/SKILL.md` : procédure de l'agent
-- `docs/` : vision, architecture, rôles et conventions, design
+| Read this | To |
+| --- | --- |
+| [`shared/API.md`](shared/API.md) | Use the twin's HTTP API: roles, routes, live stream, audit log |
+| [`shared/AGENT_INTEGRATION.md`](shared/AGENT_INTEGRATION.md) | Plug an OpenClaw agent into the twin (MCP, wake-up, formats, real samples) |
+| [`shared/REFERENCES.md`](shared/REFERENCES.md) | Check where every simulated value comes from |
+| [`docs/architecture.md`](docs/architecture.md) | Understand the architecture and the decisions behind it |
+| [`front-viz/README.md`](front-viz/README.md) · [`site/README.md`](site/README.md) | Work on the web app or the website |
 
-## Travailler ensemble
+Most technical docs are written in French.
 
-Lis [`CONTRIBUTING.md`](CONTRIBUTING.md) avant ton premier push : une branche par sujet, une PR vers `main`,
-on ne touche pas le dossier d'un autre sans lui, aucun secret dans git.
+## Team
 
-## Règles qui ne bougent pas
+Built in two days at the **Claw Hack Shenzhen** (December 4 and 5, 2026) by Ludovic (twin and hardware), Mathieu (web app),
+Antoine (agents and data) and Sacha (agents and website).
 
-- `main` lance toujours la démo.
-- Le jumeau est la seule source de vérité. Aucun chiffre inventé : les agents ne citent que des valeurs du moteur ou sourcées.
-- L'agent propose, l'humain valide : le jeton humain n'est jamais donné à un agent.
-- Aucune clé API dans le code, le Drive ou le front : uniquement des fichiers `.env` locaux.
+Want to help? Read [`CONTRIBUTING.md`](CONTRIBUTING.md): one branch per topic, one pull request to `main`, no secrets in git.
+
+### Ground rules
+
+- `main` always runs the demo.
+- The twin is the only source of truth. Agents only quote values from the engine or from a cited source.
+- The agent proposes, the human decides.
+- No API key in the code, the front end or a shared drive: local `.env` files only.
+
+## Credits
+
+The twin replays real sensor recordings from public datasets (ZeMA hydraulic systems, SKAB, MetroPT-3).
+Sources, licenses and changes are listed in [`backend/twin/data/README.md`](backend/twin/data/README.md).
