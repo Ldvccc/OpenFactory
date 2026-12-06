@@ -24,14 +24,15 @@ The twin simulates, the agents propose, a human decides.
 
 ## What's inside
 
-One repository, four building blocks that talk through a single contract: the twin is the only source of truth.
+One repository, five building blocks that talk through a single contract: the twin is the only source of truth.
 
 | Block | What it does | Folder |
 | --- | --- | --- |
 | **Digital twin** | Simulates 6 stations and 160 sensors minute by minute, with faults, wear and alarms. Serves an HTTP API with roles, a live event stream, an MCP server for agents and Modbus for industrial clients. Replays real sensor recordings and holds one simulated year of history. | [`backend/`](backend) |
 | **Web app** | The operator's screen: chat with the agents, a console to drive the twin, line synoptic and 3D plant, performance, alarms (ISA-18.2), history and instrumentation. | [`front-viz/`](front-viz) |
-| **Agents** | A crew of OpenClaw agents running on Claude. They read the twin, search the web, weigh options and propose actions that a human approves. | [`agents/`](agents) |
+| **OpenClaw agents** | A crew of [OpenClaw](https://github.com/openclaw/openclaw) agents running on Claude. They read the twin, search the web, weigh options and propose actions that a human approves. | [`agents/`](agents) |
 | **Website** | Landing page with live counters, sign-in, docs and team page, served on the same address as the app. | [`site/`](site) |
+| **Technician app** | A phone page for the technician on the floor: it shows the agents' instruction and three big buttons to answer. | [`mobile-app/`](mobile-app) |
 
 <table>
   <tr>
@@ -86,17 +87,20 @@ Secrets never go in git. `ANTHROPIC_API_KEY`, `EXA_API_KEY` and `TWIN_AGENT_KEY`
 
 ```mermaid
 flowchart LR
-    site["Website<br/><code>site/</code>"] -->|Sign in| web
+    site["Website<br/><code>site/</code>"] -->|"Sign in"| web
     web["Web app<br/><code>front-viz/</code>"] <-->|"API v1 + SSE"| twin["Digital twin<br/><code>backend/</code>"]
-    twin <-->|"MCP + webhook"| crew["OpenClaw agents<br/><code>agents/</code>"]
+    twin <-->|"MCP + webhook"| crew["OpenClaw agents<br/>ATLAS · MERCURY · TITAN<br/><code>agents/</code>"]
     crew -->|"proposal"| web
-    crew --> hw["Badges and andon<br/><code>hardware/</code>"]
+    crew -->|"instruction"| ops["Ops service<br/><code>agents/ops/</code>"]
+    ops <-->|"IN PROGRESS · DONE"| phone["Technician phone<br/><code>mobile-app/</code>"]
+    phone -->|"DONE: repair"| twin
 ```
 
 1. **The twin detects** a drift, a breakdown or a rate request and raises an alarm.
 2. **It wakes the agents.** They read the plant through MCP, compare options A, B and C on a copy of the twin and check prices on the web.
 3. **They propose** one option with its cost and risk. Nothing changes on its own.
 4. **A human approves or rejects** in the console. Only the human token can act, and it is never given to an agent.
+5. **The technician gets the instruction on their phone** and answers IN PROGRESS, then DONE. DONE repairs the machine in the twin and the station turns green again.
 
 Every number on screen says where it comes from: `Simulation`, `Computed KPI`, `FactoryNet` (a real recording replayed) or `N/A`. When the twin stops answering, the app keeps the last values and says so. It never invents data.
 
@@ -115,7 +119,22 @@ Details, prompts and skills: [`agents/README.md`](agents/README.md).
 
 ## Built with
 
-**Twin**: Python 3.11, standard library only (HTTP server, SQLite, MCP, Modbus). **Web**: Next.js 16, React, Tailwind 4, three.js. **Agents**: OpenClaw, Claude, Exa web search. **Ops**: FastAPI. **CI**: GitHub Actions runs the 167 twin tests, ESLint and a production build of both web projects, and ruff on the agents.
+**Twin**: Python 3.11, standard library only (HTTP server, SQLite, MCP, Modbus). **Web**: Next.js 16, React, Tailwind 4, three.js. **Agents**: OpenClaw on Claude, Exa web search. **Technician app**: Node, no dependency. **Ops**: FastAPI. **CI**: GitHub Actions runs the 167 twin tests, ESLint and a production build of both web projects, and ruff on the agents.
+
+## Repository
+
+| Folder | Contents |
+| --- | --- |
+| [`backend/`](backend) | Digital twin: simulation engine, HTTP API v1, MCP server, Modbus, `python -m twin` CLI, tests |
+| [`front-viz/`](front-viz) | Web app (Next.js) |
+| [`site/`](site) | Website (Next.js): landing, sign-in, docs, team |
+| [`agents/`](agents) | OpenClaw agents: workspaces, skills, install script, ops service (badges, tasks, market prices) |
+| [`openclaw/`](openclaw) | `factory-twin` skill and MCP bridge: how any OpenClaw agent connects to the twin |
+| [`mobile-app/`](mobile-app) | Technician phone page, single file, talks to the ops service |
+| [`shared/`](shared) | Contracts between the blocks: API, state schema, agent integration guide, real samples |
+| [`hardware/`](hardware) | Badge and andon light contracts (firmware to come) |
+| [`data/`](data) | Line layout and initial stocks used to design the twin |
+| [`docs/`](docs) | Vision, architecture, roles, design mockups, screenshots |
 
 ## Documentation
 
@@ -132,7 +151,7 @@ Most technical docs are written in French.
 ## Team
 
 Built in two days at the **Claw Hack Shenzhen** (December 4 and 5, 2026) by Ludovic (twin and hardware), Mathieu (web app),
-Antoine (agents and data) and Sacha (agents and website).
+Antoine (agents and data) and Sacha (design, website and agents).
 
 Want to help? Read [`CONTRIBUTING.md`](CONTRIBUTING.md): one branch per topic, one pull request to `main`, no secrets in git.
 
